@@ -5,11 +5,12 @@ from __future__ import annotations
 from fastapi import APIRouter
 from pydantic import JsonValue
 
-from mri_robot_core.errors import ErrorCode
+from mri_robot_core.errors import CortexNavError, ErrorCode
 from mri_robot_core.models import Fiducial, FiducialPair
 from mri_robot_core.project import ProjectManifest
 from mri_robot_service.http_errors import build_model, error_responses
 from mri_robot_service.logging_setup import current_trace_id
+from mri_robot_service.phantom_design import design_phantom_point, phantom_design
 from mri_robot_service.routers.projects import ProjectId
 from mri_robot_service.schemas import (
     FiducialPairInput,
@@ -46,6 +47,22 @@ def _point(pair: FiducialPairInput, point: FiducialPointInput, side: str, root: 
     )
 
 
+def _phantom_point(pair: FiducialPairInput, root: str) -> Fiducial:
+    """The phantom side of a pair: given explicitly, or taken from the phantom design."""
+    if pair.phantom_point is not None and pair.phantom_fiducial_id is None:
+        return _point(pair, pair.phantom_point, "phantom", root)
+    if pair.phantom_fiducial_id is not None and pair.phantom_point is None:
+        return design_phantom_point(phantom_design(), pair.id, pair.phantom_fiducial_id)
+    raise CortexNavError(
+        ErrorCode.INVALID_INPUT,
+        f"Fiducial pair {pair.id} must give its phantom landmark exactly once: either "
+        "phantom_point or phantom_fiducial_id.",
+        f"{root}.phantom_point",
+        action="Send phantom_fiducial_id to use a fiducial of the phantom design, or "
+        "phantom_point with explicit coordinates.",
+    )
+
+
 def _pair(pair: FiducialPairInput, index: int) -> FiducialPair:
     root = f"body.pairs.{index}"
     return build_model(
@@ -55,10 +72,12 @@ def _pair(pair: FiducialPairInput, index: int) -> FiducialPair:
         id=pair.id,
         label=pair.label,
         image_point=_point(pair, pair.image_point, "image", root),
-        phantom_point=_point(pair, pair.phantom_point, "phantom", root),
+        phantom_point=_phantom_point(pair, root),
         included=pair.included,
         weight=float(pair.weight),
         measurement=pair.measurement,
+        evaluation_only=pair.evaluation_only,
+        phantom_fiducial_id=pair.phantom_fiducial_id,
     )
 
 
@@ -95,6 +114,9 @@ def get_fiducials(project_id: ProjectId, services: ServicesDep) -> FiducialSet:
         "is unchanged keeps its revision, a changed pair advances by one, and a pair left "
         "out is deleted. Sending the stored set again changes nothing. Each image point is "
         "in an image frame and each phantom point in `phantom`; all positions are metres. "
+        "The phantom side of a pair is given either as `phantom_point` or by naming a "
+        "fiducial of the phantom design in `phantom_fiducial_id`, in which case the service "
+        "fills in the design position. A pair marked `evaluation_only` is never fitted. "
         "Registrations that used the previous set are marked invalid in the same save."
     ),
     responses=error_responses(
@@ -117,7 +139,10 @@ def replace_fiducials(
                 "collection_revision": manifest.collection_revisions["fiducials"],
                 "previous_collection_revision": body.expected_revision,
                 "pair_count": len(stored),
-                "used_pair_count": sum(1 for pair in stored if pair.is_used),
+                "used_pair_count": sum(
+                    1 for pair in stored if pair.is_used and not pair.evaluation_only
+                ),
+                "evaluation_pair_count": sum(1 for pair in stored if pair.evaluation_only),
             },
         )
 

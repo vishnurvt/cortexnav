@@ -390,7 +390,28 @@ class JobRegistry:
 def default_registry() -> JobRegistry:
     """Return the registry of the job kinds built into the service.
 
-    The scientific kinds (import, registration, robot and report jobs) are registered here
-    as their modules are wired in.
+    Handlers and committers are named by import path, so building the registry imports none
+    of the scientific libraries; a worker imports its own handler when it starts.
     """
-    return JobRegistry()
+    registry = JobRegistry()
+    registry.register(
+        JobKind.VOLUME_IMPORT,
+        "mri_robot_service.imaging_jobs:run_import",
+        committer="mri_robot_service.imaging_jobs:commit_import",
+    )
+    registry.register(
+        JobKind.POINT_REGISTRATION,
+        "mri_robot_service.registration_jobs:run_point_registration",
+        committer="mri_robot_service.registration_jobs:commit_point_registration",
+    )
+    registry.register(
+        JobKind.IMAGE_REGISTRATION,
+        "mri_robot_service.registration_jobs:run_image_registration",
+        committer="mri_robot_service.registration_jobs:commit_image_registration",
+    )
+    registry.register(
+        JobKind.REPORT,
+        "mri_robot_service.report_jobs:run_report",
+        committer="mri_robot_service.report_jobs:commit_report",
+    )
+    return registry

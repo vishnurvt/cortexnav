@@ -1050,6 +1050,11 @@ class FiducialPair(CoreModel):
     ``image_point`` is expressed in an image frame and ``phantom_point`` in ``phantom``.
     ``weight`` is the dimensionless weight in the least-squares fit. ``measurement`` holds
     measurement metadata. The pair takes part in a fit only when :attr:`is_used` is true.
+
+    ``evaluation_only`` marks a pair that is held out: the service keeps it out of every
+    fit and uses it only to measure error at an independent point. ``phantom_fiducial_id``
+    names the fiducial of the phantom design that ``phantom_point`` was taken from, when it
+    was.
     """
 
     id: Identifier
@@ -1059,6 +1064,8 @@ class FiducialPair(CoreModel):
     included: bool = True
     weight: PositiveFloat = 1.0
     measurement: dict[str, JsonValue] = Field(default_factory=dict)
+    evaluation_only: bool = False
+    phantom_fiducial_id: Identifier | None = None
     revision: Revision = 1
 
     @model_validator(mode="after")

@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "id": "tracking-default",
+  "description": "Synthetic camera, marker board, tracker thresholds and visibility regime. Lengths in metres, angles in radians, image quantities in pixels.",
+  "created_utc": "2026-12-30T00:00:00Z",
+  "calibration": {
+    "camera": {
+      "id": "camera-synthetic-1",
+      "version": 1,
+      "image_width_px": 960,
+      "image_height_px": 720,
+      "camera_matrix": [
+        [902.4, 0.0, 486.3],
+        [0.0, 899.1, 352.8],
+        [0.0, 0.0, 1.0]
+      ],
+      "distortion_coefficients": [-0.12, 0.05, 0.0006, -0.0004, 0.0],
+      "T_base_link_from_camera_id": "camera-extrinsic-1",
+      "source": "declared synthetic camera",
+      "created_utc": "2026-12-30T00:00:00.000000Z"
+    },
+    "board": {
+      "id": "board-grid-5x4-1",
+      "version": 1,
+      "dictionary": "DICT_4X4_50",
+      "markers_x": 5,
+      "markers_y": 4,
+      "marker_length_m": 0.03,
+      "marker_separation_m": 0.008,
+      "marker_ids": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
+      "T_marker_board_from_phantom_id": "board-mount-1",
+      "source": "declared synthetic board",
+      "created_utc": "2026-12-30T00:00:00.000000Z"
+    },
+    "T_base_link_from_camera": {
+      "id": "camera-extrinsic-1",
+      "parent_frame": "base_link",
+      "child_frame": "camera",
+      "convention": "column_vector_T_parent_from_child",
+      "translation_unit": "m",
+      "kind": "rigid",
+      "matrix": [
+        [-0.9336352840294105, 0.2939811811066343, -0.20469543612516217, 0.604],
+        [0.35776817149016193, 0.7363716261057799, -0.5742462570491128, 0.658],
+        [-0.018085681737444646, -0.6093700791977548, -0.7926796419075073, 0.597],
+        [0.0, 0.0, 0.0, 1.0]
+      ],
+      "version": 1,
+      "source": "camera_calibration",
+      "lifetime": "versioned",
+      "calibration_id": "camera-synthetic-1",
+      "timestamp_utc": "2026-12-30T00:00:00.000000Z",
+      "acquisition_monotonic_ns": null,
+      "valid": true,
+      "invalid_reason": null
+    },
+    "T_marker_board_from_phantom": {
+      "id": "board-mount-1",
+      "parent_frame": "marker_board",
+      "child_frame": "phantom",
+      "convention": "column_vector_T_parent_from_child",
+      "translation_unit": "m",
+      "kind": "rigid",
+      "matrix": [
+        [0.997539740327596, 0.069754773828066, 0.006981260297961552, 0.06237255732496942],
+        [0.06982557711995743, -0.9975042535557488, -0.010471528926253623, 0.3166869783308776],
+        [0.00623339771051165, 0.01093323677525776, -0.9999208014070908, -0.08476881597139625],
+        [0.0, 0.0, 0.0, 1.0]
+      ],
+      "version": 1,
+      "source": "board_calibration",
+      "lifetime": "versioned",
+      "calibration_id": "board-grid-5x4-1",
+      "timestamp_utc": "2026-12-30T00:00:00.000000Z",
+      "acquisition_monotonic_ns": null,
+      "valid": true,
+      "invalid_reason": null
+    }
+  },
+  "calibration_sha256": "595720f8abdbf3348e0c0a05c1fb53c391bc0104766504346fc5f31afc2bd4e6",
+  "appearance": {
+    "margin_m": 0.012,
+    "white_level": 215.0,
+    "black_level": 28.0
+  },
+  "policy": {
+    "detection": {
+      "min_markers": 4,
+      "max_reprojection_error_px": 1.0,
+      "min_ambiguity_ratio": 2.0,
+      "reprojection_noise_floor_px": 0.1,
+      "max_orientation_std_rad": 0.008726646259971648,
+      "max_phantom_position_std_m": 0.0005,
+      "distinct_pose_angle_rad": 0.017453292519943295
+    },
+    "motion": {
+      "max_speed_m_s": 0.4,
+      "max_angular_speed_rad_s": 1.5707963267948966,
+      "position_margin_m": 0.003,
+      "angle_margin_rad": 0.03490658503988659,
+      "reference_max_age_s": 1.0,
+      "reacquire_frames": 3
+    }
+  },
+  "frame_rate_hz": 20.0,
+  "max_sample_age_s": 0.25,
+  "visibility": {
+    "min_visible_markers": 6,
+    "min_marker_side_px": 18.0,
+    "max_view_angle_rad": 1.1344640137963142,
+    "border_px": 4.0
+  },
+  "background_seed": 20
+}

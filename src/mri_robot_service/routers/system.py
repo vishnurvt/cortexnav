@@ -13,21 +13,53 @@ from fastapi import APIRouter
 
 from mri_robot_core.clock import clock_discipline, monotonic_ns, ns_to_s
 from mri_robot_core.errors import CortexNavError
-from mri_robot_core.models import EVENT_PAYLOAD_MAX_BYTES, JobKind, VolumeFormat
+from mri_robot_core.image_io import (
+    DICOM_SETTING_DEFAULTS,
+    NIFTI_SETTING_DEFAULTS,
+    SUPPORTED_DTYPES,
+    SUPPORTED_TRANSFER_SYNTAXES,
+)
+from mri_robot_core.image_io.dicom import MR_IMAGE_STORAGE
+from mri_robot_core.models import (
+    EVENT_PAYLOAD_MAX_BYTES,
+    AffineSelection,
+    DataOrigin,
+    JobKind,
+    PointRegistrationMethod,
+    RegistrationStatus,
+    SpatialUnit,
+    VolumeFormat,
+)
+from mri_robot_core.registration import (
+    DEFAULT_LOCALIZER_RADIUS_M,
+    METRIC_MATTES,
+    OPTIMIZER_REGULAR_STEP,
+    QUALITY_FLAGS,
+    default_image_registration_parameters,
+    default_point_registration_parameters,
+)
 from mri_robot_service.bridge_client import BridgeClient, BridgeHealth
 from mri_robot_service.http_errors import error_responses
+from mri_robot_service.job_models import REPORT_ARTIFACTS
+from mri_robot_service.jobs import JobRegistry
+from mri_robot_service.phantom_design import phantom_design
+from mri_robot_service.registration_jobs import IMAGE_ARTIFACT_ROLES
 from mri_robot_service.schemas import (
     Capabilities,
     ClockStatus,
     DatabaseStatus,
     Health,
+    ImagingCapabilities,
     JobEngineStatus,
     JobKindCapability,
+    RegistrationCapabilities,
+    ReportCapabilities,
     RobotBackendIdentity,
     RobotCapabilities,
     RobotStatus,
 )
 from mri_robot_service.services import ServicesDep
+from mri_robot_service.volume_access import MEDIA_NIFTI, MEDIA_NPY, ROLE_NIFTI, ROLE_VOXELS
 
 __all__ = ["API_VERSION", "SERVICE_NAME", "router", "service_version"]
 
@@ -48,6 +80,8 @@ _DISTRIBUTIONS: Final = (
     "uvicorn",
     "httpx",
     "psutil",
+    "jinja2",
+    "matplotlib",
 )
 
 router = APIRouter(tags=["service"])
@@ -120,6 +154,56 @@ def _robot_capabilities(bridge: BridgeClient) -> RobotCapabilities | None:
     )
 
 
+def _imaging_capabilities(registry: JobRegistry) -> ImagingCapabilities | None:
+    if not registry.has(JobKind.VOLUME_IMPORT):
+        return None
+    return ImagingCapabilities(
+        formats={
+            VolumeFormat.NIFTI.value: "A .nii or .nii.gz file (NIfTI-1 or NIfTI-2), 3D.",
+            VolumeFormat.DICOM.value: "A folder holding one classic single-frame MR series, "
+            "or several with series_key naming one.",
+        },
+        affine_selections=[item.value for item in AffineSelection],
+        unit_overrides=[item.value for item in SpatialUnit if item is not SpatialUnit.UNKNOWN],
+        nifti_setting_defaults=dict(NIFTI_SETTING_DEFAULTS),
+        dicom_setting_defaults=dict(DICOM_SETTING_DEFAULTS),
+        dicom_sop_classes={MR_IMAGE_STORAGE: "MR Image Storage"},
+        dicom_transfer_syntaxes=dict(SUPPORTED_TRANSFER_SYNTAXES),
+        voxel_types=list(SUPPORTED_DTYPES),
+        data_origins=[item.value for item in DataOrigin],
+        stored_artifacts={ROLE_VOXELS: MEDIA_NPY, ROLE_NIFTI: MEDIA_NIFTI},
+        world="RAS, metres",
+    )
+
+
+def _registration_capabilities(registry: JobRegistry) -> RegistrationCapabilities | None:
+    if not (registry.has(JobKind.POINT_REGISTRATION) or registry.has(JobKind.IMAGE_REGISTRATION)):
+        return None
+    return RegistrationCapabilities(
+        point_methods=[item.value for item in PointRegistrationMethod],
+        point_defaults=default_point_registration_parameters().model_dump(mode="json"),
+        image_transform="rigid",
+        image_metric=METRIC_MATTES,
+        image_optimizer=OPTIMIZER_REGULAR_STEP,
+        image_interpolators=["linear", "bspline"],
+        image_defaults=default_image_registration_parameters().model_dump(mode="json"),
+        image_backend=f"SimpleITK {_installed_version('SimpleITK')}",
+        statuses=[item.value for item in RegistrationStatus],
+        quality_flags=dict(QUALITY_FLAGS),
+        image_artifacts=list(IMAGE_ARTIFACT_ROLES),
+        fiducial_localizer_default_radius_m=DEFAULT_LOCALIZER_RADIUS_M,
+    )
+
+
+def _report_capabilities(registry: JobRegistry) -> ReportCapabilities | None:
+    if not registry.has(JobKind.REPORT):
+        return None
+    return ReportCapabilities(
+        formats={role: media_type for role, (media_type, _) in REPORT_ARTIFACTS.items()},
+        renderer="mri_robot_core.reporting",
+    )
+
+
 @router.get(
     "/health",
     response_model=Health,
@@ -160,10 +244,12 @@ def health(services: ServicesDep) -> Health:
     response_model=Capabilities,
     summary="What this installation can do",
     description=(
-        "Lists the image formats and job kinds this service can handle, the identity of "
-        "the computation backend and of the robot backend, the versions of the runtime and "
-        "its dependencies, the clock used for ages and timeouts, and the configured limits. "
-        "All lengths in the API are metres."
+        "Lists the image formats and job kinds this service can handle, the import "
+        "settings and their defaults, the registration methods with their default "
+        "parameters, the phantom design in use, the identity of the computation backend and "
+        "of the robot backend, the versions of the runtime and its dependencies, the clock "
+        "used for ages and timeouts, and the configured limits. All lengths in the API are "
+        "metres."
     ),
     responses=error_responses(),
 )
@@ -189,6 +275,10 @@ def capabilities(services: ServicesDep) -> Capabilities:
         job_kinds=[
             JobKindCapability(kind=kind, available=services.registry.has(kind)) for kind in JobKind
         ],
+        imaging=_imaging_capabilities(services.registry),
+        registration=_registration_capabilities(services.registry),
+        reports=_report_capabilities(services.registry),
+        phantom_design=phantom_design().identity(),
         robot=_robot_capabilities(services.bridge),
         clock=ClockStatus(**clock_discipline()),
         limits={

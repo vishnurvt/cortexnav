@@ -13,11 +13,24 @@ from fastapi import FastAPI
 from starlette.concurrency import run_in_threadpool
 
 from mri_robot_core.project import InvalidationRule
+from mri_robot_service import live
 from mri_robot_service.config import Settings
 from mri_robot_service.http_errors import TraceMiddleware, install_error_handlers
+from mri_robot_service.invalidation import dependency_invalidation_rule
 from mri_robot_service.jobs import JobRegistry, default_registry
 from mri_robot_service.logging_setup import TRACE_HEADER, get_logger
-from mri_robot_service.routers import artifacts, events, fiducials, jobs, projects, system, targets
+from mri_robot_service.routers import (
+    artifacts,
+    events,
+    fiducials,
+    jobs,
+    projects,
+    registrations,
+    reports,
+    system,
+    targets,
+    volumes,
+)
 from mri_robot_service.services import start_services, stop_services
 
 __all__ = ["create_app"]
@@ -51,8 +64,14 @@ software and is not a medical device.
 _TAGS = [
     {"name": "service", "description": "Liveness and capabilities."},
     {"name": "projects", "description": "Create, open, inspect and save projects."},
+    {"name": "volumes", "description": "Import images and read the stored volumes."},
     {"name": "targets", "description": "Versioned targets annotated in an image."},
     {"name": "fiducials", "description": "Image-to-phantom landmark correspondences."},
+    {
+        "name": "registrations",
+        "description": "Point and image registration jobs and their stored results.",
+    },
+    {"name": "reports", "description": "Measured reports of a project's stored results."},
     {"name": "jobs", "description": "Persistent jobs: state, cancellation, rerun."},
     {"name": "events", "description": "The project event stream."},
     {"name": "artifacts", "description": "Immutable, content-addressed project files."},
@@ -69,24 +88,26 @@ def create_app(
 
     ``registry`` holds the job kinds the service can run; it defaults to
     :func:`mri_robot_service.jobs.default_registry`. ``invalidation_rule`` decides which
-    stored results an edit makes stale (see :mod:`mri_robot_core.project`).
+    stored results an edit makes stale (see :mod:`mri_robot_core.project`); it defaults to
+    :func:`mri_robot_service.invalidation.dependency_invalidation_rule`.
 
     Starting the application opens ``settings.home``; a second application on the same home
     fails to start with ``CortexNavError(INVALID_STATE)``.
     """
     job_registry = default_registry() if registry is None else registry
+    rule = dependency_invalidation_rule if invalidation_rule is None else invalidation_rule
 
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if settings.bind_warning is not None:
             _log.warning(settings.bind_warning, extra={"host": settings.host})
-        services = await run_in_threadpool(
-            start_services, settings, job_registry, invalidation_rule
-        )
+        services = await run_in_threadpool(start_services, settings, job_registry, rule)
         app.state.services = services
         try:
+            await run_in_threadpool(live.start, app, services)
             yield
         finally:
+            await run_in_threadpool(live.stop, app)
             await run_in_threadpool(stop_services, services)
 
     app = FastAPI(
@@ -104,6 +125,18 @@ def create_app(
     )
     install_error_handlers(app)
     app.add_middleware(TraceMiddleware)
-    for module in (system, projects, targets, fiducials, jobs, events, artifacts):
+    for module in (
+        system,
+        projects,
+        volumes,
+        targets,
+        fiducials,
+        registrations,
+        reports,
+        jobs,
+        events,
+        artifacts,
+    ):
         app.include_router(module.router)
+    live.include_routers(app)
     return app

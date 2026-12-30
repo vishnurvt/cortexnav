@@ -43,6 +43,7 @@ from mri_robot_core.models import (
     Volume,
     image_moving_frame,
 )
+from mri_robot_core.phantom import generate_phantom_dataset
 from mri_robot_core.project import ProjectStore
 
 LAUNCHER = Path(__file__).with_name("service_launcher.py")
@@ -450,6 +451,11 @@ class EventStream:
         with self._condition:
             return [event.sequence for event in self.events]
 
+    def of_type_any(self) -> list[StreamEvent]:
+        """Every event received so far, in order."""
+        with self._condition:
+            return list(self.events)
+
     def of_type(self, event_type: str, job_id: str | None = None) -> list[StreamEvent]:
         with self._condition:
             return [
@@ -731,6 +737,228 @@ class Material:
 def material() -> Material:
     """Builders for project directories and request bodies, and the waiting helpers."""
     return Material()
+
+
+# --------------------------------------------------------------------------------------
+# Generated phantom images
+# --------------------------------------------------------------------------------------
+
+FINISHED_STATES = ("SUCCEEDED", "FAILED", "CANCELLED", "INTERRUPTED")
+PHANTOM_FIXED = "phantom_t1"
+PHANTOM_MOVING = "phantom_t2"
+
+
+@dataclass(frozen=True)
+class PhantomData:
+    """A generated phantom image set under a data root. Only its observation side is used.
+
+    The tests read what an operator would have: the images, the annotations placed on them
+    and the image set manifest. The evaluation-only side of the dataset is never opened.
+    """
+
+    observation: Path
+    manifest: dict[str, Any]
+
+    def nifti(self, name: str) -> Path:
+        return self.observation / "images" / f"{name}.nii.gz"
+
+    def dicom(self, name: str | None = None) -> Path:
+        folder = self.observation / "images" / "dicom"
+        return folder if name is None else folder / name
+
+    def listed(self, name: str) -> dict[str, Any]:
+        """The image set manifest's entry of one volume."""
+        found: dict[str, Any] = next(
+            item for item in self.manifest["volumes"] if item["volume_id"] == name
+        )
+        return found
+
+    def annotations(self, name: str) -> dict[str, Any]:
+        """The fiducials and targets annotated on one image, as stored beside it."""
+        path = self.observation / "annotations" / f"{name}.json"
+        document: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+        return document
+
+
+def generate_phantom(directory: Path) -> PhantomData:
+    """Generate the default phantom image set into ``directory``."""
+    dataset = generate_phantom_dataset(directory)
+    return PhantomData(observation=dataset.observation_dir, manifest=dict(dataset.image_manifest))
+
+
+def import_volume(
+    service: ServiceProcess,
+    project_id: str,
+    path: Path | str,
+    *,
+    role: str,
+    volume_id: str,
+    timeout_s: float = 120.0,
+    **body: Any,
+) -> dict[str, Any]:
+    """Queue an import through the API and return the job once it has finished."""
+    job = service.ok(
+        "POST",
+        f"/projects/{project_id}/volumes/import",
+        status=202,
+        json={"path": str(path), "role": role, "volume_id": volume_id, **body},
+    )
+    return service.wait_for_job(job["id"], FINISHED_STATES, timeout_s=timeout_s)
+
+
+def pair_bodies(
+    annotated: list[dict[str, Any]],
+    *,
+    volume_id: str,
+    evaluation_only: tuple[str, ...] = (),
+    excluded: tuple[str, ...] = (),
+) -> list[dict[str, Any]]:
+    """Fiducial pair bodies from annotated image fiducials, each paired with its design twin."""
+    return [
+        {
+            "id": item["id"],
+            "label": item["label"],
+            "image_point": {
+                "frame": item["frame"],
+                "position_m": item["position_m"],
+                "covariance_m2": item["covariance_m2"],
+                "provenance": item["provenance"],
+                "source_volume_id": volume_id,
+            },
+            "phantom_fiducial_id": item["id"],
+            "evaluation_only": item["id"] in evaluation_only,
+            "included": item["id"] not in excluded,
+        }
+        for item in annotated
+    ]
+
+
+def store_targets(
+    service: ServiceProcess,
+    project_id: str,
+    annotated: list[dict[str, Any]],
+    *,
+    volume_id: str,
+) -> list[dict[str, Any]]:
+    """Store annotated targets with their annotated role; return the stored targets."""
+    return [
+        service.ok(
+            "POST",
+            f"/projects/{project_id}/targets",
+            status=201,
+            json={
+                "id": item["id"],
+                "label": item["label"],
+                "frame": item["frame"],
+                "position_m": item["position_m"],
+                "source_volume_id": volume_id,
+                "role": item["role"],
+            },
+        )["target"]
+        for item in annotated
+    ]
+
+
+def phantom_project(
+    service: ServiceProcess,
+    data: PhantomData,
+    name: str,
+    *,
+    moving: bool = True,
+    evaluation_only: tuple[str, ...] = ("F10", "F11", "F12"),
+    target_count: int = 6,
+) -> str:
+    """Create a project holding the phantom images, its fiducial pairs and some targets.
+
+    The fixed image is imported from NIfTI as ``vol_t1`` and, with ``moving``, the second
+    sequence from its DICOM series as ``vol_t2``. Returns the project id.
+    """
+    project_id = service.ok("POST", "/projects", status=201, json={"name": name})["id"]
+    imports = [(data.nifti(PHANTOM_FIXED), "fixed", FIXED_VOLUME_ID)]
+    if moving:
+        imports.append((data.dicom(PHANTOM_MOVING), "moving", MOVING_VOLUME_ID))
+    for path, role, volume_id in imports:
+        job = import_volume(service, project_id, path, role=role, volume_id=volume_id)
+        assert job["state"] == "SUCCEEDED", job
+    annotated = data.annotations(PHANTOM_FIXED)
+    service.ok(
+        "PUT",
+        f"/projects/{project_id}/fiducials",
+        json={
+            "expected_revision": 0,
+            "pairs": pair_bodies(
+                annotated["fiducials"], volume_id=FIXED_VOLUME_ID, evaluation_only=evaluation_only
+            ),
+        },
+    )
+    store_targets(
+        service, project_id, annotated["targets"][:target_count], volume_id=FIXED_VOLUME_ID
+    )
+    return project_id
+
+
+def run_job(
+    service: ServiceProcess, path: str, body: dict[str, Any], *, timeout_s: float = 300.0
+) -> dict[str, Any]:
+    """POST a request that queues a job and return the job once it has finished."""
+    job = service.ok("POST", path, status=202, json=body)
+    return service.wait_for_job(job["id"], FINISHED_STATES, timeout_s=timeout_s)
+
+
+def job_events(
+    service: ServiceProcess, project_id: str, job_id: str, *, timeout_s: float = 60.0
+) -> list[StreamEvent]:
+    """Replay a project's events and return those of one finished job, in order.
+
+    The stream is read until the job's summary has arrived (a succeeded job) or its final
+    state change (any other end); the summary is published after the state change.
+    """
+    stream = service.stream(project_id, last_event_id=0)
+
+    def finished(event: StreamEvent) -> bool:
+        if event.job_id != job_id:
+            return False
+        if event.type == "job.summary":
+            return True
+        return event.type == "job.state_changed" and event.payload["to_state"] in (
+            "FAILED",
+            "CANCELLED",
+            "INTERRUPTED",
+        )
+
+    try:
+        stream.wait_for(finished, timeout_s=timeout_s, what=f"the end of job {job_id}")
+        return [event for event in stream.of_type_any() if event.job_id == job_id]
+    finally:
+        stream.close()
+
+
+@dataclass(frozen=True)
+class Imaging:
+    """Helpers of the imaging and registration tests, exposed through one fixture."""
+
+    generate_phantom: Callable[[Path], PhantomData] = generate_phantom
+    import_volume: Callable[..., dict[str, Any]] = import_volume
+    pair_bodies: Callable[..., list[dict[str, Any]]] = pair_bodies
+    store_targets: Callable[..., list[dict[str, Any]]] = store_targets
+    phantom_project: Callable[..., str] = phantom_project
+    run_job: Callable[..., dict[str, Any]] = run_job
+    job_events: Callable[..., list[StreamEvent]] = job_events
+    finished_states: tuple[str, ...] = FINISHED_STATES
+    fixed_name: str = PHANTOM_FIXED
+    moving_name: str = PHANTOM_MOVING
+
+
+@pytest.fixture(scope="session")
+def imaging() -> Imaging:
+    """Builders for imports, fiducial pairs and phantom projects."""
+    return Imaging()
+
+
+@pytest.fixture(scope="module")
+def phantom_data(shared_services: ServiceFactory) -> PhantomData:
+    """The default phantom image set, generated under the data root of this module's services."""
+    return generate_phantom(shared_services.data_root / "phantom")
 
 
 def assert_error(

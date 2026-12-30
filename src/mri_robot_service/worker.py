@@ -32,12 +32,13 @@ import os
 import signal
 import sys
 import threading
+import time
 import traceback
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, Final
 
-from mri_robot_core.clock import monotonic_ns
+from mri_robot_core.clock import monotonic_ns, ns_to_s
 from mri_robot_core.errors import CortexNavError, ErrorCode
 from mri_robot_core.project import job_temp_dir, read_project
 from mri_robot_service.database import read_job_record
@@ -83,8 +84,12 @@ class _PipeReporter:
     def __init__(self, descriptor: int) -> None:
         self._descriptor = descriptor
         self._lock = threading.Lock()
+        self._progress_lock = threading.Lock()
         self._last_progress_ns = 0
         self._last_progress: tuple[float, str] | None = None
+        self._pending_progress: tuple[float, str] | None = None
+        self._has_pending = threading.Event()
+        self._flusher: threading.Thread | None = None
 
     def send(self, message: dict[str, Any]) -> None:
         data = json.dumps(message, allow_nan=False).encode("utf-8") + b"\n"
@@ -98,17 +103,54 @@ class _PipeReporter:
                 os._exit(EXIT_ORPHANED)
 
     def progress(self, fraction: float, message: str) -> None:
-        """Send a progress update; updates closer than 20 ms apart are merged."""
-        now = monotonic_ns()
+        """Send a progress update; updates closer than 20 ms apart are merged.
+
+        Merging keeps the latest update and sends it once the interval has passed, so the
+        last thing a handler reported before a long silent step is always delivered.
+        """
         update = (fraction, message)
-        if update == self._last_progress:
-            return
-        finished = fraction >= 1.0
-        if not finished and now - self._last_progress_ns < _PROGRESS_MIN_INTERVAL_NS:
-            return
-        self._last_progress_ns = now
+        with self._progress_lock:
+            if update == self._last_progress and self._pending_progress is None:
+                return
+            now = monotonic_ns()
+            if fraction >= 1.0 or now - self._last_progress_ns >= _PROGRESS_MIN_INTERVAL_NS:
+                self._send_progress(update, now)
+                return
+            self._pending_progress = update
+            self._has_pending.set()
+            if self._flusher is None:
+                self._flusher = threading.Thread(
+                    target=self._flush_when_due, name="progress-flush", daemon=True
+                )
+                self._flusher.start()
+
+    def flush_progress(self) -> None:
+        """Send a merged update that is still waiting for its interval."""
+        with self._progress_lock:
+            if self._pending_progress is not None:
+                self._send_progress(self._pending_progress, monotonic_ns())
+
+    def _send_progress(self, update: tuple[float, str], now_ns: int) -> None:
+        """Send ``update`` now. The caller holds the progress lock."""
+        self._pending_progress = None
+        self._has_pending.clear()
+        self._last_progress_ns = now_ns
         self._last_progress = update
-        self.send({"type": "progress", "fraction": fraction, "message": message})
+        self.send({"type": "progress", "fraction": update[0], "message": update[1]})
+
+    def _flush_when_due(self) -> None:
+        """Deliver the waiting update as soon as the merge interval since the last one ends."""
+        while True:
+            self._has_pending.wait()
+            with self._progress_lock:
+                if self._pending_progress is None:
+                    continue
+                now = monotonic_ns()
+                remaining_ns = _PROGRESS_MIN_INTERVAL_NS - (now - self._last_progress_ns)
+                if remaining_ns <= 0:
+                    self._send_progress(self._pending_progress, now)
+                    continue
+            time.sleep(ns_to_s(remaining_ns))
 
     def log(self, message: str) -> None:
         print(f"[handler] {message}", flush=True)
@@ -182,6 +224,7 @@ def _run(arguments: argparse.Namespace) -> int:
         reporter.send({"type": "started", "pid": os.getpid(), "monotonic_ns": monotonic_ns()})
         result = _checked_result(handler(context), temp_dir)
         (temp_dir / RESULT_FILE).write_text(result.model_dump_json(), encoding="utf-8")
+        reporter.flush_progress()
         reporter.send({"type": "done", "summary": result.summary})
         print(f"[worker] job {job_id} finished", flush=True)
         return EXIT_OK

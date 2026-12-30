@@ -667,6 +667,7 @@ class JobEngine:
             selector.register(read_fd, selectors.EVENT_READ)
             while True:
                 self._escalate(run)
+                self._flush_due_progress(run)
                 if pipe_open:
                     if selector.select(timeout=_POLL_S):
                         pipe_open = self._drain(run, read_fd, buffer)
@@ -732,6 +733,18 @@ class JobEngine:
                 run.error = ErrorInfo.model_validate({**message["error"], "trace_id": job.trace_id})
             except (ValidationError, KeyError, TypeError):
                 run.error = None
+
+    def _flush_due_progress(self, run: _Run) -> None:
+        """Publish the latest merged progress once the minimum interval has passed.
+
+        Without this a report that arrived just after another would wait for the next
+        report, which may be a long step away.
+        """
+        if run.pending_progress is None:
+            return
+        interval_ns = int(self._settings.progress_min_interval_s * 1e9)
+        if monotonic_ns() - run.last_progress_ns >= interval_ns:
+            self._flush_progress(run)
 
     def _flush_progress(self, run: _Run) -> None:
         if run.pending_progress is None:

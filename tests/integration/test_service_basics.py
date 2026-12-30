@@ -136,14 +136,27 @@ def test_capabilities_describe_the_installation(plain_service, shared_services):
 
 def test_capabilities_only_claim_what_a_handler_is_registered_for(plain_service, service):
     plain = plain_service.ok("GET", "/capabilities")
-    # The installed service has no job handlers yet, so it claims no formats and no kinds.
-    assert plain["volume_formats"] == []
-    assert plain["job_kinds"] == [{"kind": kind.value, "available": False} for kind in JobKind]
+    # The installed service imports images, registers them and renders reports.
+    assert plain["volume_formats"] == ["nifti", "dicom"]
+    available = {item["kind"]: item["available"] for item in plain["job_kinds"]}
+    assert set(available) == {kind.value for kind in JobKind}
+    for kind in ("volume_import", "point_registration", "image_registration", "report"):
+        assert available[kind] is True, kind
+    assert plain["imaging"] is not None
+    assert plain["registration"] is not None
+    assert plain["reports"] is not None
 
+    # A service started with a registry that holds none of the imaging kinds claims none of
+    # them. (The planning kind is registered by the robot side when the service starts.)
     with_test_handler = service.ok("GET", "/capabilities")
     available = {item["kind"]: item["available"] for item in with_test_handler["job_kinds"]}
-    assert available == {kind.value: kind is JobKind.REPORT for kind in JobKind}
+    assert available["report"] is True
+    for kind in ("volume_import", "point_registration", "image_registration"):
+        assert available[kind] is False, kind
     assert with_test_handler["volume_formats"] == []
+    assert with_test_handler["imaging"] is None
+    assert with_test_handler["registration"] is None
+    assert with_test_handler["reports"] is not None
 
 
 # --------------------------------------------------------------------------------------
@@ -302,7 +315,8 @@ def test_every_route_is_documented_and_declares_its_errors(plain_service):
             assert parameter.get("description"), (where, parameter["name"])
 
 
-def test_the_documented_routes_are_the_ones_this_pass_provides(plain_service):
+def test_the_project_job_and_imaging_routes_are_documented(plain_service):
+    """The whole route set is held against the exported interface file in its own test."""
     document = plain_service.ok("GET", "/openapi.json")
     routes = {
         f"{method.upper()} {path}"
@@ -311,7 +325,7 @@ def test_the_documented_routes_are_the_ones_this_pass_provides(plain_service):
         if method in HTTP_METHODS
     }
 
-    assert routes == {
+    assert routes >= {
         "GET /health",
         "GET /capabilities",
         "POST /projects",
@@ -337,6 +351,21 @@ def test_the_documented_routes_are_the_ones_this_pass_provides(plain_service):
         "GET /projects/{project_id}/artifacts",
         "GET /projects/{project_id}/artifacts/{artifact_id}",
         "GET /projects/{project_id}/artifacts/{artifact_id}/content",
+        "POST /projects/{project_id}/volumes/import",
+        "GET /projects/{project_id}/volumes",
+        "GET /projects/{project_id}/volumes/series",
+        "GET /projects/{project_id}/volumes/{volume_id}",
+        "GET /phantom/design",
+        "POST /projects/{project_id}/fiducials/localize",
+        "POST /projects/{project_id}/registrations/points",
+        "POST /projects/{project_id}/registrations/images",
+        "GET /projects/{project_id}/registrations",
+        "GET /projects/{project_id}/registrations/points/{registration_id}",
+        "GET /projects/{project_id}/registrations/images/{registration_id}",
+        "POST /projects/{project_id}/reports",
+        "GET /projects/{project_id}/reports",
+        "GET /projects/{project_id}/reports/{report_id}",
+        "GET /jobs/{job_id}/log",
     }
 
 

@@ -43,6 +43,7 @@ __all__ = [
     "FiducialSet",
     "FiducialsReplace",
     "Health",
+    "ImagingCapabilities",
     "JobEngineStatus",
     "JobKindCapability",
     "JobList",
@@ -55,6 +56,8 @@ __all__ = [
     "ProjectOpen",
     "ProjectStatus",
     "ProjectSummary",
+    "RegistrationCapabilities",
+    "ReportCapabilities",
     "RobotBackendIdentity",
     "RobotCapabilities",
     "RobotStatus",
@@ -209,6 +212,69 @@ class JobKindCapability(ApiModel):
     available: bool = Field(description="True when a handler is registered for the kind.")
 
 
+class ImagingCapabilities(ApiModel):
+    """What the volume import reads, how its choices can be overridden and what it stores."""
+
+    formats: dict[str, str] = Field(
+        description="Each importable format and what to name in the import request."
+    )
+    affine_selections: list[str] = Field(description="Values of `affine_selection`.")
+    unit_overrides: list[str] = Field(description="Values of `unit_override` (NIfTI only).")
+    nifti_setting_defaults: dict[str, float] = Field(
+        description="Numeric settings of the NIfTI importer and their defaults; lengths in metres."
+    )
+    dicom_setting_defaults: dict[str, float] = Field(
+        description="Numeric settings of the DICOM importer and their defaults; lengths in metres."
+    )
+    dicom_sop_classes: dict[str, str] = Field(
+        description="SOP class UIDs of the DICOM objects that are imported, with their names."
+    )
+    dicom_transfer_syntaxes: dict[str, str] = Field(
+        description="Transfer syntax UIDs whose pixels are decoded, with their names."
+    )
+    voxel_types: list[str] = Field(description="Voxel types a stored volume may have.")
+    data_origins: list[str] = Field(
+        description="The origins a volume can be recorded with. The service establishes the "
+        "origin from the manifest beside the data."
+    )
+    stored_artifacts: dict[str, str] = Field(
+        description="Role and media type of each file stored with a volume."
+    )
+    world: str = Field(description="Coordinate convention of every stored affine.")
+
+
+class RegistrationCapabilities(ApiModel):
+    """The registration methods of this installation and their default settings."""
+
+    point_methods: list[str]
+    point_defaults: dict[str, JsonValue] = Field(
+        description="Default point registration parameters; lengths in metres."
+    )
+    image_transform: str = Field(examples=["rigid"])
+    image_metric: str
+    image_optimizer: str
+    image_interpolators: list[str]
+    image_defaults: dict[str, JsonValue] = Field(
+        description="Default image registration parameters; lengths in metres."
+    )
+    image_backend: str = Field(description="The library that runs image registration.")
+    statuses: list[str] = Field(description="Every status a stored registration can have.")
+    quality_flags: dict[str, str] = Field(
+        description="The checks an image registration result is held against, by flag."
+    )
+    image_artifacts: list[str] = Field(
+        description="Roles of the files stored with an image registration."
+    )
+    fiducial_localizer_default_radius_m: float
+
+
+class ReportCapabilities(ApiModel):
+    """What a project report is rendered as."""
+
+    formats: dict[str, str] = Field(description="Role and media type of each report file.")
+    renderer: str
+
+
 class Capabilities(ApiModel):
     """What this installation can do and what it runs on."""
 
@@ -227,6 +293,20 @@ class Capabilities(ApiModel):
         "registered."
     )
     job_kinds: list[JobKindCapability]
+    imaging: ImagingCapabilities | None = Field(
+        description="Details of the volume import; `null` when no import handler is registered."
+    )
+    registration: RegistrationCapabilities | None = Field(
+        description="Details of point and image registration; `null` when no registration "
+        "handler is registered."
+    )
+    reports: ReportCapabilities | None = Field(
+        description="Details of project reports; `null` when no report handler is registered."
+    )
+    phantom_design: dict[str, JsonValue] = Field(
+        description="Id, revision and file hash of the phantom design registrations are made "
+        "against."
+    )
     robot: RobotCapabilities | None = Field(
         description="Identity of the robot backend and its planners, read from the robot "
         "bridge just now; `null` when the bridge does not answer."
@@ -420,8 +500,23 @@ class FiducialPairInput(ApiModel):
     id: Identifier = Field(examples=["F1"])
     label: Label = Field(examples=["Fiducial 1"])
     image_point: FiducialPointInput
-    phantom_point: FiducialPointInput
+    phantom_point: FiducialPointInput | None = Field(
+        default=None,
+        description="The phantom landmark, given explicitly. Send either this or "
+        "`phantom_fiducial_id`, not both.",
+    )
+    phantom_fiducial_id: Identifier | None = Field(
+        default=None,
+        description="A fiducial of the phantom design (`GET /phantom/design`). The service "
+        "takes the phantom landmark from the design, so the client sends no coordinates.",
+        examples=["F01"],
+    )
     included: bool = True
+    evaluation_only: bool = Field(
+        default=False,
+        description="Hold this pair out of every fit and use it only to measure error at an "
+        "independent point.",
+    )
     weight: float = Field(
         default=1.0, gt=0, allow_inf_nan=False, description="Dimensionless weight in the fit."
     )

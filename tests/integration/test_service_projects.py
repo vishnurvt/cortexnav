@@ -427,6 +427,7 @@ def test_edits_are_announced_with_the_request_trace_id(plain_service, shared_ser
         "previous_collection_revision": 0,
         "pair_count": 5,
         "used_pair_count": 4,
+        "evaluation_pair_count": 0,
     }
     assert payloads["target.deleted"]["collection_revision"] == 3
     # Events of another project never appear on this stream.
