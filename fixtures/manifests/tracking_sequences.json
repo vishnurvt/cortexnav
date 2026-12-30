@@ -1,0 +1,288 @@
+{
+  "schema_version": 1,
+  "id": "tracking-sequences",
+  "description": "Seeded synthetic tracking sequences. Times in seconds, lengths in metres in base_link, angles in radians. Sequences marked clean are the ones the accuracy gate applies to.",
+  "sequences": [
+    {
+      "id": "clean-static",
+      "description": "The phantom rests at the reachable preset.",
+      "clean": true,
+      "seed": 101,
+      "duration_s": 1.5,
+      "motion": {
+        "kind": "static",
+        "start": {
+          "position_m": [0.45, 0.0, 0.105],
+          "rotation_vector_rad": [0, 0, 0]
+        }
+      }
+    },
+    {
+      "id": "clean-drift",
+      "description": "Slow wander of about a centimetre and a few degrees.",
+      "clean": true,
+      "seed": 102,
+      "duration_s": 3,
+      "motion": {
+        "kind": "drift",
+        "start": {
+          "position_m": [0.45, 0.0, 0.105],
+          "rotation_vector_rad": [0, 0, 0]
+        },
+        "amplitude_m": [0.012, 0.009, 0.004],
+        "amplitude_rad": [0.02, 0.015, 0.05],
+        "period_s": 4.0,
+        "seed": 1102
+      }
+    },
+    {
+      "id": "clean-turned",
+      "description": "Slow wander with the phantom turned by 25 degrees and shifted towards the robot.",
+      "clean": true,
+      "seed": 103,
+      "duration_s": 3,
+      "motion": {
+        "kind": "drift",
+        "start": {
+          "position_m": [0.4, -0.03, 0.105],
+          "rotation_vector_rad": [0, 0, 0.436]
+        },
+        "amplitude_m": [0.012, 0.009, 0.004],
+        "amplitude_rad": [0.02, 0.015, 0.05],
+        "period_s": 4.0,
+        "seed": 1103
+      }
+    },
+    {
+      "id": "clean-traverse",
+      "description": "A 0.12 m move across the view and back, tilting by 6 degrees on the way.",
+      "clean": true,
+      "seed": 104,
+      "duration_s": 4,
+      "motion": {
+        "kind": "sweep",
+        "start": {
+          "position_m": [0.42, 0.02, 0.105],
+          "rotation_vector_rad": [0, 0, 0]
+        },
+        "displacement_m": [0.12, -0.05, 0.02],
+        "rotation_vector_rad": [0.08, -0.06, 0.05],
+        "period_s": 4.0
+      }
+    },
+    {
+      "id": "step-move",
+      "description": "The phantom is displaced by 41 mm and 3.4 degrees between two frames.",
+      "clean": false,
+      "seed": 105,
+      "duration_s": 2.5,
+      "motion": {
+        "kind": "step",
+        "start": {
+          "position_m": [0.45, 0.0, 0.105],
+          "rotation_vector_rad": [0, 0, 0]
+        },
+        "step_at_s": 1.0,
+        "displacement_m": [0.03, -0.025, 0.012],
+        "rotation_vector_rad": [0, 0, 0.06]
+      }
+    },
+    {
+      "id": "sweep-out-of-view",
+      "description": "The phantom slides 0.65 m until the board leaves the image, and comes back.",
+      "clean": false,
+      "seed": 106,
+      "duration_s": 6,
+      "motion": {
+        "kind": "sweep",
+        "start": {
+          "position_m": [0.45, 0.0, 0.105],
+          "rotation_vector_rad": [0, 0, 0]
+        },
+        "displacement_m": [0.65, 0.0, 0.0],
+        "period_s": 6.0
+      }
+    },
+    {
+      "id": "occlusion",
+      "description": "Part of the board is covered, then all of it for 0.8 s, then a strip.",
+      "clean": false,
+      "seed": 107,
+      "duration_s": 4,
+      "motion": {
+        "kind": "drift",
+        "start": {
+          "position_m": [0.45, 0.0, 0.105],
+          "rotation_vector_rad": [0, 0, 0]
+        },
+        "amplitude_m": [0.012, 0.009, 0.004],
+        "amplitude_rad": [0.02, 0.015, 0.05],
+        "period_s": 4.0,
+        "seed": 1107
+      },
+      "occlusions": [
+        {
+          "start_s": 0.6,
+          "end_s": 1.2,
+          "region": {
+            "u_min": 0.0,
+            "v_min": 0.0,
+            "u_max": 0.55,
+            "v_max": 1.0
+          }
+        },
+        {
+          "start_s": 1.6,
+          "end_s": 2.4,
+          "region": {
+            "u_min": 0,
+            "v_min": 0,
+            "u_max": 1,
+            "v_max": 1
+          }
+        },
+        {
+          "start_s": 2.8,
+          "end_s": 3.4,
+          "region": {
+            "u_min": 0.3,
+            "v_min": 0.0,
+            "u_max": 1.0,
+            "v_max": 0.8
+          }
+        }
+      ]
+    },
+    {
+      "id": "dropped-frames",
+      "description": "Every frame is lost with probability 0.2, and eight in a row are lost for certain.",
+      "clean": false,
+      "seed": 108,
+      "duration_s": 4,
+      "motion": {
+        "kind": "drift",
+        "start": {
+          "position_m": [0.45, 0.0, 0.105],
+          "rotation_vector_rad": [0, 0, 0]
+        },
+        "amplitude_m": [0.012, 0.009, 0.004],
+        "amplitude_rad": [0.02, 0.015, 0.05],
+        "period_s": 4.0,
+        "seed": 1108
+      },
+      "dropped_frames": [40, 41, 42, 43, 44, 45, 46, 47],
+      "drop_probability": 0.2
+    },
+    {
+      "id": "defocus-noise",
+      "description": "Defocus of 1.8 px and pixel noise of 14 grey levels.",
+      "clean": false,
+      "seed": 109,
+      "duration_s": 3,
+      "motion": {
+        "kind": "drift",
+        "start": {
+          "position_m": [0.45, 0.0, 0.105],
+          "rotation_vector_rad": [0, 0, 0]
+        },
+        "amplitude_m": [0.012, 0.009, 0.004],
+        "amplitude_rad": [0.02, 0.015, 0.05],
+        "period_s": 4.0,
+        "seed": 1109
+      },
+      "conditions": {
+        "defocus_sigma_px": 1.8,
+        "exposure_s": 0.0,
+        "noise_sigma": 14.0,
+        "illumination_gradient": 0.15,
+        "brightness": 1.0
+      }
+    },
+    {
+      "id": "motion-blur",
+      "description": "A sweep at up to 0.31 m/s with a 15 ms exposure.",
+      "clean": false,
+      "seed": 110,
+      "duration_s": 3,
+      "motion": {
+        "kind": "sweep",
+        "start": {
+          "position_m": [0.36, 0.0, 0.105],
+          "rotation_vector_rad": [0, 0, 0]
+        },
+        "displacement_m": [0.3, 0.0, 0.0],
+        "period_s": 3.0
+      },
+      "conditions": {
+        "defocus_sigma_px": 0.6,
+        "exposure_s": 0.015,
+        "noise_sigma": 2.0,
+        "illumination_gradient": 0.15,
+        "brightness": 1.0
+      }
+    },
+    {
+      "id": "combined-stress",
+      "description": "Dim light, defocus, noise, motion blur, lost frames and a covered half at once.",
+      "clean": false,
+      "seed": 111,
+      "duration_s": 4,
+      "motion": {
+        "kind": "sweep",
+        "start": {
+          "position_m": [0.42, 0.02, 0.105],
+          "rotation_vector_rad": [0, 0, 0]
+        },
+        "displacement_m": [0.16, -0.04, 0.0],
+        "rotation_vector_rad": [0, 0, 0.2],
+        "period_s": 4.0
+      },
+      "conditions": {
+        "defocus_sigma_px": 1.4,
+        "exposure_s": 0.012,
+        "noise_sigma": 10.0,
+        "illumination_gradient": 0.35,
+        "brightness": 0.55
+      },
+      "drop_probability": 0.15,
+      "occlusions": [
+        {
+          "start_s": 1.0,
+          "end_s": 1.8,
+          "region": {
+            "u_min": 0.45,
+            "v_min": 0.0,
+            "u_max": 1.0,
+            "v_max": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "hidden-throughout",
+      "description": "The board is covered from the first frame to the last.",
+      "clean": false,
+      "seed": 112,
+      "duration_s": 1,
+      "motion": {
+        "kind": "static",
+        "start": {
+          "position_m": [0.45, 0.0, 0.105],
+          "rotation_vector_rad": [0, 0, 0]
+        }
+      },
+      "occlusions": [
+        {
+          "start_s": 0.0,
+          "end_s": 2.0,
+          "region": {
+            "u_min": 0,
+            "v_min": 0,
+            "u_max": 1,
+            "v_max": 1
+          }
+        }
+      ]
+    }
+  ]
+}
