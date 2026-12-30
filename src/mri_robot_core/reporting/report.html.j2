@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ document.title }}</title>
+<style>
+{{ css | safe }}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<symbol id="icon-ok" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.75" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 8.3l2.1 2.1L11.1 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="icon-bad" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.75" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+<symbol id="icon-none" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.75" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.4 2.4"/><path d="M5.2 8h5.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+</svg>
+{% macro icon(state) -%}
+<svg class="icon {{ state }}" aria-hidden="true" focusable="false"><use href="#icon-{{ state }}"/></svg>
+{%- endmacro %}
+{% macro cell(text, kind) -%}
+{% if kind == "status" -%}
+{% set parts = text.split("|", 1) -%}
+<td class="status">{{ icon(parts[0]) }}{{ parts[1] }}</td>
+{%- else -%}
+{% set lines = text.split("\n") -%}
+<td{% if kind == "number" %} class="number"{% endif %}>{{ lines[0] }}{% for line in lines[1:] %}<span class="sub">{{ line }}</span>{% endfor %}</td>
+{%- endif %}
+{%- endmacro %}
+{% macro render(blocks) %}
+{% for block in blocks %}
+{% if block.type == "paragraph" %}
+<p{% if block.role != "text" %} class="{{ block.role }}"{% endif %}>{{ block.text }}</p>
+{% elif block.type == "subheading" %}
+<h3>{{ block.text }}</h3>
+{% elif block.type == "table" %}
+<div class="table-wrap">
+<table{% if block.columns | length > 8 %} class="wide"{% endif %}>
+<caption>{{ block.caption }}</caption>
+<thead><tr>{% for column in block.columns %}<th scope="col"{% if column.kind == "number" %} class="number"{% endif %}>{{ column.title }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for row in block.rows %}
+<tr>{% for text in row %}{{ cell(text, block.columns[loop.index0].kind) }}{% endfor %}</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% elif block.type == "figure" %}
+<figure>
+{{ block.svg | safe }}
+<figcaption>{{ block.caption }}</figcaption>
+</figure>
+{% elif block.type == "raw" %}
+<pre>{{ block.text }}</pre>
+{% elif block.type == "fold" %}
+<details>
+<summary>{{ block.title }}</summary>
+{{ render(block.blocks) }}
+</details>
+{% endif %}
+{% endfor %}
+{% endmacro %}
+<main>
+<header>
+<h1>{{ document.title }}</h1>
+{% if document.subtitle %}
+<p class="subtitle">{{ document.subtitle }}</p>
+{% endif %}
+<p class="statement">{{ document.statement }}</p>
+<ul class="tally" aria-label="Acceptance gates">
+<li>{{ icon("ok") }}<strong>{{ counts.passed }}</strong> passed</li>
+<li>{{ icon("bad") }}<strong>{{ counts.failed }}</strong> failed</li>
+<li>{{ icon("none") }}<strong>{{ counts.not_measured }}</strong> not measured</li>
+</ul>
+<nav class="contents" aria-label="Contents">
+<ol>
+{% for section in document.sections %}
+<li><a href="#{{ section.id }}">{{ section.title }}</a></li>
+{% endfor %}
+</ol>
+</nav>
+</header>
+{% for section in document.sections %}
+<section id="{{ section.id }}">
+<h2>{{ section.title }}</h2>
+{{ render(section.blocks) }}
+</section>
+{% endfor %}
+<footer>
+<p>Every number in this report is taken from the result tables and manifests of one evidence directory. Nothing was typed in by hand.</p>
+</footer>
+</main>
+<script>
+(function () {
+  var opened = [];
+  window.addEventListener("beforeprint", function () {
+    document.querySelectorAll("details:not([open])").forEach(function (item) {
+      item.open = true;
+      opened.push(item);
+    });
+  });
+  window.addEventListener("afterprint", function () {
+    opened.forEach(function (item) {
+      item.open = false;
+    });
+    opened = [];
+  });
+})();
+</script>
+</body>
+</html>

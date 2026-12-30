@@ -1,0 +1,405 @@
+{
+  "schema": "cortexnav.benchmark_manifest",
+  "schema_version": 1,
+  "id": "benchmark-default",
+  "description": "Every fixture, seed and case of the benchmark suites. Lengths are metres and angles radians. The transforms in this file are ground truth: only the benchmarks and the tests read it, never the installed packages. Changing a value here changes what is measured, so a change belongs in a commit of its own with the reason.",
+  "coordinate_algebra": {
+    "seed": 4101,
+    "transform_count": 200,
+    "quick_transform_count": 40,
+    "chain_count": 50,
+    "quick_chain_count": 10,
+    "points_per_transform": 32,
+    "max_translation_m": 2.0,
+    "max_point_m": 1.0,
+    "scale": "Rotations of any angle about random axes, translations up to 2 m and point coordinates up to 1 m per axis: the size of the workcell. In double precision one unit in the last place of a 2 m coordinate is about 4e-16 m, so a limit of 1e-9 m leaves six decimal digits for accumulated rounding and none for a wrong formula."
+  },
+  "image_import": {
+    "seed": 4201,
+    "landmark_count": 24,
+    "grids": [
+      {
+        "id": "oblique-lps",
+        "shape_ijk": [24, 30, 18],
+        "spacing_m": [0.0011, 0.0013, 0.0029],
+        "axis_codes": "LPS",
+        "tilt_axis": [0.3, -0.5, 0.8],
+        "tilt_angle_rad": 0.35,
+        "centre_m": [0.012, -0.034, 0.051],
+        "dicom": true,
+        "quick": true
+      },
+      {
+        "id": "oblique-pir",
+        "shape_ijk": [20, 16, 26],
+        "spacing_m": [0.0021, 0.0009, 0.0017],
+        "axis_codes": "PIR",
+        "tilt_axis": [1.0, 0.4, -0.2],
+        "tilt_angle_rad": 0.22,
+        "centre_m": [-0.045, 0.02, -0.015],
+        "dicom": true,
+        "quick": true
+      },
+      {
+        "id": "oblique-ras-far",
+        "shape_ijk": [16, 22, 20],
+        "spacing_m": [0.0031, 0.0027, 0.0045],
+        "axis_codes": "RAS",
+        "tilt_axis": [-0.6, 0.2, 0.4],
+        "tilt_angle_rad": 0.5,
+        "centre_m": [0.31, -0.27, 0.42],
+        "dicom": true,
+        "quick": false
+      },
+      {
+        "id": "left-handed-las",
+        "shape_ijk": [18, 20, 14],
+        "spacing_m": [0.0015, 0.002, 0.0033],
+        "axis_codes": "LAS",
+        "tilt_axis": [0.2, 0.9, -0.3],
+        "tilt_angle_rad": 0.3,
+        "centre_m": [0.02, 0.03, -0.04],
+        "dicom": false,
+        "quick": true
+      }
+    ],
+    "scale": "Anisotropic voxels of 0.9 to 4.5 mm on oblique grids, with landmarks up to 0.6 m from the scanner origin. NIfTI stores its affine in single precision, about seven significant digits, which at these distances is some 1e-8 m; a limit of 1e-6 m is far below any voxel and far above that rounding, so only a wrong axis, sign, unit or slice order can exceed it."
+  },
+  "point_registration": {
+    "T_phantom_from_image": {
+      "axis": [0.31, -0.52, 0.8],
+      "angle_rad": 0.6108652382,
+      "translation_m": [0.0412, -0.0275, 0.0633]
+    },
+    "noise_sigma_m": 0.00025,
+    "seeds": [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120],
+    "quick_seeds": [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120],
+    "outliers": {
+      "fiducial_ids": ["F01", "F02", "F03", "F04", "F05", "F06", "F07", "F08", "F09", "F10"],
+      "outlier_count": 2,
+      "min_offset_m": 0.015,
+      "max_offset_m": 0.03
+    },
+    "degenerate": [
+      {
+        "id": "collinear-exact",
+        "shape": "line",
+        "method": "weighted_least_squares",
+        "point_count": 6,
+        "noise_sigma_m": 0.0,
+        "seed": 201,
+        "description": "Six points 30 mm apart on one oblique line"
+      },
+      {
+        "id": "collinear-noisy",
+        "shape": "line",
+        "method": "weighted_least_squares",
+        "point_count": 6,
+        "noise_sigma_m": 0.00025,
+        "seed": 202,
+        "description": "Six points on one oblique line, measured with 0.25 mm noise"
+      },
+      {
+        "id": "collinear-robust",
+        "shape": "line",
+        "method": "ransac_weighted_refinement",
+        "point_count": 6,
+        "noise_sigma_m": 0.00025,
+        "seed": 203,
+        "description": "Six noisy points on one line, given to the robust fit"
+      },
+      {
+        "id": "coplanar-exact",
+        "shape": "plane",
+        "method": "weighted_least_squares",
+        "point_count": 8,
+        "noise_sigma_m": 0.0,
+        "seed": 204,
+        "description": "Eight points spread in one oblique plane"
+      },
+      {
+        "id": "coplanar-noisy",
+        "shape": "plane",
+        "method": "weighted_least_squares",
+        "point_count": 8,
+        "noise_sigma_m": 0.00025,
+        "seed": 205,
+        "description": "Eight points in one oblique plane, measured with 0.25 mm noise"
+      },
+      {
+        "id": "coplanar-robust",
+        "shape": "plane",
+        "method": "ransac_weighted_refinement",
+        "point_count": 8,
+        "noise_sigma_m": 0.00025,
+        "seed": 206,
+        "description": "Eight noisy points in one plane, given to the robust fit"
+      },
+      {
+        "id": "three-points",
+        "shape": "three_points",
+        "method": "weighted_least_squares",
+        "point_count": 3,
+        "noise_sigma_m": 0.0,
+        "seed": 207,
+        "description": "Three well separated points, one fewer than the minimum"
+      },
+      {
+        "id": "coincident",
+        "shape": "one_point",
+        "method": "weighted_least_squares",
+        "point_count": 5,
+        "noise_sigma_m": 0.0,
+        "seed": 208,
+        "description": "Five pairs that all name the same point"
+      },
+      {
+        "id": "collinear-consensus",
+        "shape": "line_with_outliers",
+        "method": "ransac_weighted_refinement",
+        "point_count": 8,
+        "noise_sigma_m": 0.00025,
+        "seed": 209,
+        "description": "Six noisy points on one line and two gross outliers, given to the robust fit: the only consensus is a line"
+      }
+    ],
+    "scale": "The twelve designed fiducials of the phantom, up to 165 mm apart, register it; the twenty-four designed targets inside it, none of which takes part in a fit, measure the error. Noise is Gaussian with 0.25 mm standard deviation per axis on the image side, which is 0.43 mm in space. Gross outliers are displaced by 15 to 30 mm. The limits of 1e-6 m without noise and 1.5 mm with noise are to be read against those sizes."
+  },
+  "image_registration": {
+    "T_image_reference_from_phantom": {
+      "axis": [0.45, -0.35, 0.82],
+      "angle_rad": 0.3,
+      "translation_m": [0.0123, -0.0187, 0.0231]
+    },
+    "grids": {
+      "full": {
+        "fixed": {
+          "shape_ijk": [108, 116, 88],
+          "spacing_m": [0.0016, 0.0018, 0.0022],
+          "axis_codes": "LPS",
+          "tilt_euler_xyz_rad": [0.0872664626, -0.06981317008, 0.12217304764],
+          "fov_centre_m": [0.012, -0.019, 0.023]
+        },
+        "moving": {
+          "shape_ijk": [132, 140, 96],
+          "spacing_m": [0.0019, 0.0017, 0.0025],
+          "axis_codes": "PIR",
+          "tilt_euler_xyz_rad": [-0.10471975512, 0.157079632679, 0.06981317008],
+          "fov_centre_m": [0.019, -0.024, 0.026]
+        }
+      },
+      "quick": {
+        "fixed": {
+          "shape_ijk": [72, 78, 60],
+          "spacing_m": [0.0024, 0.0027, 0.0032],
+          "axis_codes": "LPS",
+          "tilt_euler_xyz_rad": [0.0872664626, -0.06981317008, 0.12217304764],
+          "fov_centre_m": [0.012, -0.019, 0.023]
+        },
+        "moving": {
+          "shape_ijk": [90, 96, 68],
+          "spacing_m": [0.0028, 0.0025, 0.0036],
+          "axis_codes": "PIR",
+          "tilt_euler_xyz_rad": [-0.10471975512, 0.157079632679, 0.06981317008],
+          "fov_centre_m": [0.019, -0.024, 0.026]
+        }
+      }
+    },
+    "capture_range": {
+      "same_contrast_max_rotation_rad": 0.5235987756,
+      "same_contrast_max_translation_m": 0.06,
+      "other_contrast_max_rotation_rad": 0.3490658504,
+      "other_contrast_max_translation_m": 0.03,
+      "source": "docs/registration.md, section 'Measured capture range'"
+    },
+    "cases": [
+      {
+        "id": "same-rot05",
+        "group": "capture_range",
+        "moving_modality": "t1",
+        "axis": [1.0, 0.2, -0.1],
+        "angle_rad": 0.0872664626,
+        "translation_m": [0.004, -0.003, 0.002],
+        "fixed_noise_sigma": 0.02,
+        "moving_noise_sigma": 0.02,
+        "fixed_bias_amplitude": 0.12,
+        "moving_bias_amplitude": 0.12,
+        "seed": 301,
+        "quick": true
+      },
+      {
+        "id": "same-rot12",
+        "group": "capture_range",
+        "moving_modality": "t1",
+        "axis": [0.3, 1.0, 0.2],
+        "angle_rad": 0.2094395102,
+        "translation_m": [-0.006, 0.008, 0.004],
+        "fixed_noise_sigma": 0.02,
+        "moving_noise_sigma": 0.02,
+        "fixed_bias_amplitude": 0.12,
+        "moving_bias_amplitude": 0.12,
+        "seed": 302,
+        "quick": false
+      },
+      {
+        "id": "same-rot20",
+        "group": "capture_range",
+        "moving_modality": "t1",
+        "axis": [-0.2, 0.3, 1.0],
+        "angle_rad": 0.3490658504,
+        "translation_m": [0.01, 0.006, -0.008],
+        "fixed_noise_sigma": 0.02,
+        "moving_noise_sigma": 0.02,
+        "fixed_bias_amplitude": 0.12,
+        "moving_bias_amplitude": 0.12,
+        "seed": 303,
+        "quick": false
+      },
+      {
+        "id": "same-rot28",
+        "group": "capture_range",
+        "moving_modality": "t1",
+        "axis": [1.0, -1.0, 0.5],
+        "angle_rad": 0.4886921906,
+        "translation_m": [-0.004, -0.005, 0.006],
+        "fixed_noise_sigma": 0.02,
+        "moving_noise_sigma": 0.02,
+        "fixed_bias_amplitude": 0.12,
+        "moving_bias_amplitude": 0.12,
+        "seed": 304,
+        "quick": false
+      },
+      {
+        "id": "same-shift24-noisy",
+        "group": "capture_range",
+        "moving_modality": "t1",
+        "axis": [0.5, 0.4, -1.0],
+        "angle_rad": 0.1396263402,
+        "translation_m": [0.016, -0.014, 0.012],
+        "fixed_noise_sigma": 0.04,
+        "moving_noise_sigma": 0.04,
+        "fixed_bias_amplitude": 0.12,
+        "moving_bias_amplitude": 0.12,
+        "seed": 305,
+        "quick": false
+      },
+      {
+        "id": "same-rot15-clean",
+        "group": "capture_range",
+        "moving_modality": "t1",
+        "axis": [0.0, 1.0, 1.0],
+        "angle_rad": 0.2617993878,
+        "translation_m": [0.008, 0.004, 0.006],
+        "fixed_noise_sigma": 0.0,
+        "moving_noise_sigma": 0.0,
+        "fixed_bias_amplitude": 0.0,
+        "moving_bias_amplitude": 0.0,
+        "seed": 306,
+        "quick": false
+      },
+      {
+        "id": "cross-rot04",
+        "group": "capture_range",
+        "moving_modality": "t2",
+        "axis": [0.55, -0.41, 0.82],
+        "angle_rad": 0.0698131701,
+        "translation_m": [0.0062, -0.0048, 0.0037],
+        "fixed_noise_sigma": 0.02,
+        "moving_noise_sigma": 0.025,
+        "fixed_bias_amplitude": 0.12,
+        "moving_bias_amplitude": 0.15,
+        "seed": 307,
+        "quick": true
+      },
+      {
+        "id": "cross-rot10",
+        "group": "capture_range",
+        "moving_modality": "t2",
+        "axis": [1.0, 0.5, 0.3],
+        "angle_rad": 0.1745329252,
+        "translation_m": [-0.008, 0.007, -0.005],
+        "fixed_noise_sigma": 0.02,
+        "moving_noise_sigma": 0.025,
+        "fixed_bias_amplitude": 0.12,
+        "moving_bias_amplitude": 0.15,
+        "seed": 308,
+        "quick": false
+      },
+      {
+        "id": "cross-rot15-shift20",
+        "group": "capture_range",
+        "moving_modality": "t2",
+        "axis": [-0.3, 1.0, -0.6],
+        "angle_rad": 0.2617993878,
+        "translation_m": [0.012, 0.012, -0.01],
+        "fixed_noise_sigma": 0.02,
+        "moving_noise_sigma": 0.025,
+        "fixed_bias_amplitude": 0.12,
+        "moving_bias_amplitude": 0.15,
+        "seed": 309,
+        "quick": false
+      },
+      {
+        "id": "cross-rot18-noisy",
+        "group": "capture_range",
+        "moving_modality": "t2",
+        "axis": [0.2, -0.4, 1.0],
+        "angle_rad": 0.3141592654,
+        "translation_m": [0.005, -0.006, 0.004],
+        "fixed_noise_sigma": 0.03,
+        "moving_noise_sigma": 0.03,
+        "fixed_bias_amplitude": 0.12,
+        "moving_bias_amplitude": 0.15,
+        "seed": 310,
+        "quick": false
+      },
+      {
+        "id": "outside-rot90",
+        "group": "outside_capture_range",
+        "moving_modality": "t1",
+        "axis": [0.4, 0.5, 1.0],
+        "angle_rad": 1.5707963268,
+        "translation_m": [0.006, 0.004, -0.005],
+        "fixed_noise_sigma": 0.02,
+        "moving_noise_sigma": 0.02,
+        "fixed_bias_amplitude": 0.12,
+        "moving_bias_amplitude": 0.12,
+        "seed": 311,
+        "quick": true
+      }
+    ],
+    "scale": "The phantom body measures 150 x 190 x 170 mm. Full mode renders it on voxels of 1.6 to 2.5 mm, quick mode on voxels of 2.4 to 3.6 mm. The moving image differs from the fixed one by a rotation of 4 to 28 degrees and a shift of 5 to 24 mm inside the documented capture range, with noise from none to 4 % of full signal and a smooth bias field, in the same contrast (T1-like to T1-like) and across contrasts (T1-like to T2-like). The error is taken at the 36 designed fiducial and target positions, which the registration never sees as points. A limit of 2 mm on the median is about one voxel."
+  },
+  "tracking": {
+    "sequences": [
+      "clean-static",
+      "clean-drift",
+      "clean-turned",
+      "clean-traverse",
+      "step-move",
+      "sweep-out-of-view",
+      "occlusion",
+      "dropped-frames",
+      "defocus-noise",
+      "motion-blur",
+      "combined-stress",
+      "hidden-throughout"
+    ],
+    "quick_sequences": ["clean-static", "clean-turned", "occlusion", "dropped-frames", "hidden-throughout"],
+    "realtime_sequences": ["occlusion", "dropped-frames", "sweep-out-of-view", "combined-stress"],
+    "quick_realtime_sequences": ["occlusion"],
+    "poll_interval_s": 0.001,
+    "scale": "Sequences are declared in fixtures/manifests/tracking_sequences.json and rendered with the camera and board of fixtures/manifests/tracking_default.json at 20 frames per second. The limits of 2 mm and 1 degree apply to the clean sequences, frame by frame, on poses the manifest declares visible. Tracking may stay usable for at most 0.25 s after the newest accepted frame, which is five frame periods."
+  },
+  "performance": {
+    "image_import": {"repetitions": 20, "quick_repetitions": 5, "warmup": 2},
+    "import_peak_memory": {"repetitions": 3, "quick_repetitions": 1, "warmup": 0},
+    "point_registration": {"repetitions": 30, "quick_repetitions": 20, "warmup": 3},
+    "image_registration": {"repetitions": 3, "quick_repetitions": 2, "warmup": 1},
+    "image_registration_case": "same-rot05",
+    "tracking_realtime": {"repetitions": 3, "quick_repetitions": 1, "warmup": 0},
+    "tracking_realtime_sequence": "clean-traverse",
+    "project_save_reload": {"repetitions": 20, "quick_repetitions": 5, "warmup": 1},
+    "warmup_policy": "Each timed operation first runs the stated number of warm-up repetitions, which load code and fill caches. They are written to the table marked as warm-up and are left out of every statistic. Peak memory is read from a fresh process for each repetition, so it needs no warm-up. Real-time tracking runs have none either: the first frames of a run are part of what an operator would see."
+  }
+}
