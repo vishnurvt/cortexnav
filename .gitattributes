@@ -1,0 +1,13 @@
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.gif binary
+*.mp4 binary
+*.webm binary
+*.nii binary
+*.nii.gz binary
+*.dcm binary
+*.stl binary
+*.dae binary
+*.sqlite binary

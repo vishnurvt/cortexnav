@@ -1,0 +1,58 @@
+# Local overrides
+.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+coverage.xml
+htmlcov/
+build/
+dist/
+
+# ROS 2 / colcon
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+
+# Generated data: fixtures are regenerated from fixtures/manifests by `make fixtures`
+fixtures/generated/
+data/
+
+# Generated evidence. The directory is kept; large or regenerable outputs are not tracked.
+artifacts/*
+!artifacts/.gitkeep
+!artifacts/README.md
+!artifacts/evidence/
+artifacts/evidence/**/*.nii
+artifacts/evidence/**/*.nii.gz
+artifacts/evidence/**/*.dcm
+
+# Medical images and binaries never belong in Git
+*.nii
+*.nii.gz
+*.dcm
+*.nrrd
+*.mha
+*.mhd
+Slicer-*/
+*.tar.gz
+
+# Runtime state
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.log
+!artifacts/evidence/**/*.log
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

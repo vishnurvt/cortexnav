@@ -1,0 +1,101 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cortexnav"
+version = "0.1.0"
+description = "CortexNav: an MRI-to-robot navigation research workbench. Image-to-phantom registration, camera tracking and simulated robot positioning at an external standoff."
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+license = { text = "Apache-2.0" }
+authors = [{ name = "CortexNav contributors" }]
+keywords = ["medical imaging", "registration", "navigation", "robotics", "3D Slicer", "ROS 2", "MoveIt"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: Apache Software License",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3.10",
+  "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
+# Ranges here; exact versions with hashes are pinned in requirements.lock.
+dependencies = [
+  "numpy>=1.26",
+  "scipy>=1.11",
+  "SimpleITK>=2.3",
+  "nibabel>=5.2",
+  "pydicom>=2.4",
+  "pydantic>=2.6",
+  "opencv-contrib-python-headless>=4.9",
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "httpx>=0.27",
+  "typer>=0.12",
+  "jinja2>=3.1",
+  "matplotlib>=3.8",
+  "psutil>=5.9",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8",
+  "pytest-timeout>=2.3",
+  "pytest-cov>=5",
+  "hypothesis>=6.100",
+  "ruff>=0.4",
+  "mypy>=1.10",
+  "pip-tools>=7.4",
+  "pyyaml>=6",
+  "openapi-spec-validator>=0.7",
+]
+
+[project.scripts]
+cortexnav = "mri_robot_cli.main:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["*.json", "*.yaml", "*.html", "*.css", "*.j2", "py.typed"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests/unit", "tests/integration"]
+addopts = "-ra --strict-markers --strict-config -p no:cacheprovider"
+timeout = 300
+markers = [
+  "slow: takes more than a few seconds",
+  "gate: a numerical acceptance gate (docs/evaluation.md)",
+  "failure_scenario: an injected failure scenario (docs/evaluation.md)",
+  "integration: starts the real service process",
+  "robot: needs the ROS 2 / MoveIt stack running",
+  "slicer: needs a real 3D Slicer binary",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests", "benchmarks"]
+extend-exclude = ["ros2_ws/build", "ros2_ws/install", "ros2_ws/log"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF", "PT", "NPY"]
+ignore = [
+  "N803", "N806", "N802", "N815", "N816",  # T_base_from_phantom and friends are deliberate names
+  "E741",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"slicer/**" = ["N999", "UP"]  # Slicer module naming, and Slicer's own Python version
+"tests/**" = ["B011"]
+
+[tool.mypy]
+python_version = "3.10"
+plugins = ["pydantic.mypy"]
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+check_untyped_defs = true
+ignore_missing_imports = true
+files = ["src"]
