@@ -1,8 +1,10 @@
-"""Is tracking valid right now, and if not, why not.
+"""The current tracking state: which samples count, and whether tracking is usable now.
 
-:class:`TrackingState` keeps the newest sample and the newest accepted sample. Validity is
-always worked out from the raw monotonic clock at the moment of asking, so it lapses by
-itself when frames stop arriving; no message has to announce it.
+:class:`TrackingState` keeps the newest sample and the newest accepted sample. Whether they
+make tracking usable is decided by :func:`mri_robot_core.navigation.assess_tracking`, the
+rule that navigation and execution monitoring use as well. Nothing is decided here, so the
+two cannot disagree. The rule is applied at the moment of asking, on the raw monotonic clock:
+validity lapses by itself when frames stop arriving.
 """
 
 from __future__ import annotations
@@ -13,47 +15,15 @@ from collections.abc import Callable
 from mri_robot_core.clock import monotonic_ns
 from mri_robot_core.errors import CortexNavError, ErrorCode
 from mri_robot_core.frames import ResolvedTransform
-from mri_robot_core.models import (
-    DEFAULT_TRACKING_MAX_AGE_S,
-    CoreModel,
-    TrackingSample,
-    TrackingValidity,
-)
+from mri_robot_core.models import DEFAULT_TRACKING_MAX_AGE_S, TrackingSample
+from mri_robot_core.navigation import TrackingAssessment, assess_tracking, speaks_against_pose
 from mri_robot_tracking.calibration import TrackingCalibration, base_link_from_phantom
 
-__all__ = ["TrackingState", "TrackingStatus"]
-
-
-class TrackingStatus(CoreModel):
-    """The answer to "is tracking valid now".
-
-    ``code`` and ``detail`` explain an invalid state. ``accepted_age_s`` is the age of the
-    newest accepted acquisition, and ``latest_reason`` the outcome of the newest frame, which
-    may be a rejection while an accepted pose is still young enough to use.
-    """
-
-    valid: bool
-    code: ErrorCode | None = None
-    detail: str = ""
-    max_age_s: float
-    accepted_age_s: float | None = None
-    accepted_sequence: int | None = None
-    latest_sequence: int | None = None
-    latest_reason: TrackingValidity | None = None
+__all__ = ["TrackingState"]
 
 
 class TrackingState:
-    """Thread-safe holder of the current tracking state.
-
-    Tracking is valid while all of these hold:
-
-    * a calibration is loaded;
-    * a frame has been accepted and its **acquisition** is at most ``max_age_s`` old;
-    * no newer frame contradicts it. A rejected jump means the phantom may no longer be where
-      the accepted pose says, so that rejection counts at once, until a frame is accepted.
-
-    Any other rejected frame (hidden board, blur, ambiguity) simply does not renew the age.
-    """
+    """Thread-safe holder of the newest and the newest accepted sample."""
 
     def __init__(
         self,
@@ -68,7 +38,13 @@ class TrackingState:
         self._calibration = calibration
         self._latest: TrackingSample | None = None
         self._accepted: TrackingSample | None = None
-        self._contradiction: TrackingSample | None = None
+        self._rejected: TrackingSample | None = None
+
+    @property
+    def latest_rejected(self) -> TrackingSample | None:
+        """The newest sample that speaks against the pose (seen, but refused)."""
+        with self._lock:
+            return self._rejected
 
     @property
     def latest(self) -> TrackingSample | None:
@@ -86,7 +62,7 @@ class TrackingState:
         """Replace the calibration. Samples made with the old one are discarded."""
         with self._lock:
             self._calibration = calibration
-            self._latest = self._accepted = self._contradiction = None
+            self._latest = self._accepted = self._rejected = None
 
     def update(self, sample: TrackingSample) -> None:
         """Take in a sample. One acquired earlier than what is held never replaces it."""
@@ -94,92 +70,59 @@ class TrackingState:
         with self._lock:
             if self._latest is None or when >= self._latest.acquisition_monotonic_ns:
                 self._latest = sample
-            if sample.valid:
-                if self._accepted is None or when >= self._accepted.acquisition_monotonic_ns:
-                    self._accepted = sample
-                contradiction = self._contradiction
-                if contradiction and when > contradiction.acquisition_monotonic_ns:
-                    self._contradiction = None
-            elif sample.validity_reason is TrackingValidity.INCONSISTENT_MOTION and (
-                self._accepted is None or when > self._accepted.acquisition_monotonic_ns
+            if speaks_against_pose(sample) and (
+                self._rejected is None or when >= self._rejected.acquisition_monotonic_ns
             ):
-                self._contradiction = sample
+                self._rejected = sample
+            if sample.valid and (
+                self._accepted is None or when >= self._accepted.acquisition_monotonic_ns
+            ):
+                self._accepted = sample
 
-    def status(self, now_monotonic_ns: int | None = None) -> TrackingStatus:
-        """Return the state at ``now_monotonic_ns``, by default this moment."""
-        with self._lock:
-            now = self._clock() if now_monotonic_ns is None else now_monotonic_ns
-            return self._status(now)
-
-    def _status(self, now: int) -> TrackingStatus:
-        latest, accepted = self._latest, self._accepted
-        age = None if accepted is None else accepted.age_s(now)
-        code, detail = self._problem(age)
-        return TrackingStatus(
-            valid=code is None,
-            code=code,
-            detail=detail,
-            max_age_s=self._max_age_s,
-            accepted_age_s=age,
-            accepted_sequence=None if accepted is None else accepted.sequence,
-            latest_sequence=None if latest is None else latest.sequence,
-            latest_reason=None if latest is None else latest.validity_reason,
-        )
-
-    def _problem(self, age: float | None) -> tuple[ErrorCode | None, str]:
-        if self._calibration is None:
-            return ErrorCode.CALIBRATION_MISSING, "No tracking calibration is loaded."
-        latest = self._latest
-        if latest is None:
-            return ErrorCode.TRACKING_UNAVAILABLE, "No camera frame has been processed yet."
-        rejected = "" if latest.valid else latest.validity_detail or latest.validity_reason.value
-        ambiguous = latest.validity_reason is TrackingValidity.AMBIGUOUS_POSE
-        if age is None:
-            code = ErrorCode.TRACKING_AMBIGUOUS if ambiguous else ErrorCode.TRACKING_UNAVAILABLE
-            return code, f"No frame has been accepted yet. {rejected}".strip()
-        if age < 0.0:
-            return (
-                ErrorCode.TRACKING_STALE,
-                "The accepted frame carries a time in the future, so its age is unknown.",
-            )
-        if age > self._max_age_s:
-            text = (
-                f"The newest accepted camera frame is {age * 1e3:.0f} ms old; the limit is "
-                f"{self._max_age_s * 1e3:.0f} ms."
-            )
-            code = ErrorCode.TRACKING_AMBIGUOUS if ambiguous else ErrorCode.TRACKING_STALE
-            return code, f"{text} {rejected}".strip()
-        if self._contradiction is not None:
-            return ErrorCode.TRACKING_STALE, self._contradiction.validity_detail
-        return None, ""
+    def status(self, now_monotonic_ns: int | None = None) -> TrackingAssessment:
+        """Return the assessment at ``now_monotonic_ns``, by default this moment."""
+        return self._assess(now_monotonic_ns)[0]
 
     def require_valid(self, now_monotonic_ns: int | None = None) -> TrackingSample:
-        """Return the newest accepted sample if tracking is valid, else raise.
+        """Return the newest accepted sample if tracking is usable.
 
-        The ``CortexNavError`` code is ``CALIBRATION_MISSING``, ``TRACKING_UNAVAILABLE``,
-        ``TRACKING_STALE`` or ``TRACKING_AMBIGUOUS``.
+        Otherwise raises ``CortexNavError`` with the assessment's own reason.
         """
-        return self._require(now_monotonic_ns)[0]
+        return self._usable_sample(self._assess(now_monotonic_ns)[0])
 
     def phantom_pose(
         self, now_monotonic_ns: int | None = None, *, filtered: bool = False
     ) -> ResolvedTransform:
         """Return ``T_base_link_from_phantom`` from the newest accepted sample.
 
-        Raises as :meth:`require_valid` when tracking is not valid now.
+        Raises ``CortexNavError(CALIBRATION_MISSING)`` without a calibration, and as
+        :meth:`require_valid` when tracking is not usable now.
         """
-        sample, calibration = self._require(now_monotonic_ns)
-        return base_link_from_phantom(sample, calibration, filtered=filtered)
-
-    def _require(self, now_ns: int | None) -> tuple[TrackingSample, TrackingCalibration]:
-        with self._lock:
-            status = self._status(self._clock() if now_ns is None else now_ns)
-            sample, calibration = self._accepted, self._calibration
-        if status.code is not None or sample is None or calibration is None:
+        assessment, calibration = self._assess(now_monotonic_ns)
+        if calibration is None:
             raise CortexNavError(
-                status.code or ErrorCode.TRACKING_UNAVAILABLE,
-                status.detail or "Tracking has no accepted frame.",
-                "transform:T_camera_from_marker_board",
-                details=status.model_dump(mode="json"),
+                ErrorCode.CALIBRATION_MISSING,
+                "No tracking calibration is loaded.",
+                "transform:T_marker_board_from_phantom",
             )
-        return sample, calibration
+        return base_link_from_phantom(
+            self._usable_sample(assessment), calibration, filtered=filtered
+        )
+
+    def _assess(self, now_ns: int | None) -> tuple[TrackingAssessment, TrackingCalibration | None]:
+        with self._lock:
+            now = self._clock() if now_ns is None else now_ns
+            assessment = assess_tracking(
+                self._latest, self._accepted, now, self._max_age_s, self._rejected
+            )
+            return assessment, self._calibration
+
+    @staticmethod
+    def _usable_sample(assessment: TrackingAssessment) -> TrackingSample:
+        if assessment.usable and assessment.sample is not None:
+            return assessment.sample
+        if assessment.reason is None:
+            raise CortexNavError(
+                ErrorCode.TRACKING_UNAVAILABLE, "Tracking is not usable.", "tracking"
+            )
+        raise assessment.reason.to_error()

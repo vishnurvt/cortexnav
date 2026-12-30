@@ -117,6 +117,7 @@ __all__ = [
     "reconcile_robot_action",
     "record_stop_requested",
     "request_user_stop",
+    "speaks_against_pose",
     "stored_image_registration",
     "stored_plan",
     "stored_point_registration",
@@ -160,6 +161,9 @@ class NavigationInputs(CoreModel):
     * ``tracking`` is the newest processed sample, valid or not. ``last_accepted_tracking``
       is the newest valid one, so that a single dropped frame does not hide a pose that is
       still recent enough. Leaving it out is allowed and only makes the rules stricter.
+      ``last_rejected_tracking`` is the newest sample that speaks against the pose (see
+      :func:`speaks_against_pose`); it keeps a rejection in force until a later acquisition
+      is accepted.
     * ``scene`` is the collision scene that was last sent to the bridge.
     * ``standoff_m`` and ``approach_direction`` override the workcell's defaults.
     """
@@ -179,6 +183,7 @@ class NavigationInputs(CoreModel):
     T_marker_board_from_phantom: Transform | None = None
     tracking: TrackingSample | None = None
     last_accepted_tracking: TrackingSample | None = None
+    last_rejected_tracking: TrackingSample | None = None
     approach_direction: ApproachDirection | None = None
     standoff_m: FiniteFloat | None = None
     robot: RobotStatus | None = None
@@ -259,43 +264,60 @@ def _rejection(sample: TrackingSample) -> ErrorInfo:
     )
 
 
+def speaks_against_pose(sample: TrackingSample | None) -> bool:
+    """Return whether ``sample`` is a rejection that is evidence against the tracked pose.
+
+    True for a frame in which the board was seen but the pose was refused (ambiguous, too
+    uncertain, inconsistent with recent motion, and so on). False for an accepted sample and
+    for a frame in which the board was simply not observed.
+    """
+    return sample is not None and not sample.valid and sample.validity_reason not in _NOT_OBSERVED
+
+
 def assess_tracking(
     latest: TrackingSample | None,
     last_accepted: TrackingSample | None,
     now_monotonic_ns: int,
     max_age_s: float,
+    last_rejected: TrackingSample | None = None,
 ) -> TrackingAssessment:
     """Decide whether tracking is usable at ``now_monotonic_ns``.
 
     A pose is usable while the newest accepted acquisition is at most ``max_age_s`` old and
-    no newer sample speaks against it. Age is measured from the acquisition time, so
+    no sample acquired since speaks against it. Age is measured from the acquisition time, so
     reprocessing an old frame never makes it fresh.
+
+    ``last_rejected`` is the newest sample for which :func:`speaks_against_pose` is true. A
+    rejection stays in force until a later acquisition is accepted: an unobserved frame that
+    follows a rejected one does not bring the earlier pose back. Callers that see every
+    sample should pass it; leaving it out judges only ``latest``.
     """
     valid = [s for s in (latest, last_accepted) if s is not None and s.valid]
     accepted = max(valid, key=lambda s: s.acquisition_monotonic_ns, default=None)
-    if latest is None and accepted is None:
+    against = [s for s in (latest, last_rejected) if s is not None and speaks_against_pose(s)]
+    rejected = max(against, key=lambda s: s.acquisition_monotonic_ns, default=None)
+    if latest is None and accepted is None and rejected is None:
         reason = _reason(
             ErrorCode.TRACKING_UNAVAILABLE, "No tracking sample has been received.", "tracking"
         )
         return TrackingAssessment(usable=False, sample=None, age_s=None, reason=reason)
-    if (
-        latest is not None
-        and not latest.valid
-        and (
-            accepted is None
-            or (
-                latest.validity_reason not in _NOT_OBSERVED
-                and latest.acquisition_monotonic_ns >= accepted.acquisition_monotonic_ns
-            )
-        )
+    blocking: TrackingSample | None = None
+    if accepted is None:
+        # Nothing was ever accepted: the newest evidence against, else the newest sample.
+        blocking = rejected or latest
+    elif (
+        rejected is not None
+        and rejected.acquisition_monotonic_ns >= accepted.acquisition_monotonic_ns
     ):
-        shown = accepted or latest
+        blocking = rejected
+    if blocking is not None:
+        shown = accepted or blocking
         return TrackingAssessment(
             usable=False,
             sample=shown,
             age_s=shown.age_s(now_monotonic_ns),
-            reason=_rejection(latest),
-            onset_monotonic_ns=latest.processing_monotonic_ns,
+            reason=_rejection(blocking),
+            onset_monotonic_ns=blocking.processing_monotonic_ns,
         )
     assert accepted is not None, "without an accepted sample one of the branches above returned"
     age_s = accepted.age_s(now_monotonic_ns)
@@ -694,6 +716,7 @@ def evaluate_navigation(
         inputs.last_accepted_tracking,
         now_monotonic_ns,
         limits.max_tracking_age_s,
+        inputs.last_rejected_tracking,
     )
     if volume is not None:
         image_frame = volume.frame

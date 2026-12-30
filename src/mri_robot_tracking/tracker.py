@@ -89,19 +89,22 @@ def sample_quality(
 ) -> float:
     """Score an accepted observation from 0 to 1; a rejected one scores 0.
 
-    The score is the smallest of three margins: the share of the board's markers seen, how
-    far the reprojection error is below its limit, and how far the ambiguity ratio is above
-    its limit (full marks at three times the limit). It ranks samples for display. It is not
-    an accuracy estimate and nothing is gated on it.
+    The score is the smallest of four margins: the share of the board's markers seen, how far
+    the reprojection error and the predicted uncertainty at the phantom are below their
+    limits, and how far the ambiguity ratio is above its limit (full marks at three times the
+    limit). It ranks samples for display and nothing is gated on it; the accuracy estimate is
+    the sample's ``phantom_position_std_m``.
     """
     if observation.reason is not TrackingValidity.VALID:
         return 0.0
     error = observation.reprojection_error_px or 0.0
     ratio = math.inf if observation.ambiguity_ratio is None else observation.ambiguity_ratio
+    std = observation.phantom_position_std_m or 0.0
     limit = policy.min_ambiguity_ratio
     margins = (
         observation.visible_marker_count / marker_total,
         1.0 - error / policy.max_reprojection_error_px,
+        1.0 - std / policy.max_phantom_position_std_m,
         min((ratio - limit) / (2.0 * limit), 1.0),
     )
     return float(min(max(min(margins), 0.0), 1.0))
@@ -241,6 +244,7 @@ class BoardTracker:
     def _sample(self, frame: CameraFrame, observation: BoardObservation) -> TrackingSample:
         pose = observation.T_camera_from_marker_board
         reason, detail = observation.reason, observation.detail
+        std = observation.phantom_position_std_m
         filtered: Matrix | None = None
         newest = frame.acquisition_monotonic_ns > self._newest_ns
         if reason is TrackingValidity.VALID and pose is not None:
@@ -276,6 +280,9 @@ class BoardTracker:
             validity_detail=detail,
             quality=quality,
             reprojection_error_px=observation.reprojection_error_px,
+            phantom_position_std_m=(
+                None if std is None or not math.isfinite(std) else std  # unbounded: not a number
+            ),
             visible_marker_count=observation.visible_marker_count,
         )
         self._sequence += 1

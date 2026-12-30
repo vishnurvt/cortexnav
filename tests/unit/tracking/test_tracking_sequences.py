@@ -9,6 +9,7 @@ import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 import mri_robot_tracking
@@ -40,7 +41,8 @@ def test_clean_tracking_accuracy(specs: dict[str, SequenceSpec], results: Result
     assert summary.rotation_error_rad.median < math.radians(1.0)
     # Well inside the gate, and with no visible frame lost: a regression should be noticed.
     assert summary.missed_visible == 0
-    assert summary.translation_error_m.p95 < 0.001
+    assert summary.translation_error_m.p95 < 0.0002
+    assert summary.phantom_error_m.p95 < 0.0002
 
 
 def test_stressed_sequences_are_measured_and_written_out(
@@ -59,6 +61,12 @@ def test_stressed_sequences_are_measured_and_written_out(
     for harder in (noisy, blurred, stressed):
         assert harder.translation_error_m.median > static.translation_error_m.median
     assert summaries["dropped-frames"].rejected_by_reason["dropped_frame"] >= 8
+    # The uncertainty gate removes the views that cannot place the phantom, and only those.
+    assert set(stressed.rejected_by_reason) == {"dropped_frame", "uncertain_pose"}
+    assert stressed.missed_visible == stressed.rejected_by_reason["uncertain_pose"] < 20
+    for summary in summaries.values():
+        if summary.phantom_error_m is not None:
+            assert summary.phantom_error_m.maximum < 0.001
     assert summaries["step-move"].rejected_by_reason == {"inconsistent_motion": 2}
 
 
@@ -91,6 +99,32 @@ def test_board_out_of_view_times_out(results: Results) -> None:
         assert row.tracking_valid == (
             row.accepted_age_ms is not None and row.accepted_age_ms <= 250
         )
+
+
+def test_predicted_uncertainty_is_honest(specs: dict[str, SequenceSpec], results: Results) -> None:
+    """Predicted phantom position spread against the actual error, over every sequence.
+
+    Rejected frames count too. In each bin the RMS error must not exceed the prediction by
+    more than 30%, and must not be so far below it that the prediction says nothing.
+    """
+    pairs = []
+    for sequence_id in specs:
+        for row in results(sequence_id):
+            error = row.phantom_error_m if row.accepted else row.rejected_phantom_error_m
+            if row.phantom_position_std_m is not None and error is not None:
+                pairs.append((row.phantom_position_std_m * 1e3, error * 1e3))
+    data = np.array(pairs)
+    predicted, actual = data.T
+    assert len(data) >= 600
+    for low, high in ((0, 0.1), (0.1, 0.2), (0.2, 0.3), (0.3, 0.5), (0.5, math.inf)):
+        chosen = (predicted >= low) & (predicted < high)
+        sigma = np.sqrt(np.mean(predicted[chosen] ** 2))
+        error = np.sqrt(np.mean(actual[chosen] ** 2))
+        print(f"{low}-{high} mm: n={chosen.sum()} predicted {sigma:.3f} actual {error:.3f} mm")
+        assert chosen.sum() >= 5
+        assert 0.25 < error / sigma < 1.3
+    assert np.mean(actual < 2 * predicted) > 0.95
+    assert np.corrcoef(predicted, actual)[0, 1] > 0.7
 
 
 def test_every_sequence_ends_with_consistent_validity(

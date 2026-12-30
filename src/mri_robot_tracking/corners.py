@@ -22,45 +22,114 @@ _PROFILES: Final = 12
 """Places along each side at which the edge is located."""
 _SPAN: Final = (0.12, 0.88)
 """Part of each side that is used, keeping clear of the rounded corners."""
-_SAMPLES: Final = 21
+_SAMPLES: Final = 25
 """Grey values read across the edge at each place."""
-_REACH_MODULES: Final = 0.8
-"""Half-length of a profile in marker modules: inside the black border, inside the white gap."""
-_ITERATIONS: Final = 3
+_REACH_MODULES: Final = 1.0
+"""Half-length of a profile in marker modules: across the black border on one side, into the
+white gap on the other."""
+_WINDOW_MODULES: Final = (0.8, 0.5, 0.5, 0.5)
+"""Half-width of the part of the profile that locates the edge, per iteration: wide first, to
+find an edge that is off, then narrow, to stay clear of the marker's inner pattern."""
+_BLACK_BAND_MODULES: Final = (0.5, 1.0)
+"""Depth inside the edge at which the black level is read where the pattern behind the border
+is black too, so that no white surface is near."""
+_BORDER_BAND_MODULES: Final = (0.35, 0.65)
+"""The same for a marker without such a place: the middle of the border."""
+_BLACK_CLEARANCE_MODULES: Final = 0.4
+"""How far to each side the pattern must be black for the black level to be read."""
+_WHITE_BAND_MODULES: Final = (0.65, 0.95)
+"""Distance outside the edge at which the white level is read: the middle of the gap."""
+_MAX_WHITE_DIFFERENCE: Final = 0.25
+"""Largest difference between the white beside a side and the brightest side's white, as a
+share of the contrast. More means that something lies over the marker's surroundings."""
 _MIN_CONTRAST: Final = 12.0
 """Smallest dark-to-bright step, in grey levels, that is measured as an edge."""
 
 
+def _black_behind(patterns: NDArray[np.uint8]) -> NDArray[np.bool_]:
+    """Tell, for every profile, whether the pattern behind the border is black around it.
+
+    ``patterns`` holds each marker as printed, one value per module, border included:
+    ``(M, n, n)``. The result has shape ``(M, 4, P)`` in the order of the quads' sides.
+    """
+    n = patterns.shape[1]
+    rows = np.stack(
+        [
+            patterns[:, 1, :],
+            patterns[:, :, -2],
+            patterns[:, -2, ::-1],
+            patterns[:, ::-1, 1],
+        ],
+        axis=1,
+    )
+    s = np.linspace(*_SPAN, _PROFILES) * n
+    black = np.ones((*rows.shape[:2], _PROFILES), dtype=bool)
+    for shift in (-_BLACK_CLEARANCE_MODULES, _BLACK_CLEARANCE_MODULES):
+        black &= rows[:, :, np.floor(s + shift).astype(int)] == 0
+    return black
+
+
+def _black_level(
+    grey: NDArray[np.float32], across: Matrix, black_behind: NDArray[np.bool_]
+) -> Matrix:
+    """Return each marker's black level.
+
+    Blur brightens the border from both sides: from the white gap outside and from white
+    cells behind it. The level is therefore read deep inside, where the pattern is black.
+    """
+
+    def band(limits: tuple[float, float]) -> Matrix:
+        inside = (-across >= limits[0]) & (-across <= limits[1])
+        return np.asarray(grey[..., inside].mean(axis=-1), dtype=np.float64)
+
+    places = black_behind.sum(axis=(1, 2))
+    deep = (band(_BLACK_BAND_MODULES) * black_behind).sum(axis=(1, 2)) / np.maximum(places, 1)
+    return np.where(places > 0, deep, np.median(band(_BORDER_BAND_MODULES), axis=(1, 2)))
+
+
 def _edge_offsets(
-    gray: NDArray[np.float32], start: Matrix, side: Matrix, normal: Matrix, reach: Matrix
-) -> tuple[Matrix, Matrix]:
+    gray: NDArray[np.float32],
+    start: Matrix,
+    side: Matrix,
+    normal: Matrix,
+    module: Matrix,
+    window_modules: float,
+    black_behind: NDArray[np.bool_],
+) -> tuple[Matrix, Matrix, NDArray[np.bool_]]:
     """Locate the edge on every profile.
 
-    Returns signed offsets along the outward normal in pixels, shape ``(M, 4, P)``, and
-    weights that are zero where there is no dark-to-bright step.
+    Returns signed offsets along the outward normal in pixels, shape ``(M, 4, P)``, weights
+    that are zero where there is no dark-to-bright step, and a flag per side telling whether
+    the surface beside it is as white as beside the marker's other sides.
     """
     along = np.linspace(*_SPAN, _PROFILES)
-    across = np.linspace(-1.0, 1.0, _SAMPLES)
+    across = np.asarray(np.linspace(-_REACH_MODULES, _REACH_MODULES, _SAMPLES), dtype=np.float64)
     points = (
         start[:, :, None, None, :]
         + along[None, None, :, None, None] * side[:, :, None, None, :]
-        + (across[None, None, None, :] * reach[:, :, None, None])[..., None]
+        + (across[None, None, None, :] * module[:, :, None, None])[..., None]
         * normal[:, :, None, None, :]
     )
     flat = points.astype(np.float32).reshape(-1, _PROFILES * _SAMPLES, 2)
-    grey = cv2.remap(
+    sampled = cv2.remap(
         gray, flat[..., 0], flat[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE
-    ).reshape(points.shape[:-1])
-    tail = _SAMPLES // 6
-    dark = grey[..., :tail].mean(axis=-1)
-    bright = grey[..., -tail:].mean(axis=-1)
-    step = (bright - dark).astype(np.float64)
-    usable = step > _MIN_CONTRAST
+    )
+    grey = np.asarray(sampled, dtype=np.float32).reshape(points.shape[:-1])
+    dark = _black_level(grey, across, black_behind)[:, None]
+    outside = (across >= _WHITE_BAND_MODULES[0]) & (across <= _WHITE_BAND_MODULES[1])
+    bright = np.median(grey[..., outside].mean(axis=-1), axis=-1)
+    contrast = (bright - dark).astype(np.float64)
+    whitest = contrast.max(axis=1, keepdims=True)
+    clear = (contrast > _MIN_CONTRAST) & (contrast >= (1.0 - _MAX_WHITE_DIFFERENCE) * whitest)
     # The area under the normalised profile gives the edge position without searching for it.
-    share = (grey - dark[..., None]).mean(axis=-1) / np.where(usable, step, 1.0)
-    offsets = (1.0 - 2.0 * share) * reach[:, :, None]
-    usable &= np.abs(offsets) < reach[:, :, None]
-    return np.where(usable, offsets, 0.0), usable.astype(np.float64)
+    inner = np.abs(across) <= window_modules + 1e-9
+    level = (grey[..., inner] - dark[..., None, None]) / np.where(clear, contrast, 1.0)[
+        ..., None, None
+    ]
+    reach = (across[inner][-1] * module)[:, :, None]
+    offsets = (1.0 - 2.0 * level.mean(axis=-1)) * reach
+    usable = clear[..., None] & (np.abs(offsets) < reach)
+    return np.where(usable, offsets, 0.0), usable.astype(np.float64), clear
 
 
 def _fit_lines(offsets: Matrix, weights: Matrix) -> tuple[Matrix, Matrix, NDArray[np.bool_]]:
@@ -85,15 +154,22 @@ def _fit_lines(offsets: Matrix, weights: Matrix) -> tuple[Matrix, Matrix, NDArra
 
 
 def refine_quads(
-    gray: NDArray[np.uint8], quads: Matrix, modules_per_side: int
+    gray: NDArray[np.uint8], quads: Matrix, patterns: NDArray[np.uint8]
 ) -> tuple[Matrix, NDArray[np.bool_]]:
     """Refine marker outlines found by the ArUco detector.
 
-    ``quads`` is ``(M, 4, 2)`` in pixels, corners clockwise in the image. Returns refined
-    corners of the same shape and a flag per marker: ``False`` when a side could not be
-    measured or the outline moved by more than a module, in which case the marker's corners
-    should not be used.
+    ``quads`` is ``(M, 4, 2)`` in pixels, corners clockwise in the image from the marker's own
+    top-left. ``patterns`` is ``(M, n, n)``: each marker as printed, one value per module
+    including the black border, 0 for black.
+
+    Returns refined corners of the same shape and a flag per marker: ``False`` when a side
+    could not be measured, when the surface beside one side is darker than beside the others
+    (something covers part of the marker or its surroundings, and the outline cannot be
+    trusted), or when the outline moved by more than a module. Such a marker's corners should
+    not be used.
     """
+    modules_per_side = patterns.shape[1]
+    black_behind = _black_behind(patterns)
     original = np.asarray(quads, dtype=np.float64)
     corners = original.copy()
     image = gray.astype(np.float32)
@@ -106,14 +182,16 @@ def refine_quads(
     # Width of a module measured across each side, which perspective makes narrower than a
     # module measured along it.
     module = area[:, None] / lengths / modules_per_side
-    for _ in range(_ITERATIONS):
+    for window in _WINDOW_MODULES:
         side = np.roll(corners, -1, axis=1) - corners
         length = np.maximum(np.linalg.norm(side, axis=2, keepdims=True), 1e-9)
         # Clockwise in an image whose y axis points down: outward is the side turned by -90.
         normal = np.stack([side[..., 1], -side[..., 0]], axis=-1) / length
-        offsets, weights = _edge_offsets(image, corners, side, normal, _REACH_MODULES * module)
+        offsets, weights, clear = _edge_offsets(
+            image, corners, side, normal, module, window, black_behind
+        )
         a, b, measured = _fit_lines(offsets, weights)
-        good &= measured.all(axis=1)
+        good &= (measured & clear).all(axis=1)
         begin = corners + a[..., None] * normal
         direction = side + b[..., None] * normal
         before, before_dir = np.roll(begin, 1, axis=1), np.roll(direction, 1, axis=1)

@@ -54,7 +54,7 @@ class Feed:
         else:
             corners = {n: np.zeros((4, 2)) for n in range(20)}
             self.observation = BoardObservation(
-                TrackingValidity.VALID, "", T, 0.1, 40.0, 0.001, corners
+                TrackingValidity.VALID, "", T, 0.1, 40.0, 0.001, 0.0001, corners
             )
         return self.tracker.process(CameraFrame(0, IMAGE, 10**9 + round(t_ms * MS), UTC))
 
@@ -151,17 +151,34 @@ def test_samples_carry_ids_stamps_and_reasons(manifest: TrackingManifest) -> Non
 def test_quality_is_the_weakest_margin() -> None:
     corners = {n: np.zeros((4, 2)) for n in range(10)}
 
-    def score(error: float, ratio: float) -> float:
-        seen = BoardObservation(TrackingValidity.VALID, "", pose(0), error, ratio, 0.001, corners)
+    def score(error: float, ratio: float, std_m: float) -> float:
+        seen = BoardObservation(
+            TrackingValidity.VALID, "", pose(0), error, ratio, 0.001, std_m, corners
+        )
         return sample_quality(seen, 20, DetectionPolicy())
 
-    assert score(0.1, math.inf) == pytest.approx(0.5)
-    assert score(0.8, math.inf) == pytest.approx(0.2)
-    assert score(0.1, 2.4) == pytest.approx(0.1)
+    assert score(0.1, math.inf, 0.0001) == pytest.approx(0.5)
+    assert score(0.8, math.inf, 0.0001) == pytest.approx(0.2)
+    assert score(0.1, 2.4, 0.0001) == pytest.approx(0.1)
+    assert score(0.1, math.inf, 0.0004) == pytest.approx(0.2)
     rejected = BoardObservation(
-        TrackingValidity.AMBIGUOUS_POSE, "x", pose(0), 0.1, 1.1, 0.1, corners
+        TrackingValidity.AMBIGUOUS_POSE, "x", pose(0), 0.1, 1.1, 0.1, 0.01, corners
     )
     assert sample_quality(rejected, 20, DetectionPolicy()) == 0.0
+
+
+def test_samples_report_the_predicted_uncertainty(
+    manifest: TrackingManifest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    feed = Feed(manifest, monkeypatch)
+    assert feed(0, pose(0)).phantom_position_std_m == 0.0001
+    assert feed(50, None).phantom_position_std_m is None
+    unbounded = BoardObservation(
+        TrackingValidity.AMBIGUOUS_POSE, "x", pose(0), 0.1, 1.1, math.inf, math.inf
+    )
+    monkeypatch.setattr(tracker_module.BoardDetector, "observe", lambda _self, _image: unbounded)
+    sample = feed.tracker.process(CameraFrame(1, IMAGE, 2 * 10**9, UTC))
+    assert sample.phantom_position_std_m is None  # samples hold finite numbers only
 
 
 def test_filter_trades_jitter_for_lag(

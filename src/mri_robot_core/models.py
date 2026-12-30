@@ -581,6 +581,7 @@ class TrackingValidity(str, Enum):
     INSUFFICIENT_MARKERS = "insufficient_markers"
     HIGH_REPROJECTION_ERROR = "high_reprojection_error"
     AMBIGUOUS_POSE = "ambiguous_pose"
+    UNCERTAIN_POSE = "uncertain_pose"
     INCONSISTENT_MOTION = "inconsistent_motion"
     BEHIND_CAMERA = "behind_camera"
     NON_FINITE_POSE = "non_finite_pose"
@@ -1496,6 +1497,9 @@ class TrackingSample(CoreModel):
     reprojection error and at least one visible marker are present and the board origin is
     in front of the camera. An invalid sample may still carry its rejected raw pose for
     inspection. ``quality`` is a score from 0 (unusable) to 1.
+    ``phantom_position_std_m`` is the predicted standard deviation of the phantom origin's
+    position in the camera frame (root of the summed variances of the three axes) that
+    follows from the corner noise of this frame; it is empty when it was not computed.
     """
 
     sequence: Count
@@ -1513,6 +1517,7 @@ class TrackingSample(CoreModel):
     validity_detail: str = ""
     quality: UnitInterval
     reprojection_error_px: NonNegativeFloat | None = None
+    phantom_position_std_m: NonNegativeFloat | None = None
     visible_marker_count: Count
 
     @model_validator(mode="after")

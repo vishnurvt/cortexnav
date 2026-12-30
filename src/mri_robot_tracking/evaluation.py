@@ -65,6 +65,9 @@ class FrameResult(CoreModel):
     * ``tracking_valid`` and ``accepted_age_ms``: the tracking state at the moment the sample
       was finished, on the sequence's own timeline.
 
+    * ``phantom_position_std_m``: the uncertainty the tracker predicted, to be compared with
+      ``phantom_error_m``.
+
     Errors are given for accepted frames; ``rejected_*`` hold them for rejected frames that
     still had a pose.
     """
@@ -82,6 +85,8 @@ class FrameResult(CoreModel):
     phantom_error_m: float | None
     rejected_translation_error_m: float | None
     rejected_rotation_error_rad: float | None
+    rejected_phantom_error_m: float | None
+    phantom_position_std_m: float | None
     reprojection_error_px: float | None
     quality: float
     processing_ms: float
@@ -164,7 +169,8 @@ def evaluate_sequence(
         sample = tracker.process(frame)
         took_ns = clock() - began
         state.update(sample)
-        status = state.status(frame.acquisition_monotonic_ns + took_ns)
+        assessment = state.status(frame.acquisition_monotonic_ns + took_ns)
+        shown = assessment.sample
         errors = _pose_errors(sample, actual, phantom_in_board_m, filtered)
         accepted = errors if sample.valid else None
         rejected = None if sample.valid else errors
@@ -183,12 +189,16 @@ def evaluate_sequence(
                 phantom_error_m=None if accepted is None else accepted[2],
                 rejected_translation_error_m=None if rejected is None else rejected[0],
                 rejected_rotation_error_rad=None if rejected is None else rejected[1],
+                rejected_phantom_error_m=None if rejected is None else rejected[2],
+                phantom_position_std_m=sample.phantom_position_std_m,
                 reprojection_error_px=sample.reprojection_error_px,
                 quality=sample.quality,
                 processing_ms=took_ns / 1e6,
-                tracking_valid=status.valid,
+                tracking_valid=assessment.usable,
                 accepted_age_ms=(
-                    None if status.accepted_age_s is None else status.accepted_age_s * 1e3
+                    assessment.age_s * 1e3
+                    if shown is not None and shown.valid and assessment.age_s is not None
+                    else None
                 ),
             )
         )

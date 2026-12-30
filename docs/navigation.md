@@ -91,7 +91,7 @@ Build a scene when a plan is requested, not for every tracking sample. The measu
 
 Reachability and collisions are not decided here. That is the planner's job.
 
-**Tracking is usable** while the newest accepted frame was *acquired* no more than 250 ms ago and no newer frame speaks against it. A frame in which the board was not seen (dropped, hidden, too few markers) lets the last accepted pose stand until it is too old. A frame whose pose was rejected (ambiguous, inconsistent, high reprojection error) blocks at once. Reprocessing an old frame does not make it fresh.
+**Tracking is usable** while the newest accepted frame was *acquired* no more than 250 ms ago and no newer frame speaks against it. A frame in which the board was not seen (dropped, hidden, too few markers) lets the last accepted pose stand until it is too old. A frame whose pose was rejected (ambiguous, too uncertain, inconsistent, high reprojection error) blocks at once, and keeps blocking until a later acquisition is accepted; an unseen frame after it does not bring the earlier pose back. Pass the newest such frame as `last_rejected_tracking`. Reprocessing an old frame does not make it fresh.
 
 ## What is checked before execution
 
