@@ -1,0 +1,77 @@
+{
+  "schema": "cortexnav.demo",
+  "schema_version": 1,
+  "id": "demo-default",
+  "revision": 1,
+  "description": "Inputs, poses, seeds and limits of the end-to-end demonstration (cortexnav demo). Lengths are metres, angles radians, durations seconds. T_A_from_B maps coordinates in B into A. Nothing here is a true answer about an image: the pose of the simulated phantom is a declared input of the synthetic camera.",
+  "project_name": "End-to-end demonstration",
+  "service": {
+    "preferred_port": 8765,
+    "preferred_bridge_port": 8766,
+    "preferred_ros_domain": 77,
+    "robot_start_timeout_s": 180
+  },
+  "volumes": {
+    "fixed": {"volume_id": "phantom_t1", "source_format": "dicom"},
+    "moving": {"volume_id": "phantom_t2", "source_format": "nifti"}
+  },
+  "fiducials": {
+    "search_radius_m": 0.006,
+    "evaluation_only": ["F04", "F06", "F09"]
+  },
+  "point_registration": {
+    "registration_id": "demo_points",
+    "method": "ransac_weighted_refinement",
+    "ransac_seed": 20261230,
+    "evaluate_targets": false
+  },
+  "image_registration": {
+    "registration_id": "demo_images",
+    "seed": 20261230
+  },
+  "targets": {
+    "reference": {"id": "T03", "label": "Target marked in the reference image"},
+    "moving": {"id": "T07", "label": "Target marked in the second image"}
+  },
+  "tracking": {
+    "seed": 20261230,
+    "phantom_translation_m": [0.018, -0.027, 0.0],
+    "phantom_rotation_z_rad": 0.31,
+    "observe_s": 3.0
+  },
+  "phantom_move": {
+    "translation_m": [-0.022, 0.016, 0.0],
+    "rotation_z_rad": -0.09,
+    "duration_s": 1.0
+  },
+  "motion": {
+    "normal": {"velocity_scaling": 0.2, "acceleration_scaling": 0.2},
+    "slow": {"velocity_scaling": 0.05, "acceleration_scaling": 0.1},
+    "stop_after_joint_travel_rad": 0.05,
+    "attempts": 3
+  },
+  "limits": {
+    "status": "Acceptance limits of the demonstration on synthetic data. They are not device safety specifications.",
+    "import_corner_error_m": 0.000001,
+    "held_out_fiducial_error_m": 0.0015,
+    "image_landmark_rms_m": 0.002,
+    "tracked_translation_error_m": 0.002,
+    "tracked_rotation_error_rad": 0.017453292519943295,
+    "chain_closure_m": 0.000000001,
+    "target_error_m": 0.002,
+    "endpoint_translation_m": 0.001,
+    "endpoint_rotation_rad": 0.017453292519943295,
+    "pointing_error_m": 0.001,
+    "at_rest_joint_change_rad": 0.000001
+  },
+  "repeat_tolerances": {
+    "statement": "Two runs with this manifest agree within these values. Results that depend on which camera frame was newest are given the spread of the tracker; durations and the planner's path are not compared.",
+    "exact": 0.0,
+    "computed_m": 0.000001,
+    "computed_rad": 0.000001,
+    "tracked_m": 0.0003,
+    "tracked_rad": 0.0015,
+    "endpoint_m": 0.0002,
+    "endpoint_rad": 0.002
+  }
+}

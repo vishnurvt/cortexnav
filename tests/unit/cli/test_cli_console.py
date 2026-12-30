@@ -30,18 +30,18 @@ COMMANDS = (
     "register",
     "tracking",
     "serve",
+    "demo",
     "benchmark",
     "report",
 )
 REPOSITORY = Path(__file__).resolve().parents[3]
 
 
-def test_help_lists_every_command_and_no_demo(cli: Callable[..., Any]) -> None:
+def test_help_lists_every_command(cli: Callable[..., Any]) -> None:
     outcome = cli("--help")
     assert outcome.code == 0
     listed = [line.split()[0] for line in outcome.stdout.split("Commands:")[1].splitlines() if line]
     assert sorted(listed) == sorted(COMMANDS)
-    assert "demo" not in listed
 
 
 def test_running_without_a_command_prints_the_help(cli: Callable[..., Any]) -> None:
@@ -63,6 +63,7 @@ def test_running_without_a_command_prints_the_help(cli: Callable[..., Any]) -> N
         ("tracking",),
         ("tracking", "replay"),
         ("serve",),
+        ("demo",),
         ("benchmark",),
         ("report",),
     ],
@@ -85,7 +86,7 @@ def test_version_is_the_installed_package_version(cli: Callable[..., Any]) -> No
 
 
 def test_an_unknown_command_is_a_usage_error(cli: Callable[..., Any]) -> None:
-    outcome = cli("demo")
+    outcome = cli("no-such-command")
     assert outcome.code == console.EXIT_USAGE
     assert "No such command" in outcome.stderr
 

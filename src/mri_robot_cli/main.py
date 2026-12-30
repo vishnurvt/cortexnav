@@ -8,7 +8,8 @@ exit code is non-zero:
 * 1: failed with a structured error;
 * 2: the command line was wrong;
 * 3: ran to the end, but the result is not usable (a registration that is not valid, a
-  required prerequisite that ``doctor`` did not find, a service that could not start).
+  required prerequisite that ``doctor`` did not find, a service that could not start);
+* 69: ``demo`` did not start because a prerequisite is missing.
 
 ``benchmark`` and ``report`` pass on the exit code of the benchmarks package instead.
 """
@@ -21,6 +22,7 @@ from typing import Annotated
 import typer
 
 from mri_robot_cli.benchmark_cmd import benchmark_command, report_command
+from mri_robot_cli.demo_cmd import demo_command
 from mri_robot_cli.doctor import doctor_command
 from mri_robot_cli.fixtures_cmd import fixtures_command
 from mri_robot_cli.import_cmd import import_command
@@ -71,5 +73,6 @@ app.command("import")(import_command)
 app.add_typer(register_app, name="register")
 app.add_typer(tracking_app, name="tracking")
 app.command("serve")(serve_command)
+app.command("demo")(demo_command)
 app.command("benchmark")(benchmark_command)
 app.command("report")(report_command)

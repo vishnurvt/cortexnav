@@ -60,10 +60,11 @@ Every command has `--help`, prints text for a person or one JSON document with `
 | `cortexnav register images FIXED MOVING [--out DIR] [--no-overlays] ...` | Rigid image registration; writes the result, both transforms, the ITK transform file, the resampled image and overlays |
 | `cortexnav tracking replay SEQUENCE_DIR [--manifest FILE] [--no-frames]` | Replays a recorded sequence through the tracker at its recorded cadence; prints per-frame validity, latency and rate statistics |
 | `cortexnav serve [--home DIR] [--host H] [--port N] [--data-root DIR]... [--bridge-url URL] [--log-level L] [--check]` | Runs the service with its settings (`docs/service.md`) |
+| `cortexnav demo [--headless] [--out DIR] [--home DIR] [--keep-running] [--bridge-url URL] ...` | Runs the whole workflow end to end with the real service and the simulated robot, and writes a summary (see below) |
 | `cortexnav benchmark [--quick\|--full] [--only SUITE]... [--out DIR] [--work-dir DIR] [--manifest FILE]` | Runs the benchmark suites (`docs/evaluation.md`) |
 | `cortexnav report [--out DIR]` | Renders the reports again from the tables in the evidence directory |
 
-Exit codes: 0 done; 1 a structured error; 2 a wrong command line; 3 the command ran but the result is not usable (a registration that is not valid, a required prerequisite that `doctor` did not find, a service that could not start). `benchmark` and `report` pass on the exit code of the benchmarks package: 0 every measured gate passed, 1 a gate failed or was not measured, 2 a suite ended with an error. Both need a source checkout, because the `benchmarks` package lives at the repository root and is not installed; outside one they say so and exit with 1.
+Exit codes: 0 done; 1 a structured error; 2 a wrong command line; 3 the command ran but the result is not usable (a registration that is not valid, a required prerequisite that `doctor` did not find, a service that could not start). `demo` ends with 0 when every step succeeded, 1 when a step failed or the run was interrupted, and 69 when a prerequisite is missing. `benchmark` and `report` pass on the exit code of the benchmarks package: 0 every measured gate passed, 1 a gate failed or was not measured, 2 a suite ended with an error. Both need a source checkout, because the `benchmarks` package lives at the repository root and is not installed; outside one they say so and exit with 1.
 
 `CORTEXNAV_TRACEBACK=1` lets an unexpected exception through with its traceback instead of the one-line `INTERNAL` error.
 
@@ -82,6 +83,33 @@ fixtures/generated/
 
 `fixtures_manifest.json` records the SHA-256 of each input manifest, the library versions and every file written: observation files with SHA-256 and size, oracle files with path and size only. Generation is deterministic, so equal inputs give an equal manifest. A second run verifies the recorded files and writes nothing; a changed file or changed input manifests are reported, and `--force` generates afresh. A folder that holds anything the manifest does not record is refused, never overwritten.
 
+### The demonstration
+
+`cortexnav demo` (or `make demo`) runs the workflow through the service and the robot stack, with generated phantom images, a synthetic camera and mock robot hardware. It takes about a minute and a half on the reference host. The steps, in order:
+
+| Step | What it does and checks |
+|---|---|
+| `prerequisites` | The checks of `cortexnav doctor` that the run depends on. A missing one is printed as `blocked: ...` and nothing is started |
+| `service`, `robot_stack` | Uses what already runs on the state directory, or starts it on a free port and ROS domain. The robot must report verified mock hardware |
+| `fixtures`, `import` | Generates or verifies the phantom images; imports the reference image from DICOM and the second one from NIfTI, and compares voxels and corner positions with the image manifest |
+| `fiducials`, `point_registration` | Refines the simulated clicks, pairs them with the phantom design, holds three pairs out of the fit and measures the error at those three |
+| `image_registration`, `targets` | Aligns the second image, checks it at the fiducials found in both images, and stores one target marked in each image |
+| `tracking`, `navigation` | Compares the tracked phantom pose with the pose the camera simulation was given; multiplies the frame chain again and compares the targets with the phantom design |
+| `first_motion` | Plans and executes. The reached pose is computed from the reported joints with forward kinematics of the URDF, not taken from the robot stack |
+| `stale_plan` | Moves the phantom after planning; the old plan must be refused with `PLAN_INVALIDATED` and no motion may start |
+| `stop_motion`, `final_motion` | Stops a slow motion on the way and follows it until the robot rests; then plans again and finishes |
+| `rviz_capture` | A picture of the RViz window on the private display. Skipped, with the reason, when it cannot be taken |
+| `persistence` | Saves, stops the service, starts it again, reopens the project and compares every object, revision, lineage and file hash. Neither tracking nor a motion may resume |
+| `report` | Renders the project's report and checks its files |
+
+The output directory, `artifacts/evidence` by default, then holds `demo_summary.json` (every step with its status, times, numbers with units, checks and error; versions, ports, seeds and input hashes), `demo_project/manifest.json` (the project's manifest with the start of absolute paths shortened) and `demo_rviz.png`. The full project stays in the state directory; the summary says where.
+
+Every input, pose, seed and limit is in `fixtures/manifests/demo_default.json`. Two runs agree within the `repeat_tolerances` given there; durations and the planner's path are not compared. The point registration has `evaluate_targets` off, because a registration that evaluates the project's targets is out of date as soon as another target is placed.
+
+A motion that is refused or stopped because the newest camera frame was too old is planned again, at most `motion.attempts` times; each attempt is recorded in its step. The command stops what it started, also after a failure or Ctrl+C, and leaves alone what was running before. `--keep-running` keeps the service and the robot after a run that succeeded; `make down` stops them. `--service-port`, `--bridge-port` and `--domain` ask for a particular place and fail when it is taken. `--bridge-url` uses a robot bridge that already runs.
+
+In code, `mri_robot_cli.demo.runner.STEPS` is the list of steps and `DemoSession` runs them: `run_step()` runs the next one and returns its typed result, `context` holds the addresses and the project between two steps, and `finish()` stops what was started and writes the summary.
+
 ## `make` targets
 
 | Target | Runs | Needs |
@@ -97,7 +125,7 @@ fixtures/generated/
 | `make test-robot` | `python -m pytest tests/robot tests/system` | ROS 2 Humble, built workspace |
 | `make slicer-up` | `scripts/slicer_up.sh` with the CortexNav module | Slicer binary, a display |
 | `make test-slicer` | `python -m pytest tests/slicer` | Slicer binary, Xvfb |
-| `make demo` | `cortexnav demo` | The demonstration command, which this build does not have yet |
+| `make demo` | `cortexnav demo` | ROS 2 Humble, built workspace; Xvfb and the capture tools for the RViz picture |
 | `make benchmark` | `cortexnav benchmark --quick`; `BENCHMARK_MODE=full` for every case | Python environment |
 | `make report` | `cortexnav report` | Tables in `artifacts/evidence` |
 | `make verify` | `scripts/verify.sh` | See below |
@@ -115,9 +143,10 @@ Extra arguments go through variables: `PYTEST_ARGS`, `FIXTURES_ARGS`, `ROBOT_ARG
 | Types | `make typecheck` | mypy on `src/` with the settings in `pyproject.toml` |
 | Unit | `make test` | Numerics, coordinate frames, importers, registration, tracking, navigation, project storage, reporting, the command line, the benchmark code |
 | Integration | `make test-integration` | The HTTP API against the real service process |
-| Robot | `make test-robot` | The robot stack through its HTTP bridge (`tests/robot`) and service plus stack together (`tests/system`). The tests start the stack on ROS domain 78 themselves and use one that is already running there |
+| Robot | `make test-robot` | The robot stack through its HTTP bridge (`tests/robot`) and service plus stack together (`tests/system`). The tests start the stack on ROS domain 78 themselves and use one that is already running there; the demonstration test runs the installed command on domain 79 |
 | Slicer | `make test-slicer` | Module load, markup interaction and rendering inside the real Slicer under Xvfb |
 | Benchmark | `make benchmark` | The quick benchmark subset with its gates |
+| Demonstration | `make demo` | The whole workflow in one run, with its checks |
 
 The Slicer tests fail with `blocked: Slicer not found` when there is no Slicer binary; they are not skipped. `make verify` checks the prerequisites of every level before it runs it.
 
@@ -127,9 +156,9 @@ The Slicer tests fail with `blocked: Slicer not found` when there is no Slicer b
 
 - `passed`: every command exited with 0;
 - `failed`: a command exited with another code;
-- `blocked`: a prerequisite is missing (no Python environment, no ROS 2, no built workspace, no Slicer binary, no Xvfb, no demonstration command) or a command reported that itself with exit code 69. The reason is recorded.
+- `blocked`: a prerequisite is missing (no Python environment, no ROS 2, no built workspace, no Slicer binary, no Xvfb) or a command reported that itself with exit code 69. The reason is recorded.
 
-A later level still runs after an earlier one failed or was blocked, and no level is left without a status. The exit code is 0 only when every level passed, 1 when any level failed, and 69 when nothing failed but something is blocked. Until the demonstration command exists, the demo level is blocked and `make verify` therefore cannot end with 0.
+A later level still runs after an earlier one failed or was blocked, and no level is left without a status. The exit code is 0 only when every level passed, 1 when any level failed, and 69 when nothing failed but something is blocked.
 
 `artifacts/evidence/verification.log` holds each exact command with its start, end, duration, exit code and status, and the summary table; `artifacts/evidence/verification/<level>.log` holds each level's output.
 
