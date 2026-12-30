@@ -8,7 +8,7 @@ This document describes how CortexNav estimates the two kinds of registration it
 | Spread of target estimates under resampling | `bootstrap_target_dispersion`, `measure_bootstrap_coverage` | `uncertainty.py`, `coverage.py` |
 | Error at independent points | `evaluate_target_registration_error`, `evaluate_landmark_error` | `evaluation.py` |
 | Fiducial centre from an approximate click | `localize_fiducial` | `localizer.py` |
-| Moving volume to reference volume | `register_images_rigid` | `images.py`, with `sitk_adapter.py`, `overlays.py` |
+| Moving volume to reference volume | `register_images_rigid` | `images.py`, with `sitk_adapter.py`, `overlays.py`, `field_of_view.py` |
 
 Everything works in RAS metres. SimpleITK's LPS millimetres and `[k, j, i]` array order exist only inside `sitk_adapter.py`. Nothing in the package reads or writes project files, and nothing reads ground truth: reference positions for error measurement are passed in by the caller.
 
@@ -24,7 +24,7 @@ Two kinds of problem are kept apart.
 | `valid` | No declared check failed | Yes, `valid=True` | none |
 | `insufficient_data` | Fewer included pairs, or fewer agreeing pairs, than `min_pairs` | No | `INSUFFICIENT_FIDUCIALS` |
 | `degenerate_geometry` | Coincident, duplicate, collinear, coplanar or too-thin fiducials | No | `DEGENERATE_FIDUCIALS` |
-| `excessive_residual` | The fit exists but failed its quality limit | Yes, marked `valid=False` with the reason, for inspection only | `REGISTRATION_QUALITY_FAILED`, or `UNIT_MISMATCH` for a suspected unit error |
+| `excessive_residual` | The fit exists but failed its quality limit | Yes, marked `valid=False` with the reason, for inspection only | `REGISTRATION_QUALITY_FAILED`; `UNIT_MISMATCH` for a suspected unit error; `FIELD_OF_VIEW_TRUNCATED` for an image registration whose only fault is a field of view that cuts the object |
 | `failed_computation` | The numerical routine did not complete | No | `REGISTRATION_FAILED` |
 
 A status other than `valid` never comes with an identity matrix or any other stand-in. Where no transform could be estimated the outcome holds `None`. Where one was estimated but failed a check, the `Transform` record itself carries `valid=False` and the reason, so it cannot be used as a result by a caller that looks only at the transform.
@@ -267,9 +267,12 @@ Without ground truth the accuracy of an image registration cannot be measured, a
 |---|---|---|---|
 | `metric_worse_than_start` | Final similarity worse than the similarity at the starting transform by more than `metric_rtol` (relative), both evaluated on the full-resolution images with the same voxel sample | 0.001 | An optimiser that made things worse has failed |
 | `not_converged` | The finest level ended at the iteration limit **and** some corner of the fixed image moved more than `convergence_shift_m` over the last `convergence_window` iterations | 0.1 mm over 20 iterations | A regular-step optimiser often circles its optimum with a small fixed step until the limit. That is harmless. Steady travel at the limit means the search was cut short |
-| `outside_plausible_range` | Rotation from the starting transform above `max_plausible_rotation_rad`, or displacement of the fixed image's centre above `max_plausible_shift_m` | 0.6 rad (34 degrees), 50 mm | Set just beyond the measured capture range below: no rotation above 30 degrees was recovered reliably. The departure is measured from the start, after initialisation |
+| `outside_plausible_range` | Rotation from the starting transform above `max_plausible_rotation_rad`, or displacement of the fixed image's centre above `max_plausible_shift_m` | 0.6 rad (34 degrees), 50 mm | The largest departures for which the study below found no wrong result reported valid: rotations were run up to 34 degrees and beyond, and shifts from an identity start up to 60 mm. The departure is measured from the start, after initialisation |
 | `low_overlap` | Share of fixed-image voxels that map inside the moving image below `min_overlap_fraction` | 0.3 | Mutual information can improve while two images slide apart until only background overlaps |
 | `better_alignment_from_another_start` | The capture probe found a clearly better similarity from a rotated start | margin 5 % | See below |
+| `field_of_view_cuts_object` | More than `max_face_foreground_share` of any boundary face of either grid is foreground, or more than `max_foreground_beyond_face` of one image's foreground lies beyond a face of the other grid under the result | 1 %, 1 % | See the next section |
+
+The error code of a non-valid result is stored in `diagnostics.error_code` and raised by `raise_for_status()`. It is `FIELD_OF_VIEW_TRUNCATED` when `field_of_view_cuts_object` is the only flag: the optimisation worked and the remedy lies in the images. With any other flag it is `REGISTRATION_QUALITY_FAILED`.
 
 A SimpleITK failure, for example no overlap between the images at the start, gives `failed_computation` with the library's message in the diagnostics and no transform.
 
@@ -282,15 +285,55 @@ A local optimiser cannot tell whether it converged to the right optimum or to a 
 3. When the best alternative comes within `probe_margin` (5 %) of the result, it is refined on the remaining levels and evaluated again.
 4. An alternative that ends more than 5 % better than the result sets the flag.
 
-The probe never replaces the result. The best alternative and its transform are reported in `diagnostics.capture_probe` for the operator to inspect, since choosing between two optima is a decision, not a computation. The probe cannot prove that a result is the global optimum. It catches alternatives near its starts and nothing else. Setting `probe_rotation_deg` to zero turns it off. On the test volumes the probe adds 1.0 to 1.4 s to a run of 0.5 to 2.0 s.
+The probe never replaces the result. The best alternative and its transform are reported in `diagnostics.capture_probe` for the operator to inspect, since choosing between two optima is a decision, not a computation. The probe cannot prove that a result is the global optimum. It catches alternatives near its starts and nothing else. Setting `probe_rotation_deg` to zero turns it off. On the test volumes the probe adds 0.8 to 1.1 s to a run of 0.5 to 2.2 s.
+
+### Field of view
+
+Mutual information is computed where the two images overlap. When a grid cuts the object, the similarity is computed on a cut object, and its optimum can lie a few millimetres from the true alignment while the optimiser converges cleanly and every other check passes. The share of all voxels that overlap does not show this: it counts background, and it is one number for six faces. In the study below, runs that were wrong by 2 to 3 mm had the same overlap (0.58 to 0.69) as correct ones.
+
+`measure_field_of_view` therefore measures the object and reports each of the six faces of each grid (`i_low`, `i_high`, `j_low`, `j_high`, `k_low`, `k_high`: the first and last index along each array axis).
+
+- **Foreground rule.** A voxel is foreground when its intensity is above Otsu's threshold of its own image, found on a 256-bin histogram from the minimum to the 99.5th percentile. Brighter voxels are counted in the last bin, so a few very bright voxels cannot lift the threshold above the tissue. The rule assumes a dark background. An image with a single intensity has no foreground.
+- **Each image on its own.** For every face of the grid, the share of that face's voxels that are foreground. It is zero when the object lies inside the grid.
+- **Under the result.** For every face of the other grid, the share of this image's foreground that the transform puts beyond it, in both directions. It is zero when each image shows everything the other shows.
+
+A result is not `valid` when any face share exceeds `max_face_foreground_share` or any share beyond a face exceeds `max_foreground_beyond_face`. Both default to 1 %.
+
+- Both measures are exactly zero for an object inside both fields of view, so the limit is a tolerance and not a tuned boundary. One percent of a face is about 20 voxels on the test grids: more than noise speckle or a soft edge grazing the face, less than any real cut.
+- The limit was not fitted to the wrong cases. The first wrong result in the study has 31 % of a face in foreground and 10.9 % of the foreground unmatched. The check also rejects cut cases that were recovered correctly, and that is intended: a result on a cut object lies outside the range in which validity was demonstrated.
+- **Both measures are needed.** Two scans that are cut at the same place leave almost nothing unmatched, and they still go wrong under rotation: in the cut scene of the study, two same-contrast runs at 20 degrees were wrong by 3.0 and 3.2 mm with 0.3 and 0.6 % of the foreground unmatched and no other check fired. Only the face measure rejected them. The measure under the result still works when the cut end of the object is too faint in one image to count as foreground there.
+
+All measured values, the two limits and the worst face of each kind are stored in `diagnostics.field_of_view`. The status detail names the face, for example "36 % of face j_high of the moving image's grid is foreground", and says what to do: use images whose field of view holds the whole object with a margin.
+
+A scan that ends inside the object, such as a head scan that stops at the neck, is cut by definition and is never `valid` with the default limits. The limits are settings. Raising `max_face_foreground_share` accepts a known cut, and the result is then outside the demonstrated range; the cut scene below shows what errors to expect there.
 
 ### Measured capture range
 
-Measured with `tests/unit/registration/capture_range_study.py` on the synthetic volumes of the test fixtures, with default settings. The fixed volume is 44 x 52 x 40 voxels of 3.6 x 3.2 x 4.0 mm on an oblique grid; the moving volume is 40 x 46 x 44 voxels of 4.0 x 3.5 x 3.6 mm on a different oblique grid. The object is a body of about 105 x 130 x 115 mm with five internal structures and no plane of symmetry. "Other contrast" applies a non-monotonic intensity remapping, Gaussian noise of 0.02 (about 2 % of the intensity range) and a smooth multiplicative bias field of amplitude 0.15 to the moving image.
+Measured with `tests/unit/registration/capture_range_study.py` on the synthetic volumes of the test fixtures, with default settings. The fixed volume is 44 x 52 x 40 voxels of 3.6 x 3.2 x 4.0 mm on an oblique grid; the moving volume has voxels of 4.0 x 3.5 x 3.6 mm on a different oblique grid. The object is a body of about 105 x 130 x 115 mm with five internal structures and no plane of symmetry. "Other contrast" applies a non-monotonic intensity remapping, Gaussian noise of 0.02 (about 2 % of the intensity range) and a smooth multiplicative bias field of amplitude 0.15 to the moving image.
 
-Each row covers four directions: the three axes and one oblique direction. "Recovered" means a median error below 2 mm at twelve independent landmarks. "Wrong but valid" counts cases above 2 mm that were nevertheless reported `valid`.
+Each row covers four directions: the three axes and one oblique direction. "Recovered" means a median error below 2 mm at twelve independent landmarks. "Wrong but valid" counts cases at or above 2 mm that were nevertheless reported `valid`.
 
-Rotation about the object centre, default `moments` initialisation:
+The study has three scenes.
+
+- **Standard**: a moving grid of 40 x 46 x 44 voxels that leaves 10 to 28 mm around the object. Larger translations push the object out of it.
+- **Wide**: a moving grid of 62 x 78 x 72 voxels that still holds the object after a 60 mm translation.
+- **Cut**: both grids displaced so that they cut the object at the same place, at one of three ends.
+
+#### Summary by state
+
+| Scene | Runs | Reported valid | Largest error among valid runs | Rejected for the field of view only (of which recovered) | Rejected by another check (of which recovered) | Valid with an error of 2 mm or more |
+|---|---|---|---|---|---|---|
+| Standard, `moments` start | 160 | 67 | 1.47 mm | 35 (32) | 58 (11) | 0 |
+| Wide, `moments` start | 80 | 75 | 1.26 mm | 0 | 5 (2) | 0 |
+| Wide, identity start | 80 | 61 | 1.25 mm | 0 | 19 (17) | 0 |
+| Cut, `moments` start | 120 | 0 | none valid | 80 (78) | 40 (30) | 0 |
+| All | 440 | 203 | 1.47 mm | 115 (110) | 122 (60) | 0 |
+
+No run was reported valid with a median landmark error of 2 mm or more. Without the field-of-view check, three standard runs would be: translations of 40, 50 and 60 mm along y with the other contrast, wrong by 2.03, 2.75 and 2.89 mm. A test lifts the two limits and shows the 50 mm run accepted and wrong.
+
+#### Rotation, standard scene
+
+Rotation about the object centre. No field of view cuts the object in any of these runs.
 
 | Rotation (deg) | Images | Recovered | Reported valid | Wrong but valid | Median landmark error per direction (mm) |
 |---|---|---|---|---|---|
@@ -306,6 +349,8 @@ Rotation about the object centre, default `moments` initialisation:
 | 25 | other contrast, noise, bias | 2/4 | 2/4 | 0 | 1.06, 3.56, 1.24, 2.72 |
 | 30 | same contrast | 4/4 | 4/4 | 0 | 0.22, 0.24, 0.10, 0.41 |
 | 30 | other contrast, noise, bias | 2/4 | 1/4 | 0 | 0.84, 6.00, 1.23, 4.46 |
+| 34 | same contrast | 4/4 | 4/4 | 0 | 0.15, 0.25, 0.06, 0.21 |
+| 34 | other contrast, noise, bias | 2/4 | 1/4 | 0 | 0.94, 5.03, 1.47, 6.09 |
 | 40 | same contrast | 3/4 | 0/4 | 0 | 0.18, 0.80, 0.09, 2.23 |
 | 40 | other contrast, noise, bias | 0/4 | 0/4 | 0 | 3.30, 8.13, 4.70, 5.21 |
 | 50 | same contrast | 3/4 | 0/4 | 0 | 1.21, 5.00, 0.12, 1.42 |
@@ -319,35 +364,108 @@ Rotation about the object centre, default `moments` initialisation:
 | 180 | same contrast | 0/4 | 0/4 | 0 | 75.05, 68.61, 76.67, 73.59 |
 | 180 | other contrast, noise, bias | 0/4 | 0/4 | 0 | 75.47, 68.17, 76.90, 71.39 |
 
-Translation, default `moments` initialisation:
+#### Translation, standard scene
 
-| Translation (mm) | Images | Recovered | Reported valid | Wrong but valid | Median landmark error per direction (mm) |
-|---|---|---|---|---|---|
-| 5 | same contrast | 4/4 | 4/4 | 0 | 0.04, 0.05, 0.04, 0.08 |
-| 5 | other contrast, noise, bias | 4/4 | 4/4 | 0 | 0.97, 1.05, 1.11, 0.98 |
-| 10 | same contrast | 4/4 | 4/4 | 0 | 0.05, 0.05, 0.05, 0.04 |
-| 10 | other contrast, noise, bias | 4/4 | 4/4 | 0 | 0.98, 1.16, 1.13, 0.91 |
-| 20 | same contrast | 4/4 | 4/4 | 0 | 0.05, 0.07, 0.04, 0.06 |
-| 20 | other contrast, noise, bias | 4/4 | 4/4 | 0 | 1.05, 1.19, 1.09, 0.94 |
-| 30 | same contrast | 4/4 | 4/4 | 0 | 0.04, 0.10, 0.06, 0.04 |
-| 30 | other contrast, noise, bias | 4/4 | 4/4 | 0 | 0.93, 1.41, 0.94, 1.14 |
-| 40 | same contrast | 4/4 | 4/4 | 0 | 0.04, 0.11, 0.09, 0.05 |
-| 40 | other contrast, noise, bias | 3/4 | 4/4 | 1 | 1.02, 2.03, 1.24, 0.99 |
-| 50 | same contrast | 4/4 | 4/4 | 0 | 0.05, 0.16, 0.08, 0.08 |
-| 50 | other contrast, noise, bias | 3/4 | 4/4 | 1 | 0.75, 2.75, 1.53, 0.79 |
-| 60 | same contrast | 4/4 | 4/4 | 0 | 0.09, 0.20, 0.19, 0.16 |
-| 60 | other contrast, noise, bias | 3/4 | 4/4 | 1 | 0.90, 2.89, 1.59, 1.10 |
+The last two columns are the two field-of-view measures per direction: the largest foreground share of a grid face, and the largest share of one image's foreground beyond a face of the other grid.
 
-What the numbers say:
+| Translation (mm) | Images | Recovered | Reported valid | Wrong but valid | Median landmark error per direction (mm) | Face share (%) | Foreground beyond a face (%) |
+|---|---|---|---|---|---|---|---|
+| 5 | same contrast | 4/4 | 4/4 | 0 | 0.04, 0.05, 0.04, 0.08 | 0, 0, 0, 0 | 0.0, 0.0, 0.0, 0.0 |
+| 5 | other contrast, noise, bias | 4/4 | 4/4 | 0 | 0.97, 1.05, 1.11, 0.98 | 0, 0, 0, 0 | 0.0, 0.0, 0.0, 0.0 |
+| 10 | same contrast | 4/4 | 4/4 | 0 | 0.05, 0.05, 0.05, 0.04 | 0, 1, 0, 0 | 0.0, 0.0, 0.0, 0.0 |
+| 10 | other contrast, noise, bias | 4/4 | 3/4 | 0 | 0.98, 1.16, 1.13, 0.91 | 0, 5, 0, 0 | 0.0, 0.0, 0.0, 0.0 |
+| 20 | same contrast | 4/4 | 3/4 | 0 | 0.05, 0.07, 0.04, 0.06 | 0, 11, 0, 0 | 0.0, 1.3, 0.0, 0.0 |
+| 20 | other contrast, noise, bias | 4/4 | 2/4 | 0 | 1.05, 1.19, 1.09, 0.94 | 0, 16, 3, 0 | 0.0, 1.1, 0.0, 0.0 |
+| 30 | same contrast | 4/4 | 1/4 | 0 | 0.04, 0.10, 0.06, 0.04 | 1, 20, 11, 0 | 0.0, 5.6, 0.7, 0.0 |
+| 30 | other contrast, noise, bias | 4/4 | 0/4 | 0 | 0.93, 1.41, 0.94, 1.14 | 7, 25, 17, 4 | 0.0, 4.9, 0.7, 0.0 |
+| 40 | same contrast | 4/4 | 0/4 | 0 | 0.04, 0.11, 0.09, 0.05 | 18, 26, 22, 7 | 1.9, 12.4, 5.5, 0.1 |
+| 40 | other contrast, noise, bias | 3/4 | 0/4 | 0 | 1.02, 2.03, 1.24, 0.99 | 23, 31, 28, 12 | 2.2, 10.9, 5.4, 0.1 |
+| 50 | same contrast | 4/4 | 0/4 | 0 | 0.05, 0.16, 0.08, 0.08 | 30, 32, 30, 14 | 8.6, 21.0, 13.5, 2.0 |
+| 50 | other contrast, noise, bias | 3/4 | 0/4 | 0 | 0.75, 2.75, 1.53, 0.79 | 36, 36, 36, 20 | 8.8, 18.6, 12.8, 2.0 |
+| 60 | same contrast | 4/4 | 0/4 | 0 | 0.09, 0.20, 0.19, 0.16 | 39, 35, 36, 22 | 18.7, 31.0, 23.1, 5.2 |
+| 60 | other contrast, noise, bias | 3/4 | 0/4 | 0 | 0.90, 2.89, 1.59, 1.10 | 46, 39, 42, 27 | 18.3, 28.0, 21.7, 4.9 |
 
-- **Rotation, same contrast.** Every case up to 30 degrees was recovered, with errors of 0.02 to 0.41 mm, and reported valid. At 40 and 50 degrees three of four were still recovered, but all were flagged because they exceed the plausible range of 34 degrees. From 60 degrees on recovery is the exception, and nothing at or above 90 degrees was recovered.
-- **Rotation, other contrast with noise and bias.** Every case up to 20 degrees was recovered, with errors of 1.0 to 1.6 mm. At 20 degrees two of the four recovered cases were flagged `not_converged`. At 25 and 30 degrees two of four failed with errors of 2.7 to 6.0 mm, and all of those were flagged. Nothing at or above 40 degrees was recovered.
-- **No rotation case was wrong and reported valid**, in 96 runs from 5 to 180 degrees. Half turns and quarter turns, where the similarity has a strong false optimum, were all caught by the capture probe.
-- **Translation.** With `moments` initialisation the starting transform already removes most of a translation, so the capture range is limited by the field of view and not by the optimiser. Same contrast: every case up to 60 mm was recovered, with errors of at most 0.20 mm. Other contrast: every case up to 30 mm was recovered.
-- **Three translation cases were wrong and reported valid**: 40, 50 and 60 mm along the y axis with the other contrast, with errors of 2.03, 2.75 and 2.89 mm. In these cases part of the object has left the moving image's field of view, the similarity is computed on a truncated object, and its optimum shifts by a few millimetres. From about 30 mm the object is cut by a face of the moving grid in every direction, and only the y direction, along which the object is longest, went wrong. No check separates these cases from good results: their overlap fractions (0.58 to 0.69) are the same as those of the x and z translations of the same size, which were recovered. This is a real limit of the checks, stated again under limits.
-- **Without initialisation** (`initializer: none`, a shorter run of the same script). Rotations of 10, 20 and 30 degrees: all recovered and valid for the same contrast; for the other contrast all recovered at 10 and 20 degrees (one of four flagged `not_converged` at 20) and three of four at 30 degrees, the failure flagged. Translations: the optimiser itself has to cover the distance, and it recovered every same-contrast case up to 60 mm and every other-contrast case up to 30 mm. From 50 mm the results exceed the plausible shift of 50 mm and are flagged whether right or wrong. The y-axis cases of the other contrast were again wrong by 2.05 and 2.73 mm at 40 and 50 mm while reported valid, and one 60 mm case failed outright (105 mm) and was flagged.
+Every run that is not valid in this table was rejected by the field-of-view check alone.
 
-The practical capture range on these volumes is therefore about 30 degrees for images of the same contrast and about 20 degrees for a different contrast with noise and bias. Beyond it, supply an initial transform.
+#### Translation, wide scene
+
+The same translations with a moving grid that holds the object, once from the default `moments` start and once from an identity start (`initializer: none`), where the optimiser has to cover the whole distance. No field of view cuts the object.
+
+| Translation (mm) | Images | Recovered, `moments` | Valid, `moments` | Error per direction, `moments` (mm) | Recovered, identity | Valid, identity | Error per direction, identity (mm) |
+|---|---|---|---|---|---|---|---|
+| 5 | same contrast | 4/4 | 4/4 | 0.03, 0.04, 0.04, 0.08 | 4/4 | 4/4 | 0.03, 0.06, 0.04, 0.07 |
+| 5 | other contrast, noise, bias | 4/4 | 4/4 | 0.98, 0.98, 1.17, 1.02 | 4/4 | 4/4 | 1.01, 0.99, 1.17, 1.02 |
+| 10 | same contrast | 4/4 | 4/4 | 0.04, 0.05, 0.05, 0.04 | 4/4 | 4/4 | 0.04, 0.05, 0.05, 0.03 |
+| 10 | other contrast, noise, bias | 4/4 | 4/4 | 0.97, 0.98, 1.06, 0.97 | 4/4 | 4/4 | 0.97, 0.99, 1.04, 0.96 |
+| 20 | same contrast | 4/4 | 4/4 | 0.05, 0.09, 0.04, 0.06 | 4/4 | 4/4 | 0.05, 0.08, 0.04, 0.06 |
+| 20 | other contrast, noise, bias | 4/4 | 4/4 | 1.09, 1.07, 1.10, 0.91 | 4/4 | 4/4 | 1.09, 1.08, 1.10, 0.92 |
+| 30 | same contrast | 4/4 | 4/4 | 0.05, 0.05, 0.03, 0.04 | 4/4 | 4/4 | 0.05, 0.04, 0.03, 0.04 |
+| 30 | other contrast, noise, bias | 4/4 | 4/4 | 0.94, 0.97, 1.04, 1.11 | 4/4 | 4/4 | 0.94, 0.98, 1.05, 1.11 |
+| 40 | same contrast | 4/4 | 4/4 | 0.05, 0.02, 0.02, 0.03 | 4/4 | 4/4 | 0.04, 0.02, 0.11, 0.05 |
+| 40 | other contrast, noise, bias | 4/4 | 4/4 | 1.05, 0.95, 1.09, 1.10 | 4/4 | 4/4 | 1.03, 0.96, 1.09, 1.10 |
+| 50 | same contrast | 4/4 | 4/4 | 0.05, 0.04, 0.03, 0.03 | 4/4 | 2/4 | 0.05, 0.04, 0.08, 0.06 |
+| 50 | other contrast, noise, bias | 4/4 | 4/4 | 1.03, 1.14, 1.25, 1.05 | 4/4 | 1/4 | 1.03, 1.13, 1.13, 1.06 |
+| 60 | same contrast | 4/4 | 4/4 | 0.04, 0.05, 0.05, 0.03 | 4/4 | 0/4 | 0.04, 0.05, 0.05, 0.11 |
+| 60 | other contrast, noise, bias | 4/4 | 4/4 | 1.09, 1.04, 1.06, 0.99 | 4/4 | 0/4 | 1.09, 1.07, 1.05, 0.98 |
+
+From an identity start the runs at 50 and 60 mm that are not valid were flagged `outside_plausible_range`: their shift from the start exceeds the declared 50 mm. All of them were recovered.
+
+Rotations of 10, 20 and 30 degrees in the wide scene, from either start, gave the same picture as in the standard scene: no wrong result was reported valid.
+
+#### Cut scene
+
+Both grids are displaced by 30 to 40 mm so that the same end of the object lies outside both, and the moving grid follows the object's displacement but not its rotation.
+
+| Cut | Perturbation (deg or mm) | Images | Recovered | Reported valid | Median landmark error per direction (mm) | Face share (%) | Foreground beyond a face (%) |
+|---|---|---|---|---|---|---|---|
+| cut at -x | rotation 5 | same contrast | 4/4 | 0/4 | 0.09, 0.84, 0.13, 0.08 | 13, 12, 12, 12 | 0.6, 0.5, 0.7, 0.6 |
+| cut at -x | rotation 5 | other contrast, noise, bias | 4/4 | 0/4 | 1.09, 1.12, 1.33, 1.22 | 18, 18, 18, 18 | 0.4, 0.4, 0.4, 0.4 |
+| cut at -x | rotation 10 | same contrast | 4/4 | 0/4 | 0.05, 0.50, 0.12, 0.69 | 13, 12, 12, 12 | 0.6, 0.5, 0.7, 0.7 |
+| cut at -x | rotation 10 | other contrast, noise, bias | 3/4 | 0/4 | 0.92, 1.62, 1.43, 2.42 | 18, 17, 18, 18 | 0.4, 0.3, 0.5, 0.4 |
+| cut at -x | rotation 20 | same contrast | 2/4 | 0/4 | 0.06, 3.00, 1.33, 3.20 | 13, 10, 11, 11 | 0.6, 0.3, 0.7, 0.6 |
+| cut at -x | rotation 20 | other contrast, noise, bias | 2/4 | 0/4 | 0.98, 5.12, 1.60, 5.65 | 18, 16, 17, 17 | 0.4, 0.4, 0.8, 0.6 |
+| cut at -x | translation 10 | same contrast | 4/4 | 0/4 | 0.12, 0.12, 0.12, 0.12 | 13, 13, 13, 13 | 0.6, 0.6, 0.6, 0.6 |
+| cut at -x | translation 10 | other contrast, noise, bias | 4/4 | 0/4 | 1.05, 1.03, 1.04, 1.04 | 18, 18, 18, 18 | 0.4, 0.4, 0.4, 0.4 |
+| cut at -x | translation 20 | same contrast | 4/4 | 0/4 | 0.12, 0.12, 0.12, 0.12 | 13, 13, 13, 13 | 0.6, 0.6, 0.6, 0.6 |
+| cut at -x | translation 20 | other contrast, noise, bias | 4/4 | 0/4 | 1.02, 1.06, 1.06, 1.04 | 18, 18, 18, 18 | 0.4, 0.4, 0.4, 0.4 |
+| cut at -y | rotation 5 | same contrast | 4/4 | 0/4 | 0.02, 0.21, 0.22, 0.06 | 19, 19, 19, 19 | 0.9, 0.9, 1.4, 1.2 |
+| cut at -y | rotation 5 | other contrast, noise, bias | 4/4 | 0/4 | 0.88, 0.65, 0.80, 0.75 | 23, 23, 22, 22 | 1.1, 1.1, 1.6, 1.4 |
+| cut at -y | rotation 10 | same contrast | 4/4 | 0/4 | 1.23, 0.34, 0.31, 0.10 | 19, 19, 19, 19 | 1.0, 0.9, 1.9, 1.5 |
+| cut at -y | rotation 10 | other contrast, noise, bias | 4/4 | 0/4 | 0.80, 0.71, 0.75, 0.72 | 23, 23, 22, 22 | 1.3, 1.1, 2.3, 1.8 |
+| cut at -y | rotation 20 | same contrast | 4/4 | 0/4 | 1.95, 0.44, 0.25, 0.50 | 19, 19, 19, 19 | 1.8, 0.8, 3.1, 2.3 |
+| cut at -y | rotation 20 | other contrast, noise, bias | 2/4 | 0/4 | 2.09, 0.80, 0.78, 2.91 | 22, 23, 20, 21 | 2.3, 1.0, 3.7, 2.7 |
+| cut at -y | translation 10 | same contrast | 4/4 | 0/4 | 0.14, 0.14, 0.14, 0.14 | 19, 19, 19, 19 | 0.9, 0.9, 0.9, 0.9 |
+| cut at -y | translation 10 | other contrast, noise, bias | 4/4 | 0/4 | 0.84, 0.85, 1.02, 0.94 | 23, 23, 23, 23 | 1.1, 1.1, 1.1, 1.1 |
+| cut at -y | translation 20 | same contrast | 4/4 | 0/4 | 0.14, 0.14, 0.14, 0.14 | 19, 19, 19, 19 | 0.9, 0.9, 0.9, 0.9 |
+| cut at -y | translation 20 | other contrast, noise, bias | 4/4 | 0/4 | 0.85, 0.84, 1.07, 1.00 | 23, 23, 23, 23 | 1.1, 1.1, 1.2, 1.1 |
+| cut at +z | rotation 5 | same contrast | 4/4 | 0/4 | 0.22, 0.07, 0.09, 0.25 | 23, 23, 23, 23 | 0.9, 1.2, 1.0, 1.0 |
+| cut at +z | rotation 5 | other contrast, noise, bias | 4/4 | 0/4 | 1.09, 1.84, 1.60, 1.31 | 28, 27, 28, 28 | 1.4, 2.0, 1.8, 1.5 |
+| cut at +z | rotation 10 | same contrast | 4/4 | 0/4 | 0.35, 0.18, 0.07, 0.28 | 23, 23, 23, 23 | 1.4, 1.8, 0.9, 1.3 |
+| cut at +z | rotation 10 | other contrast, noise, bias | 4/4 | 0/4 | 1.55, 1.51, 1.62, 1.45 | 28, 27, 28, 28 | 1.8, 2.2, 2.1, 1.8 |
+| cut at +z | rotation 20 | same contrast | 2/4 | 0/4 | 2.88, 0.68, 0.07, 2.37 | 23, 23, 23, 23 | 2.3, 3.3, 0.8, 1.9 |
+| cut at +z | rotation 20 | other contrast, noise, bias | 1/4 | 0/4 | 4.94, 4.16, 1.71, 3.90 | 27, 24, 28, 27 | 2.9, 3.8, 2.8, 2.4 |
+| cut at +z | translation 10 | same contrast | 4/4 | 0/4 | 0.08, 0.08, 0.08, 0.08 | 23, 23, 23, 23 | 1.0, 1.0, 1.0, 1.0 |
+| cut at +z | translation 10 | other contrast, noise, bias | 4/4 | 0/4 | 1.36, 1.36, 1.22, 1.28 | 28, 28, 28, 28 | 1.7, 1.7, 1.5, 1.6 |
+| cut at +z | translation 20 | same contrast | 4/4 | 0/4 | 0.08, 0.08, 0.08, 0.08 | 23, 23, 23, 23 | 1.0, 1.0, 1.0, 1.0 |
+| cut at +z | translation 20 | other contrast, noise, bias | 4/4 | 0/4 | 1.35, 1.36, 1.23, 1.19 | 28, 28, 28, 28 | 1.7, 1.7, 1.4, 1.5 |
+
+With translations alone a cut pair was always recovered, with errors of 0.08 to 1.36 mm. With rotations of 10 and 20 degrees, 12 of 48 runs were wrong, by up to 5.65 mm. None of the 120 runs is valid.
+
+#### What the numbers say
+
+- **Rotation, same contrast.** Every case from 5 to 34 degrees was recovered, with errors of 0.02 to 0.41 mm, and reported valid. At 40 and 50 degrees three of four were still recovered, and all were flagged because they exceed the plausible range. Nothing at or above 90 degrees was recovered.
+- **Rotation, other contrast with noise and bias.** Every case up to 20 degrees was recovered, with errors of 1.0 to 1.6 mm. At 20 degrees two of the four recovered cases were flagged `not_converged`. From 25 to 34 degrees two of four failed at each angle, with errors of 2.7 to 6.1 mm, and every failure was flagged. Nothing at or above 40 degrees was recovered.
+- **Rotation is unaffected by the field-of-view check.** The object stays inside both grids when it turns about its centre, and both measures are zero in all 104 standard rotation runs. Half turns and quarter turns, where the similarity has a strong false optimum, were all caught by the capture probe.
+- **Translation is limited by the field of view, not by the optimiser.** With a grid that holds the object, every translation up to 60 mm was recovered for both contrasts, with errors of at most 1.25 mm, from either start. In the standard scene the object reaches a face of the tight moving grid from 10 mm along y, 20 mm along z and 30 mm along x and the oblique direction, and the result is rejected from there on.
+- **A cut object is outside the validated range**, whether one image is cut or both.
+
+The validated range, in which every run of the study that was reported valid was correct, is therefore:
+
+- the object inside both fields of view (both measures at or below 1 %);
+- rotation from the start up to 34 degrees. For images of the same contrast every case in that range was valid and recovered. For another contrast with noise and bias every case up to 15 degrees was, and from 20 degrees some results are rejected as not converged;
+- shift from the start up to 50 mm. With the `moments` start, which removes the translation first, translations up to 60 mm were valid and recovered.
+
+Outside it a result is rejected, with the reason. Supply an initial transform for larger rotations and use images that hold the whole object.
 
 ### Reproducibility
 
@@ -360,11 +478,11 @@ Measured with `tests/unit/registration/registration_measurements.py`; durations 
 
 | Operation | Measured |
 |---|---|
-| Point registration, weighted least squares, 10 pairs | median 3.7 ms, maximum 6.2 ms over 200 runs |
-| Point registration, robust fit with 500 samples, 10 pairs | median 68 ms, maximum 78 ms over 50 runs |
-| The same with a bootstrap of 1000 resamples of 20 targets | median 81 ms, maximum 91 ms over 20 runs |
-| Image registration, same contrast, no noise | 1.49 s with the capture probe, 0.47 s without; 346 iterations |
-| Image registration, other contrast, noise and bias | 3.36 s with the capture probe, 1.99 s without; 612 iterations |
+| Point registration, weighted least squares, 10 pairs | median 3.9 ms, maximum 6.7 ms over 200 runs |
+| Point registration, robust fit with 500 samples, 10 pairs | median 72 ms, maximum 89 ms over 50 runs |
+| The same with a bootstrap of 1000 resamples of 20 targets | median 85 ms, maximum 100 ms over 20 runs |
+| Image registration, same contrast, no noise | 1.51 s with the capture probe, 0.45 s without; 346 iterations |
+| Image registration, other contrast, noise and bias | 3.00 s with the capture probe, 2.16 s without; 612 iterations |
 | Fiducial localisation, one click | 1 to 2 ms |
 
 Conditions: Python 3.10.12, NumPy 2.2.6, SimpleITK 2.6.0, one SimpleITK thread, a 16-thread x86-64 desktop processor under WSL 2. The image volumes are 44 x 52 x 40 and 40 x 46 x 44 voxels. Larger volumes cost more per iteration only through the number of sampled voxels, which is `max(1 % of the level, 30 000)` at each level. Most of the point-registration time is validation and record building, not the fit.
@@ -376,7 +494,7 @@ Accuracy on synthetic data, from the gate tests in `tests/unit/registration`:
 | Point registration without noise, 10 fiducials, 20 held-out targets | RMS target error below 1e-6 m (the fit reproduces the true transform to rounding) |
 | 0.25 mm noise per axis, 10 fiducials, 30 seeds, 20 held-out targets each | Per-seed RMS target error: median 0.153 mm, 95th percentile 0.256 mm, maximum 0.280 mm. Single targets: 95th percentile 0.268 mm, maximum 0.360 mm |
 | The same with 2 of 10 fiducials displaced by 15 to 30 mm, 30 seeds | Ordinary fit: median 3.48 mm. Robust fit: median 0.153 mm, 95th percentile 0.284 mm, maximum 0.293 mm |
-| Image registration, 12 cases: rotations up to 23 degrees, translations up to 17 mm, six of each contrast, with and without noise and bias | Median landmark error per case 0.04 to 1.06 mm; median over the cases 0.28 mm; all 12 reported valid |
+| Image registration, 12 cases: rotations up to 23 degrees, translations up to 17 mm, six of each contrast, with and without noise and bias | Median landmark error per case 0.04 to 1.06 mm; median over the cases 0.28 mm. 11 of the 12 are reported valid. In the twelfth the displaced object reaches a face of the tight moving grid and the result (0.91 mm) is rejected for its field of view; on a moving grid with a margin the same case is valid |
 
 These figures describe the synthetic fixtures. They are not a claim about any real image, tracker or phantom.
 
@@ -386,9 +504,10 @@ These figures describe the synthetic fixtures. They are not a claim about any re
 - **Isotropic weighting.** Anisotropic fiducial localisation error is reduced to one variance per pair.
 - **FRE is not accuracy.** A `valid` point registration has passed gross-error checks. Its accuracy at a target is known only where independent check points were measured.
 - **The bootstrap is a dispersion.** Its measured coverage is below nominal and it cannot see shared bias.
-- **Image registration quality is not measured on real data.** `valid` means that no declared check fired. The checks catch a failed optimisation, an implausible motion, lost overlap and a better optimum near a rotated start. They do not catch an error of a few millimetres at a plausible pose; the capture-range table shows such cases.
-- **The capture range is specific to the data.** It was measured on small synthetic volumes with 3 to 4 mm voxels. It depends on the object's shape, the field of view, the contrast and the noise. The plausible-range limits are defaults derived from that measurement and should be set again for other data.
-- **Field of view.** When the moving image contains only part of what the fixed image shows, the similarity is computed on the overlap alone and the optimum can shift. Only gross loss of overlap is flagged.
+- **Image registration quality is not measured on real data.** `valid` means that no declared check fired: the optimisation converged and improved the similarity, the motion and the overlap are plausible, no better optimum was found from a rotated start, and no field of view cuts the object. In the study no such result was wrong by 2 mm or more. That is evidence about synthetic volumes, not a measurement on the image at hand.
+- **The capture range is specific to the data.** It was measured on small synthetic volumes with 3 to 4 mm voxels. It depends on the object's shape, the contrast and the noise. The plausible-range limits are defaults derived from that measurement and should be set again for other data.
+- **Cut objects are rejected, not handled.** A scan that ends inside the object is never `valid` with the default limits, although many such registrations are correct. Nothing here models or compensates a cut.
+- **The foreground rule assumes a bright object on a dark background.** An object darker than its surroundings, or a background as bright as the object, defeats it; both field-of-view measures are then meaningless and usually zero.
 - **Mutual information assumes a consistent intensity relation.** A strong bias field, contrast enhancement in one image only, or large missing regions weaken it.
 - **Research use.** The thresholds are engineering defaults for a simulator. None has been validated for clinical use.
 
@@ -397,7 +516,10 @@ These figures describe the synthetic fixtures. They are not a claim about any re
 ```
 python -m pytest tests/unit/registration -q -s
 python tests/unit/registration/capture_range_study.py
+python tests/unit/registration/capture_range_study.py --scene wide --rotations 10 20 30
+python tests/unit/registration/capture_range_study.py --scene wide --initializer none --rotations 10 20 30
+python tests/unit/registration/capture_range_study.py --scene cut
 python tests/unit/registration/registration_measurements.py
 ```
 
-The first command runs the tests and prints the measured figures of the gates. The other two print the capture-range tables and the timings quoted above; they take about ten minutes and one minute.
+The first command runs the tests and prints the measured figures of the gates. The four study commands print the capture-range tables of the standard, wide and cut scenes; each takes five to fifteen minutes. The last prints the timings and takes about one minute.

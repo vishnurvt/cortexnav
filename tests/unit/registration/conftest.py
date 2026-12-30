@@ -423,6 +423,9 @@ def make_image_case(
     bias: float = 0.0,
     seed: int = 0,
     flip_moving_first_axis: bool = False,
+    moving_shape: tuple[int, int, int] = MOVING_SHAPE,
+    fixed_grid_shift_mm: tuple[float, float, float] = (0.0, 0.0, 0.0),
+    moving_grid_shift_mm: tuple[float, float, float] = (0.0, 0.0, 0.0),
 ) -> ImageCase:
     """Build a registration case with a known rigid perturbation.
 
@@ -431,28 +434,34 @@ def make_image_case(
     rotation of ``rotation_deg`` (Euler x, y, z) about the object centre followed by
     ``translation_mm``, on a different oblique anisotropic grid whose position does not
     depend on the perturbation.
+
+    ``moving_shape`` changes the moving image's field of view (its voxel size stays the
+    same). ``fixed_grid_shift_mm`` and ``moving_grid_shift_mm`` displace a grid from its
+    default position, in the axes of its own image frame, so that it cuts the object.
     """
     rotation = rotation_from_euler_xyz(*np.radians(rotation_deg))
     centre = np.array(OBJECT_BLOBS[0].centre_m)
     translation = np.array(translation_mm) / 1000.0
     T_moving_from_reference = make_rigid(rotation, centre + translation - rotation @ centre)
     moving_affine = oblique_grid(
-        MOVING_SHAPE,
+        moving_shape,
         (0.0040, 0.0035, 0.0036),
         (-0.6, 0.2, 0.4),
         -0.11,
-        centre + MOVING_GRID_OFFSET_M,
+        centre + MOVING_GRID_OFFSET_M + np.array(moving_grid_shift_mm) / 1000.0,
         flip_first_axis=flip_moving_first_axis,
     )
+    fixed_affine = FIXED_AFFINE.copy()
+    fixed_affine[:3, 3] += np.array(fixed_grid_shift_mm) / 1000.0
     fixed = GridImage(
-        render(FIXED_AFFINE, FIXED_SHAPE, np.eye(4), noise_sigma=noise_sigma, seed=seed),
-        FIXED_AFFINE,
+        render(fixed_affine, FIXED_SHAPE, np.eye(4), noise_sigma=noise_sigma, seed=seed),
+        fixed_affine,
         "vol_fixed",
     )
     moving = GridImage(
         render(
             moving_affine,
-            MOVING_SHAPE,
+            moving_shape,
             invert_rigid(T_moving_from_reference),
             modality=modality,
             noise_sigma=noise_sigma,

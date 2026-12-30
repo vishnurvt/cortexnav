@@ -6,10 +6,11 @@ rigid least-squares fit, optionally inside a RANSAC consensus search, and report
 conditioning, suspected unit, mirror and identity errors, and a bootstrap dispersion of
 target positions. Target registration error is measured only at independent points.
 
-Image registration (``images``, ``sitk_adapter``, ``overlays``) rigidly aligns a moving
-volume to the fixed reference with SimpleITK and returns both transform directions under
-explicit names, the moving image resampled on the fixed grid, the optimiser trace and
-inspection overlays.
+Image registration (``images``, ``sitk_adapter``, ``overlays``, ``field_of_view``) rigidly
+aligns a moving volume to the fixed reference with SimpleITK and returns both transform
+directions under explicit names, the moving image resampled on the fixed grid, the optimiser
+trace and inspection overlays. A result is ``valid`` only when no declared check fired,
+including the check that neither field of view cuts the object.
 
 Everything is in metres and radians, in RAS image frames, with ``T_parent_from_child``
 transforms. Millimetres and LPS appear only inside ``sitk_adapter``. The methods, every
@@ -23,6 +24,13 @@ from mri_robot_core.registration.evaluation import (
     TargetRegistrationError,
     evaluate_landmark_error,
     evaluate_target_registration_error,
+)
+from mri_robot_core.registration.field_of_view import (
+    FIELD_OF_VIEW_FACES,
+    FOREGROUND_RULE,
+    FieldOfViewReport,
+    foreground_mask,
+    measure_field_of_view,
 )
 from mri_robot_core.registration.images import (
     METRIC_MATTES,
@@ -84,12 +92,15 @@ __all__ = [
     "DEFAULT_MIN_POINT_SEPARATION_M",
     "DEFAULT_RANSAC_ITERATIONS",
     "DEFAULT_RANSAC_THRESHOLD_M",
+    "FIELD_OF_VIEW_FACES",
+    "FOREGROUND_RULE",
     "INDEPENDENCE_DISTANCE_M",
     "METRIC_MATTES",
     "OPTIMIZER_REGULAR_STEP",
     "QUALITY_FLAGS",
     "BootstrapCoverage",
     "FiducialLocalization",
+    "FieldOfViewReport",
     "GeometryCriteria",
     "GridImage",
     "ImageFitSettings",
@@ -111,10 +122,12 @@ __all__ = [
     "evaluate_landmark_error",
     "evaluate_target_registration_error",
     "fit_rigid_weighted",
+    "foreground_mask",
     "grid_image_from_sitk",
     "itk_transform_text",
     "localize_fiducial",
     "measure_bootstrap_coverage",
+    "measure_field_of_view",
     "pair_weights",
     "point_set_conditioning",
     "register_images_rigid",

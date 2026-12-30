@@ -69,6 +69,7 @@ from mri_robot_core.registration._common import (
     require_setting,
     settings_from_additional,
 )
+from mri_robot_core.registration.field_of_view import measure_field_of_view
 from mri_robot_core.registration.sitk_adapter import (
     GridImage,
     grid_image_from_sitk,
@@ -122,6 +123,10 @@ QUALITY_FLAGS: Final[Mapping[str, str]] = {
     "better_alignment_from_another_start": (
         "A coarse search from a rotated start found a clearly better similarity, so the "
         "result is a local optimum outside the capture range."
+    ),
+    "field_of_view_cuts_object": (
+        "The field of view of an image cuts the object, so the similarity was computed on a "
+        "cut object and its optimum can lie away from the true alignment."
     ),
 }
 """The declared failure checks. A result is ``valid`` only when none of them fired."""
@@ -183,6 +188,15 @@ class ImageFitSettings:
         moved by more than ``convergence_shift_m`` under the changing transform. A
         regular-step optimiser can circle its optimum with a small fixed step until the
         limit; that is harmless, while steady travel is not.
+    max_face_foreground_share:
+        Largest share of any boundary face of either image's grid that may be foreground;
+        see :mod:`mri_robot_core.registration.field_of_view`. The share is zero when the
+        object lies inside the field of view. Above the limit the field of view cuts the
+        object and the result is not ``valid``.
+    max_foreground_beyond_face:
+        Largest share of one image's foreground that may lie beyond any single face of the
+        other image's grid under the result. The share is zero when both images show the
+        whole object. Above the limit the result is not ``valid``.
     probe_rotation_deg:
         Angle of the alternative starts of the capture probe; zero disables the probe. The
         probe restarts a coarse search from the result rotated by plus and minus this angle
@@ -214,6 +228,8 @@ class ImageFitSettings:
     min_overlap_fraction: float = 0.3
     convergence_window: int = 20
     convergence_shift_m: float = 1e-4
+    max_face_foreground_share: float = 0.01
+    max_foreground_beyond_face: float = 0.01
     probe_rotation_deg: float = 45.0
     probe_flips: bool = True
     probe_margin: float = 0.05
@@ -240,6 +256,8 @@ class ImageFitSettings:
             ("min_overlap_fraction", 0.0 <= settings.min_overlap_fraction <= 1.0),
             ("convergence_window", settings.convergence_window >= 1),
             ("convergence_shift_m", settings.convergence_shift_m > 0.0),
+            ("max_face_foreground_share", 0.0 <= settings.max_face_foreground_share <= 1.0),
+            ("max_foreground_beyond_face", 0.0 <= settings.max_foreground_beyond_face <= 1.0),
             ("probe_rotation_deg", 0.0 <= settings.probe_rotation_deg <= 180.0),
             ("probe_margin", settings.probe_margin >= 0.0),
             ("probe_iterations", settings.probe_iterations >= 1),
@@ -372,16 +390,19 @@ class ImageRegistrationOutcome:
         """Return the structured error for a non-valid status, or ``None`` when valid."""
         if self.is_valid:
             return None
-        code = (
+        fallback = (
             ErrorCode.REGISTRATION_QUALITY_FAILED
             if self.result.status is RegistrationStatus.EXCESSIVE_RESIDUAL
             else ErrorCode.REGISTRATION_FAILED
         )
         return CortexNavError(
-            code,
+            ErrorCode(self.result.diagnostics.get("error_code") or fallback.value),
             self.result.status_detail,
             f"registration:{self.result.id}",
-            details={"status": self.result.status.value},
+            details={
+                "status": self.result.status.value,
+                "quality_flags": self.result.diagnostics.get("quality_flags", []),
+            },
         )
 
     def raise_for_status(self) -> None:
@@ -1164,6 +1185,17 @@ def _attempt(
             overlap_fraction=_overlap_fraction(fixed_image, moving_image, final),
             settings=settings,
         )
+        field_of_view = measure_field_of_view(fixed, moving, rigid_ras_m_from_sitk_transform(final))
+        diagnostics["field_of_view"] = {
+            **field_of_view.as_dict(),
+            "max_face_foreground_share": settings.max_face_foreground_share,
+            "max_foreground_beyond_face": settings.max_foreground_beyond_face,
+        }
+        if (
+            field_of_view.worst_face_share[2] > settings.max_face_foreground_share
+            or field_of_view.worst_unmatched[2] > settings.max_foreground_beyond_face
+        ):
+            flags.append("field_of_view_cuts_object")
         if settings.probe_rotation_deg > 0.0:
             probe = _probe(
                 fixed_image,
@@ -1197,20 +1229,46 @@ def _attempt(
             raise _CancelledError from exc
         message = " ".join(str(exc).split())
         diagnostics["exception"] = message[-2000:]
+        diagnostics["error_code"] = ErrorCode.REGISTRATION_FAILED.value
         return _Attempt(
             status=RegistrationStatus.FAILED_COMPUTATION,
             detail=f"SimpleITK could not complete the registration: {message[-400:]}",
             stop_reason=attempt.stop_reason or "exception",
         )
     diagnostics["quality_flags"] = flags
+    diagnostics["error_code"] = None
     if flags:
         attempt.status = RegistrationStatus.EXCESSIVE_RESIDUAL
-        attempt.detail = (
-            "The registration ran but failed its quality checks: "
-            + " ".join(QUALITY_FLAGS[flag] for flag in flags)
-            + " Inspect the overlays before using it; the transforms are marked invalid."
-        )
+        attempt.detail, code = _failure_detail(flags, field_of_view.describe())
+        diagnostics["error_code"] = code.value
     return attempt
+
+
+def _failure_detail(flags: list[str], field_of_view: str) -> tuple[str, ErrorCode]:
+    """Explain the fired checks and choose the error code that names the recovery.
+
+    A result whose only fault is the field of view gets ``FIELD_OF_VIEW_TRUNCATED``: the
+    optimisation worked and the remedy is in the images. Anything else is a failed
+    optimisation and gets ``REGISTRATION_QUALITY_FAILED``.
+    """
+    truncated = "field_of_view_cuts_object" in flags
+    reasons = " ".join(QUALITY_FLAGS[flag] for flag in flags)
+    if truncated:
+        reasons += (
+            f" {field_of_view} Use images whose field of view holds the whole object with "
+            "a margin, then register again."
+        )
+    if flags == ["field_of_view_cuts_object"]:
+        return (
+            f"The registration ran but its result cannot be relied on: {reasons} The "
+            "transforms are marked invalid.",
+            ErrorCode.FIELD_OF_VIEW_TRUNCATED,
+        )
+    return (
+        f"The registration ran but failed its quality checks: {reasons} Inspect the "
+        "overlays before using it; the transforms are marked invalid.",
+        ErrorCode.REGISTRATION_QUALITY_FAILED,
+    )
 
 
 def _quality_flags(

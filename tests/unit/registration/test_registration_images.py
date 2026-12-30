@@ -144,18 +144,35 @@ def test_median_landmark_error_is_below_two_millimetres_across_cases(gate_runs):
 
 
 @pytest.mark.gate
-def test_no_gate_case_is_a_confident_failure_and_most_are_valid(gate_runs):
-    statuses = {name: outcome.status for name, (_, outcome) in gate_runs.items()}
+def test_every_gate_case_is_valid_unless_its_field_of_view_cuts_the_object(gate_runs):
+    not_valid = {}
     for name, (case, outcome) in gate_runs.items():
         if outcome.is_valid:
             assert _landmark_error_m(case, outcome).median_m < 0.002, name
             assert outcome.result.diagnostics["quality_flags"] == []
         else:
             assert outcome.status is RegistrationStatus.EXCESSIVE_RESIDUAL, name
-            assert outcome.result.diagnostics["quality_flags"], name
+            not_valid[name] = outcome.result.diagnostics["quality_flags"]
 
-    valid = sum(status is RegistrationStatus.VALID for status in statuses.values())
-    assert valid >= 9, statuses
+    # In one case the displaced object reaches a face of the tight moving grid. Its error is
+    # 0.9 mm, but a cut object is outside the range in which validity was demonstrated.
+    assert not_valid == {"other-oblique": ["field_of_view_cuts_object"]}
+    cut = gate_runs["other-oblique"][1].result.diagnostics["field_of_view"]
+    assert cut["worst_face"]["image"] == "moving"
+    assert cut["worst_face"]["share"] > 0.01
+
+
+@pytest.mark.gate
+def test_the_cut_gate_case_is_valid_on_a_moving_grid_with_a_margin(image_case_factory):
+    case = image_case_factory(
+        "other-oblique-margin", moving_shape=(44, 52, 48), **GATE_CASES["other-oblique"]
+    )
+
+    outcome = register_images_rigid(case.fixed, case.moving)
+
+    assert outcome.status is RegistrationStatus.VALID, outcome.result.status_detail
+    assert _landmark_error_m(case, outcome).median_m < 0.002
+    assert outcome.result.diagnostics["field_of_view"]["worst_face"]["share"] == 0.0
 
 
 # --------------------------------------------------------------------------------------

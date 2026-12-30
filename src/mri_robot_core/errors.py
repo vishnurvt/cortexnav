@@ -66,6 +66,7 @@ class ErrorCode(str, Enum):
     DEGENERATE_FIDUCIALS = "DEGENERATE_FIDUCIALS"
     FIDUCIAL_NOT_FOUND = "FIDUCIAL_NOT_FOUND"
     REGISTRATION_QUALITY_FAILED = "REGISTRATION_QUALITY_FAILED"
+    FIELD_OF_VIEW_TRUNCATED = "FIELD_OF_VIEW_TRUNCATED"
     REGISTRATION_FAILED = "REGISTRATION_FAILED"
     CALIBRATION_MISSING = "CALIBRATION_MISSING"
     CALIBRATION_INVALID = "CALIBRATION_INVALID"
@@ -196,6 +197,11 @@ _SPECS: dict[ErrorCode, ErrorSpec] = {
         422,
         True,
         "Inspect the residuals, correct or exclude the worst fiducials, and register again.",
+    ),
+    ErrorCode.FIELD_OF_VIEW_TRUNCATED: ErrorSpec(
+        422,
+        True,
+        "Use images whose field of view holds the whole object with a margin, then register again.",
     ),
     ErrorCode.REGISTRATION_FAILED: ErrorSpec(
         422,
