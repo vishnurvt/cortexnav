@@ -133,3 +133,30 @@ These thresholds are research-demo configuration. They are not device safety spe
 | `CORTEXNAV_ROS_PREFIX` | `ros2_ws` | Parent of colcon's `build/`, `install/` and `log/` |
 | `SLICER_BIN` | found on `PATH` or under `~/opt` | The Slicer executable |
 | `CORTEXNAV_HOME` | `~/.local/share/cortexnav` | Runtime state |
+
+## Demonstration phantom and workcell
+
+These nominal numbers are shared by the fixture generator, the tracking renderer, the navigation geometry and the robot scene. The authoritative copies are `fixtures/manifests/phantom_default.json` and `fixtures/manifests/workcell_default.json`; code reads those, not this table.
+
+**Phantom frame.** Right-handed, metres. Origin at the centre of the ellipsoid body. `+x` is the phantom's right, `+y` its front, `+z` its top. The frame belongs to the physical object; it is not an anatomical frame and no anatomical flip is ever applied to it.
+
+| Item | Nominal value |
+|---|---|
+| Body | Solid ellipsoid, semi-axes 0.075 m (x), 0.095 m (y), 0.085 m (z) |
+| Base plate | Box 0.24 x 0.30 x 0.02 m, its top face 0.085 m below the origin |
+| Registration fiducials | At least eight MR-visible markers on or just under the surface, well spread and non-coplanar, left/right distinct |
+| Evaluation targets | At least twenty points inside the body, never used for fitting |
+| Internal structures | Asymmetric: different shapes, sizes and intensities on the left and the right |
+| Marker board | ArUco grid board on a rigid plate fixed to the base plate, beside the body; `T_marker_board_from_phantom` is a versioned calibration |
+
+**Workcell.** `base_link` is the UR5e base, on the table top (`z = 0` is the table surface).
+
+| Item | Nominal value |
+|---|---|
+| Table | Box 1.6 x 1.2 x 0.05 m, top face at `z = 0`, centred at `x = 0.4`, `y = 0` |
+| Phantom, reachable preset | Origin at `(0.45, 0.0, 0.105)` m in `base_link`, axes aligned with `base_link` |
+| Pointer tool | Rigid pointer on `tool0`, tip frame `pointer_tip` 0.12 m along `tool0 +z`; the pointing axis is `pointer_tip +z` |
+| Standoff | 0.05 m beyond the phantom surface, along the approach direction |
+| Camera | Fixed above and beside the workcell, looking down at the marker board from roughly 0.6 to 0.8 m; `T_base_link_from_camera` is a versioned calibration |
+
+The phantom body is sent to MoveIt as a triangle mesh, the base plate and table as boxes. Collision checking is never disabled to make a plan pass.
