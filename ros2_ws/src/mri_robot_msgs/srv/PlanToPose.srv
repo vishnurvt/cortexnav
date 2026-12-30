@@ -1,0 +1,69 @@
+# Plan a motion that places pointer_tip at a pose in base_link. Nothing moves.
+
+# Optional identifier for the stored plan; the bridge assigns one when empty.
+string plan_id
+
+# T_base_link_from_pointer_tip, metres.
+geometry_msgs/Pose target
+
+# Optional. When set, planning is refused unless this is the scene revision in force.
+string expected_scene_revision
+
+# Planning parameters. Zero or empty selects the documented default.
+string planner_id
+float64 planning_time_s
+int32 planning_attempts
+float64 velocity_scaling
+float64 acceleration_scaling
+float64 position_tolerance_m
+float64 orientation_tolerance_rad
+---
+bool success
+string plan_id
+
+# Bridge error code (empty on success), with a readable explanation.
+string error_code
+string message
+# "", validation, readiness, goal_ik, planning or verification.
+string failure_stage
+# The request field the error is about, when it is about one.
+string affected
+string[] diagnostics
+
+# The MoveIt outcome of the decisive step.
+int32 moveit_error_code
+string moveit_error_name
+
+# seeded_ik_joint_goal or pose_constraint_goal.
+string goal_strategy
+
+# The parameters actually used.
+string planner_id
+float64 planning_time_s
+int32 planning_attempts
+float64 velocity_scaling
+float64 acceleration_scaling
+float64 position_tolerance_m
+float64 orientation_tolerance_rad
+
+string scene_revision
+sensor_msgs/JointState start_state
+trajectory_msgs/JointTrajectory trajectory
+float64 trajectory_duration_s
+
+# Planning time as MoveIt reports it (measured by MoveIt on its own clock), and the
+# duration of the whole request measured on CLOCK_MONOTONIC_RAW, seconds.
+float64 moveit_planning_time_s
+float64 planning_duration_s
+
+# Pointer tip pose at the last trajectory point (MoveIt forward kinematics) and its
+# distance from the requested pose.
+geometry_msgs/Pose planned_tip_pose
+float64 planned_position_error_m
+float64 planned_orientation_error_rad
+
+builtin_interfaces/Time created_stamp
+# CLOCK_MONOTONIC_RAW reading in nanoseconds.
+int64 created_mono_raw_ns
+# Bridge event sequence number after this request was handled.
+uint64 event_seq

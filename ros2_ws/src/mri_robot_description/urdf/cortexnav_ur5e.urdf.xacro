@@ -1,0 +1,44 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="cortexnav_ur5e">
+  <!--
+    CortexNav robot: the UR5e links and joints from ur_description, a ros2_control block
+    for mock hardware, and the pointer tool on the flange.
+
+    This description takes no arguments on purpose. ur_description is asked not to
+    generate its own ros2_control block (the one that can select a physical robot's
+    driver); the block used here is urdf/mock_ros2_control.xacro, which names
+    mock_components/GenericSystem and nothing else.
+  -->
+  <xacro:include filename="$(find ur_description)/urdf/ur_macro.xacro"/>
+  <xacro:include filename="$(find mri_robot_description)/urdf/mock_ros2_control.xacro"/>
+  <xacro:include filename="$(find mri_robot_description)/urdf/pointer_tool.xacro"/>
+
+  <xacro:property name="ur_config" value="$(find ur_description)/config/ur5e"/>
+  <xacro:property name="initial_positions_file"
+                  value="$(find mri_robot_description)/config/initial_positions.yaml"/>
+  <xacro:property name="pointer_tool_file"
+                  value="$(find mri_robot_description)/config/pointer_tool.yaml"/>
+
+  <link name="world"/>
+
+  <!-- base_link is the workcell origin: it sits on the table top, at the world origin. -->
+  <xacro:ur_robot
+    name="cortexnav_ur5e"
+    tf_prefix=""
+    parent="world"
+    ur_type="ur5e"
+    joint_limits_parameters_file="${ur_config}/joint_limits.yaml"
+    kinematics_parameters_file="${ur_config}/default_kinematics.yaml"
+    physical_parameters_file="${ur_config}/physical_parameters.yaml"
+    visual_parameters_file="${ur_config}/visual_parameters.yaml"
+    safety_limits="false"
+    generate_ros2_control_tag="false">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </xacro:ur_robot>
+
+  <xacro:cortexnav_mock_ros2_control
+    name="cortexnav_ur5e_mock"
+    initial_positions="${xacro.load_yaml(initial_positions_file)}"/>
+
+  <xacro:pointer_tool parent="tool0" tool_file="${pointer_tool_file}"/>
+</robot>

@@ -1,0 +1,32 @@
+# Trajectory execution through MoveIt's simple controller manager.
+#
+# Adapted from ur_moveit_config/config/controllers.yaml: only the plain
+# joint_trajectory_controller is listed, because the UR scaled controller needs the speed
+# scaling interface of a physical robot and does not work on mock hardware.
+moveit_controller_manager: moveit_simple_controller_manager/MoveItSimpleControllerManager
+
+moveit_simple_controller_manager:
+  controller_names:
+    - joint_trajectory_controller
+  joint_trajectory_controller:
+    action_ns: follow_joint_trajectory
+    type: FollowJointTrajectory
+    default: true
+    joints:
+      - shoulder_pan_joint
+      - shoulder_lift_joint
+      - elbow_joint
+      - wrist_1_joint
+      - wrist_2_joint
+      - wrist_3_joint
+
+# Controllers are started by the launch file, not by MoveIt.
+moveit_manage_controllers: false
+
+trajectory_execution:
+  allowed_execution_duration_scaling: 1.2
+  allowed_goal_duration_margin: 0.5
+  # MoveIt refuses a trajectory whose first point is further than this from the current
+  # joint state (radians). The bridge applies its own, stricter check first.
+  allowed_start_tolerance: 0.01
+  execution_duration_monitoring: true

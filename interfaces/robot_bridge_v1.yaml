@@ -1,0 +1,2274 @@
+openapi: 3.1.0
+info:
+  title: CortexNav robot bridge
+  version: 1.0.0
+  summary: Loopback HTTP interface to the simulated UR5e and its MoveIt 2 planner.
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+  description: |
+    The robot bridge adapter turns HTTP requests into calls on the MoveIt bridge node. It
+    serves a UR5e on ros2_control mock hardware (a kinematic simulation) and nothing else:
+    while the loaded hardware plugin is not `mock_components/GenericSystem`, health reports
+    `ready: false` and scene, plan and execute requests are refused with `ROBOT_NOT_READY`.
+
+    **Transport.** The adapter listens on `127.0.0.1` only. Bodies are JSON in UTF-8.
+    Every response is a JSON object with `Cache-Control: no-store`.
+
+    **Frames and units.** A pose is a 4x4 homogeneous matrix in row-major order, for column
+    vectors, named `T_<parent_frame>_from_<child_frame>`: it maps coordinates in the child
+    frame to coordinates in the parent frame. Lengths are metres, angles are radians,
+    durations are seconds. Every transform carries its `parent_frame` and `child_frame`.
+    The planning frame is `base_link`. The tool frame is `pointer_tip`; the pointer points
+    along `pointer_tip +z`.
+
+    **Clocks.** Fields ending in `_mono_raw_ns` are readings of `CLOCK_MONOTONIC_RAW` in
+    nanoseconds, taken on the machine the stack runs on. They are comparable with readings
+    of the same clock in any other process on that machine, which is how a client computes
+    ages. Durations (`*_s`) are differences of such readings unless stated otherwise.
+    `ros_time_s` is the ROS time of the robot stack and is given for reading logs only.
+
+    **Errors.** Every failure has the body `{"error": {...}}` with `code`, `message`,
+    `affected`, `recoverable` and `action`. Some failures carry further members next to
+    `error`; they are described with each operation. Two failures apply to every path and
+    are not repeated below: an unknown path gives `404` with code `NOT_FOUND`, and a method
+    a path does not support gives `405` with code `METHOD_NOT_ALLOWED` and an `Allow`
+    header. A request body above 64 MiB gives `413` with code `PAYLOAD_TOO_LARGE`. An
+    unexpected failure inside the adapter gives `500` with code `INTERNAL_ERROR`.
+
+    **Validation.** Request bodies are checked field by field. Unknown fields, wrong
+    types, numbers that are not finite, matrices that are not 4x4, and poses that are not
+    rigid (scale, shear or reflection) are refused with `400` and code `INVALID_INPUT`;
+    `affected` names the field, for example `target.matrix` or `objects[1].size_m[1]`.
+servers:
+  - url: http://127.0.0.1:8766
+    description: Robot stack started by scripts/robot_up.sh (default port).
+tags:
+  - name: status
+    description: Readiness, robot state and the robot model.
+  - name: scene
+    description: The collision scene MoveIt plans in.
+  - name: motion
+    description: Planning, execution and stopping.
+  - name: events
+    description: What happened, in order.
+
+paths:
+  /v1/health:
+    get:
+      tags: [status]
+      operationId: getHealth
+      summary: Readiness of the robot stack and identity of the hardware backend.
+      description: |
+        Always answers `200` while the adapter runs; `ready` says whether the stack can be
+        used. `ready` is true only when the hardware backend is verified as the mock
+        plugin, the bridge node is publishing, MoveIt and the controllers are up, the robot
+        state is known and a scene is loaded. `not_ready_reasons` lists what is missing.
+      responses:
+        "200":
+          description: Health document.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Health"}
+              examples:
+                ready: {$ref: "#/components/examples/HealthReady"}
+        default: {$ref: "#/components/responses/UnexpectedError"}
+
+  /v1/state:
+    get:
+      tags: [status]
+      operationId: getState
+      summary: Joint state, link poses, execution state and scene revision.
+      description: |
+        The newest status of the bridge node. After a scene, plan, execute or stop request
+        has been answered, the next state read reflects that request.
+      responses:
+        "200":
+          description: State document.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/State"}
+              examples:
+                executing: {$ref: "#/components/examples/StateExecuting"}
+                stopped: {$ref: "#/components/examples/StateStopped"}
+        "503":
+          description: The bridge node is not publishing its status (`BRIDGE_UNAVAILABLE`).
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ErrorResponse"}
+              examples:
+                bridgeUnavailable: {$ref: "#/components/examples/BridgeUnavailable"}
+        default: {$ref: "#/components/responses/UnexpectedError"}
+
+  /v1/robot_model:
+    get:
+      tags: [status]
+      operationId: getRobotModel
+      summary: Links, collision meshes, joints, tool calibration and home configuration.
+      description: |
+        Built from the robot description the controller manager loaded. Mesh paths are
+        absolute paths on the machine the stack runs on. `T_link_from_mesh` is the fixed
+        transform of each mesh in its link frame; with `link_transforms` of the state it
+        places every mesh in `base_link`. `urdf_sha256` is the SHA-256 of the description
+        text, which `scripts/robot/print_urdf.sh` prints.
+      responses:
+        "200":
+          description: Robot model document.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/RobotModel"}
+              examples:
+                ur5eWithPointer: {$ref: "#/components/examples/RobotModel"}
+        "503":
+          description: The robot description has not been read yet (`ROBOT_NOT_READY`).
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ErrorResponse"}
+              examples:
+                notRead: {$ref: "#/components/examples/RobotModelNotRead"}
+        default: {$ref: "#/components/responses/UnexpectedError"}
+
+  /v1/scene:
+    put:
+      tags: [scene]
+      operationId: putScene
+      summary: Replace the collision scene.
+      description: |
+        The body is the whole scene: objects that are not listed are removed. Every object
+        has an id and a pose `T_base_link_from_<id>`. `scene_revision` is a label chosen
+        by the caller; the bridge stores it, reports it in the state, and ties every plan
+        to it. Sending the revision that is in force with the same content changes nothing
+        (`changed: false`); sending it with different content is refused. A change of
+        revision invalidates every stored plan. The scene cannot be replaced while the
+        bridge is planning, executing or stopping.
+
+        `allowed_base_contact: true` marks the surface the robot is mounted on. It records
+        contact between the object and the links that are rigidly fixed to the world (the
+        robot base) as allowed in MoveIt's allowed collision matrix, so that checks of the
+        whole robot do not report the mount as a collision. Contact between the object and
+        any moving link stays forbidden. Planning itself tests the links the planning
+        group moves; the fixed base is not among them, so this flag does not relax any
+        check that planning performs.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/SceneRequest"}
+            examples:
+              workcell: {$ref: "#/components/examples/SceneRequest"}
+      responses:
+        "200":
+          description: The scene is in force.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SceneResult"}
+              examples:
+                applied: {$ref: "#/components/examples/SceneApplied"}
+        "400":
+          description: |
+            `INVALID_INPUT`. Found by the adapter (body shape, numbers, poses), or by the
+            bridge (a revision label reused with different content); the bridge's refusal
+            also carries the revision in force.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SceneFailure"}
+              examples:
+                negativeSize: {$ref: "#/components/examples/SceneInvalid"}
+                revisionReused: {$ref: "#/components/examples/SceneRevisionReused"}
+        "409":
+          description: "`ROBOT_BUSY`: the bridge is planning, executing or stopping."
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SceneFailure"}
+              examples:
+                busy: {$ref: "#/components/examples/SceneBusy"}
+        "413": {$ref: "#/components/responses/PayloadTooLarge"}
+        "502":
+          description: |
+            `SCENE_REJECTED`: MoveIt did not confirm the scene. No scene is in force
+            afterwards, and planning is refused until one is applied.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SceneFailure"}
+              examples:
+                rejected: {$ref: "#/components/examples/SceneRejected"}
+        "503":
+          description: "`ROBOT_NOT_READY` or `BRIDGE_UNAVAILABLE`."
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SceneFailure"}
+              examples:
+                backendNotMock: {$ref: "#/components/examples/BackendNotMock"}
+        default: {$ref: "#/components/responses/UnexpectedError"}
+
+  /v1/plans:
+    post:
+      tags: [motion]
+      operationId: createPlan
+      summary: Plan a collision-free motion of pointer_tip to a pose and store the plan.
+      description: |
+        MoveIt plans from the current joint state to `target` in the current scene. The
+        plan is stored under `plan_id` with its start state and scene revision and is not
+        executed. The planning parameters are optional; the response echoes the values
+        that were used. Defaults: `planner_id` `RRTConnectkConfigDefault`,
+        `planning_time_s` 2.0, `planning_attempts` 1, `velocity_scaling` 0.2,
+        `acceleration_scaling` 0.2, `position_tolerance_m` 0.0001,
+        `orientation_tolerance_rad` 0.001.
+
+        A target that cannot be reached, or that can only be reached in collision, is a
+        planning failure (`422`, `TARGET_UNREACHABLE`). The target is never moved and
+        collision checking is never relaxed. `outcome.moveit_error_code` is MoveIt's own
+        error code name and `outcome.diagnostics` lists what was tried.
+
+        `timing.planning_duration_s` is the whole request in the bridge node, measured on
+        `CLOCK_MONOTONIC_RAW`. `timing.moveit_planning_time_s` is the planning time MoveIt
+        reports, measured by MoveIt on its own clock.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/PlanRequest"}
+            examples:
+              obliqueApproach: {$ref: "#/components/examples/PlanRequest"}
+      responses:
+        "200":
+          description: The plan was found and stored.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Plan"}
+              examples:
+                planned: {$ref: "#/components/examples/Planned"}
+        "400":
+          description: |
+            `INVALID_INPUT`. Found by the adapter (no plan document), or by the bridge (an
+            unknown `planner_id`, a `plan_id` already in use; with the plan document).
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PlanFailure"}
+              examples:
+                notRigid: {$ref: "#/components/examples/PlanNotRigid"}
+        "409":
+          description: |
+            `ROBOT_BUSY` (planning, executing or stopping) or `SCENE_REVISION_MISMATCH`
+            (the request named a scene revision other than the one in force).
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PlanFailure"}
+              examples:
+                busy: {$ref: "#/components/examples/PlanBusy"}
+                sceneRevisionMismatch: {$ref: "#/components/examples/PlanSceneMismatch"}
+        "413": {$ref: "#/components/responses/PayloadTooLarge"}
+        "422":
+          description: "`TARGET_UNREACHABLE`: MoveIt found no valid motion to the pose."
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PlanFailure"}
+              examples:
+                beyondReach: {$ref: "#/components/examples/PlanBeyondReach"}
+                inCollision: {$ref: "#/components/examples/PlanInCollision"}
+        "503":
+          description: "`ROBOT_NOT_READY` or `BRIDGE_UNAVAILABLE`."
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PlanFailure"}
+              examples:
+                backendNotMock: {$ref: "#/components/examples/BackendNotMock"}
+        default: {$ref: "#/components/responses/UnexpectedError"}
+
+  /v1/plans/{plan_id}/execute:
+    post:
+      tags: [motion]
+      operationId: executePlan
+      summary: Start executing a stored plan.
+      description: |
+        Answers as soon as the bridge has started or refused the execution; it does not
+        wait for the motion to end. Follow the execution with `GET /v1/state` or
+        `GET /v1/events`. Before starting, the bridge compares the current joints with the
+        plan's start state and the current scene revision with the plan's; a difference
+        refuses the plan with `PLAN_INVALIDATED`. Only one execution runs at a time. The
+        request takes no body.
+
+        Execution states: `EXECUTING`, then `SUCCEEDED` or `ABORTED`; after a stop request
+        `STOPPING`, then `STOPPED`.
+      parameters:
+        - name: plan_id
+          in: path
+          required: true
+          description: Id of a stored plan.
+          schema: {$ref: "#/components/schemas/Identifier"}
+          example: approach-063307
+      responses:
+        "202":
+          description: The execution has started.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ExecuteAccepted"}
+              examples:
+                started: {$ref: "#/components/examples/ExecuteStarted"}
+        "400":
+          description: "`INVALID_INPUT`: the plan id is not an identifier, or a body was sent."
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ErrorResponse"}
+              examples:
+                badPlanId: {$ref: "#/components/examples/ExecuteBadPlanId"}
+        "404":
+          description: "`PLAN_NOT_FOUND`: no stored plan has this id."
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ExecuteFailure"}
+              examples:
+                unknownPlan: {$ref: "#/components/examples/ExecuteUnknownPlan"}
+        "409":
+          description: |
+            `ROBOT_BUSY` (an execution is running or stopping, or planning is under way) or
+            `PLAN_INVALIDATED` (the robot or the scene is no longer what the plan was made
+            for).
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ExecuteFailure"}
+              examples:
+                busy: {$ref: "#/components/examples/ExecuteBusy"}
+                invalidated: {$ref: "#/components/examples/ExecuteInvalidated"}
+        "503":
+          description: "`ROBOT_NOT_READY` or `BRIDGE_UNAVAILABLE`."
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ExecuteFailure"}
+              examples:
+                backendNotMock: {$ref: "#/components/examples/BackendNotMock"}
+        default: {$ref: "#/components/responses/UnexpectedError"}
+
+  /v1/stop:
+    post:
+      tags: [motion]
+      operationId: stopMotion
+      summary: Stop the running execution.
+      description: |
+        Answers at once; it does not wait for the robot to stop. With an execution running
+        the answer is `202`, the state becomes `STOPPING`, and it becomes `STOPPED` only
+        after the trajectory execution action has acknowledged its end and the joint states
+        show the robot at rest. The times are in `execution.timing` of the state:
+        `stop_requested_mono_raw_ns`, `stop_acknowledged_mono_raw_ns`, `stop_latency_s`
+        (request to acknowledgement), `motion_ceased_mono_raw_ns` and `stop_to_rest_s`
+        (request to rest). With nothing running the answer is `200` with
+        `accepted: false`. The body is optional.
+
+        These are times of a kinematic simulation. They say nothing about how long a
+        physical robot takes to stop.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/StopRequest"}
+            examples:
+              withReason: {$ref: "#/components/examples/StopRequest"}
+      responses:
+        "200":
+          description: Nothing was running; nothing was stopped.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/StopResult"}
+              examples:
+                idle: {$ref: "#/components/examples/StopIdle"}
+        "202":
+          description: The stop was requested.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/StopResult"}
+              examples:
+                stopping: {$ref: "#/components/examples/StopAccepted"}
+        "400":
+          description: "`INVALID_INPUT`."
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ErrorResponse"}
+              examples:
+                badReason: {$ref: "#/components/examples/StopInvalid"}
+        "503":
+          description: "`BRIDGE_UNAVAILABLE`: the bridge node did not answer."
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ErrorResponse"}
+              examples:
+                bridgeUnavailable: {$ref: "#/components/examples/BridgeUnavailable"}
+        default: {$ref: "#/components/responses/UnexpectedError"}
+
+  /v1/events:
+    get:
+      tags: [events]
+      operationId: getEvents
+      summary: Events after a sequence number, with an optional long-poll.
+      description: |
+        Events are numbered from 1 by the adapter, in the order it received them. The
+        request returns those with `seq` above `after`, at most 500 at a time (`more` says
+        whether further ones are waiting). With none available it waits up to `timeout_s`
+        for the first one, then answers with an empty list and `timed_out: true`.
+
+        The adapter keeps the newest 5000 events. `missed_events` is true when events
+        after the cursor have already been dropped. `stream_id` changes when the adapter
+        restarts; a cursor beyond the newest event belongs to an earlier adapter, so the
+        answer then starts from the oldest retained event and sets `cursor_reset`.
+
+        Event types from the bridge node: `STATE_CHANGED`, `READINESS_CHANGED`,
+        `SCENE_APPLIED`, `PLANS_INVALIDATED`, `PLAN_CREATED`, `PLAN_FAILED`,
+        `EXECUTION_STARTED`, `EXECUTION_REFUSED`, `STOP_REQUESTED`, `STOP_ACKNOWLEDGED`,
+        `EXECUTION_FINISHED`. From the adapter: `ADAPTER_STARTED`,
+        `BACKEND_CHECK_CHANGED`, `BRIDGE_CONNECTION_CHANGED`.
+      parameters:
+        - name: after
+          in: query
+          required: false
+          description: Return events with a sequence number above this one.
+          schema: {type: integer, minimum: 0, default: 0}
+          example: 32
+        - name: timeout_s
+          in: query
+          required: false
+          description: Longest wait for the first event, seconds.
+          schema: {type: number, minimum: 0, maximum: 30, default: 0}
+          example: 5
+      responses:
+        "200":
+          description: Events in order of `seq`.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/EventPage"}
+              examples:
+                stoppedExecution: {$ref: "#/components/examples/EventsOfAStoppedExecution"}
+                timedOut: {$ref: "#/components/examples/EventsTimedOut"}
+        "400":
+          description: "`INVALID_INPUT`: a query parameter is unknown or out of range."
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ErrorResponse"}
+              examples:
+                badCursor: {$ref: "#/components/examples/EventsBadCursor"}
+        default: {$ref: "#/components/responses/UnexpectedError"}
+
+components:
+  responses:
+    UnexpectedError:
+      description: |
+        Any other failure, in the common error shape: `404 NOT_FOUND`,
+        `405 METHOD_NOT_ALLOWED` (with an `Allow` header), `500 INTERNAL_ERROR`.
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/ErrorResponse"}
+          examples:
+            notFound: {$ref: "#/components/examples/NotFound"}
+            methodNotAllowed: {$ref: "#/components/examples/MethodNotAllowed"}
+    PayloadTooLarge:
+      description: "`PAYLOAD_TOO_LARGE`: the body is larger than 64 MiB."
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/ErrorResponse"}
+          examples:
+            tooLarge: {$ref: "#/components/examples/PayloadTooLarge"}
+
+  schemas:
+    Identifier:
+      type: string
+      pattern: "^[A-Za-z0-9_.:-]{1,64}$"
+      description: 1 to 64 characters from letters, digits, `_`, `-`, `.` and `:`.
+    Revision:
+      type: string
+      pattern: "^[A-Za-z0-9_.:-]{1,128}$"
+      description: A scene revision label, 1 to 128 characters of the identifier alphabet.
+    MonoRawNs:
+      type: integer
+      description: Reading of CLOCK_MONOTONIC_RAW, nanoseconds.
+    ExecutionState:
+      type: string
+      enum: [PLANNING, READY, EXECUTING, STOPPING, STOPPED, SUCCEEDED, ABORTED, UNKNOWN]
+      description: |
+        `UNKNOWN` until the bridge is ready; `READY` when idle with no finished execution;
+        `PLANNING` during a plan request; `EXECUTING` while a trajectory runs; `STOPPING`
+        from a stop request until the execution action has acknowledged its end and the
+        robot is at rest; then `STOPPED`. `SUCCEEDED` and `ABORTED` are the other two
+        ends of an execution.
+    Matrix4:
+      type: array
+      description: 4x4 homogeneous transform, row-major, last row `[0, 0, 0, 1]`, translation in metres.
+      minItems: 4
+      maxItems: 4
+      items:
+        type: array
+        minItems: 4
+        maxItems: 4
+        items: {type: number}
+    Transform:
+      type: object
+      description: "`T_<parent_frame>_from_<child_frame>` as the adapter writes it."
+      additionalProperties: false
+      required: [parent_frame, child_frame, convention, translation_unit, matrix]
+      properties:
+        parent_frame: {type: string}
+        child_frame: {type: string}
+        convention: {const: column_vector_T_parent_from_child}
+        translation_unit: {const: m}
+        matrix: {$ref: "#/components/schemas/Matrix4"}
+    TransformInput:
+      type: object
+      description: |
+        `T_<parent_frame>_from_<child_frame>` in a request. The matrix must be rigid: the
+        rotation block orthonormal with determinant +1 (tolerance 1e-6), the last row
+        `[0, 0, 0, 1]`, every translation component within 10 m.
+      additionalProperties: false
+      required: [parent_frame, child_frame, matrix]
+      properties:
+        parent_frame: {type: string}
+        child_frame: {type: string}
+        convention: {const: column_vector_T_parent_from_child}
+        translation_unit: {const: m}
+        matrix: {$ref: "#/components/schemas/Matrix4"}
+    Stamp:
+      type: object
+      additionalProperties: false
+      required: [ros_time_s, mono_raw_ns]
+      properties:
+        ros_time_s:
+          type: [number, "null"]
+          description: ROS time of the robot stack, seconds; for reading logs only.
+        mono_raw_ns: {$ref: "#/components/schemas/MonoRawNs"}
+
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message, affected, recoverable, action]
+      properties:
+        code:
+          type: string
+          enum:
+            - INVALID_INPUT
+            - NOT_FOUND
+            - METHOD_NOT_ALLOWED
+            - PAYLOAD_TOO_LARGE
+            - ROBOT_NOT_READY
+            - ROBOT_BUSY
+            - BRIDGE_UNAVAILABLE
+            - SCENE_REVISION_MISMATCH
+            - SCENE_REJECTED
+            - TARGET_UNREACHABLE
+            - PLAN_NOT_FOUND
+            - PLAN_INVALIDATED
+            - EXECUTION_FAILED
+            - INTERNAL_ERROR
+        message: {type: string, description: What happened, in plain words.}
+        affected: {type: string, description: "The field or object concerned, for example `target.matrix`, `plan_id`, `hardware_backend`."}
+        recoverable: {type: boolean, description: Whether a corrected or repeated request can succeed.}
+        action: {type: string, description: What the caller can do.}
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {$ref: "#/components/schemas/Error"}
+
+    Health:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+        - api_version
+        - ready
+        - not_ready_reasons
+        - ros
+        - backend
+        - simulation
+        - bridge
+        - move_group_ready
+        - controllers_ready
+        - controllers
+        - active_controllers
+        - robot_state_known
+        - scene_loaded
+        - planner_ids
+        - event_stream_id
+      properties:
+        status: {const: ok, description: The adapter is running.}
+        api_version: {const: v1}
+        ready: {type: boolean}
+        not_ready_reasons: {type: array, items: {type: string}}
+        ros:
+          type: object
+          additionalProperties: false
+          required: [distro, domain_id, localhost_only, rmw_implementation]
+          properties:
+            distro: {type: string}
+            domain_id: {type: integer}
+            localhost_only: {type: boolean}
+            rmw_implementation: {type: string}
+        backend: {$ref: "#/components/schemas/Backend"}
+        simulation: {type: string, description: What kind of robot this is.}
+        bridge:
+          type: object
+          additionalProperties: false
+          required: [available, ready, instance_id, status_age_s, backend_verified]
+          properties:
+            available: {type: boolean, description: The bridge node published a status within the last 1.5 s.}
+            ready: {type: boolean}
+            instance_id: {type: [string, "null"], description: Changes when the bridge node restarts.}
+            status_age_s: {type: [number, "null"], description: Age of the newest status, seconds.}
+            backend_verified: {type: boolean, description: The bridge node's own check of the hardware backend.}
+        move_group_ready: {type: boolean}
+        controllers_ready: {type: boolean}
+        controllers:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, type, state]
+            properties:
+              name: {type: string}
+              type: {type: string}
+              state: {type: string}
+        active_controllers: {type: array, items: {type: string}}
+        robot_state_known: {type: boolean}
+        scene_loaded: {type: boolean}
+        planner_ids:
+          type: array
+          description: Planner configurations a plan request may name.
+          items: {type: string}
+        event_stream_id: {type: string}
+    Backend:
+      type: object
+      description: |
+        What hardware the stack runs on, read from the robot description the controller
+        manager loaded (`description_hardware`) and from its list of loaded hardware
+        components (`hardware_components`). `verified` is true only when both were read,
+        each names at least one component and every one is the expected plugin.
+        `violation` is true once any other plugin was seen; it does not clear.
+      additionalProperties: false
+      required:
+        - expected_hardware_plugin
+        - hardware_plugin
+        - verified
+        - violation
+        - check_complete
+        - detail
+        - description_hardware
+        - hardware_components
+      properties:
+        expected_hardware_plugin: {const: mock_components/GenericSystem}
+        hardware_plugin: {type: [string, "null"]}
+        verified: {type: boolean}
+        violation: {type: boolean}
+        check_complete: {type: boolean}
+        detail: {type: string}
+        description_hardware:
+          type: array
+          items: {$ref: "#/components/schemas/HardwareBlock"}
+        hardware_components:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, type, plugin, state]
+            properties:
+              name: {type: string}
+              type: {type: string}
+              plugin: {type: string}
+              state: {type: string}
+    HardwareBlock:
+      type: object
+      additionalProperties: false
+      required: [name, type, plugin]
+      properties:
+        name: {type: string}
+        type: {type: string}
+        plugin: {type: string}
+
+    State:
+      type: object
+      additionalProperties: false
+      required:
+        - stamp
+        - robot_state_known
+        - joint_state_age_s
+        - joint_state_mono_raw_ns
+        - joint_names
+        - joint_positions
+        - joint_velocities
+        - T_base_link_from_pointer_tip
+        - link_transforms
+        - execution
+        - scene_loaded
+        - scene_revision
+        - scene_object_ids
+        - stored_plan_ids
+        - latest_event_seq
+      properties:
+        stamp:
+          $ref: "#/components/schemas/Stamp"
+          description: When the bridge node assembled this status.
+        robot_state_known:
+          type: boolean
+          description: A joint state newer than 0.5 s is available. When false, the poses are null or empty.
+        joint_state_age_s: {type: [number, "null"], description: Age of the joint state when the status was assembled.}
+        joint_state_mono_raw_ns:
+          type: [integer, "null"]
+          description: When the bridge node received the joint state, CLOCK_MONOTONIC_RAW nanoseconds.
+        joint_names: {type: array, items: {type: string}}
+        joint_positions: {type: array, items: {type: number}, description: Radians, in the order of joint_names.}
+        joint_velocities: {type: array, items: {type: number}, description: Radians per second.}
+        T_base_link_from_pointer_tip:
+          oneOf:
+            - {$ref: "#/components/schemas/Transform"}
+            - {type: "null"}
+        link_transforms:
+          type: object
+          description: "`T_base_link_from_<link>` for every link of the robot model."
+          propertyNames: {pattern: "^T_base_link_from_.+$"}
+          additionalProperties: {$ref: "#/components/schemas/Transform"}
+        execution: {$ref: "#/components/schemas/Execution"}
+        scene_loaded: {type: boolean}
+        scene_revision: {type: [string, "null"]}
+        scene_object_ids: {type: array, items: {type: string}}
+        stored_plan_ids:
+          type: array
+          description: Stored plans, oldest first. The bridge keeps the newest 32.
+          items: {type: string}
+        latest_event_seq: {type: integer, description: Sequence number of the newest event of the adapter.}
+    Execution:
+      type: object
+      additionalProperties: false
+      required: [state, active_plan_id, last_plan_id, last_error_code, last_message, timing]
+      properties:
+        state: {$ref: "#/components/schemas/ExecutionState"}
+        active_plan_id: {type: [string, "null"]}
+        last_plan_id: {type: [string, "null"], description: The plan executed last, running or finished.}
+        last_error_code: {type: [string, "null"], description: Code of the last failed action; cleared by the next one that succeeds.}
+        last_message: {type: string}
+        timing: {$ref: "#/components/schemas/ExecutionTiming"}
+    ExecutionTiming:
+      type: object
+      description: Times of the last execution. A field is null until its moment has passed.
+      additionalProperties: false
+      required:
+        - plan_id
+        - trajectory_duration_s
+        - started_mono_raw_ns
+        - finished_mono_raw_ns
+        - duration_s
+        - stop_requested
+        - stop_requested_mono_raw_ns
+        - stop_acknowledged_mono_raw_ns
+        - stop_latency_s
+        - motion_ceased_mono_raw_ns
+        - stop_to_rest_s
+        - controller_goal_status
+        - controller_goal_terminal_mono_raw_ns
+      properties:
+        plan_id: {type: [string, "null"]}
+        trajectory_duration_s: {type: [number, "null"], description: Nominal duration of the trajectory.}
+        started_mono_raw_ns: {type: [integer, "null"]}
+        finished_mono_raw_ns: {type: [integer, "null"], description: When the execution action reported its end.}
+        duration_s: {type: [number, "null"], description: Start to end of the execution.}
+        stop_requested: {type: boolean}
+        stop_requested_mono_raw_ns: {type: [integer, "null"]}
+        stop_acknowledged_mono_raw_ns: {type: [integer, "null"], description: When the execution action acknowledged its end after a stop request.}
+        stop_latency_s: {type: [number, "null"], description: Stop requested to stop acknowledged.}
+        motion_ceased_mono_raw_ns: {type: [integer, "null"], description: When the joint states first showed the robot at rest after the acknowledgement.}
+        stop_to_rest_s: {type: [number, "null"], description: Stop requested to robot at rest.}
+        controller_goal_status:
+          type: [integer, "null"]
+          description: Final `action_msgs/GoalStatus` of the trajectory controller's goal (4 succeeded, 5 canceled, 6 aborted).
+        controller_goal_terminal_mono_raw_ns: {type: [integer, "null"]}
+
+    RobotModel:
+      type: object
+      additionalProperties: false
+      required:
+        - robot_name
+        - base_frame
+        - tip_frame
+        - flange_frame
+        - urdf_sha256
+        - link_names
+        - links
+        - joints
+        - movable_joint_names
+        - hardware
+        - tool_calibration
+        - home
+      properties:
+        robot_name: {type: string}
+        base_frame: {const: base_link}
+        tip_frame: {const: pointer_tip}
+        flange_frame: {const: tool0}
+        urdf_sha256: {type: string, pattern: "^[0-9a-f]{64}$"}
+        link_names: {type: array, items: {type: string}}
+        links:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, meshes]
+            properties:
+              name: {type: string}
+              meshes:
+                type: array
+                items: {$ref: "#/components/schemas/LinkMesh"}
+        joints:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, type, parent_link, child_link]
+            properties:
+              name: {type: string}
+              type: {type: string}
+              parent_link: {type: string}
+              child_link: {type: string}
+              limits:
+                type: object
+                description: URDF limits of a revolute or prismatic joint.
+                additionalProperties: false
+                required: [lower, upper, velocity]
+                properties:
+                  lower: {type: number}
+                  upper: {type: number}
+                  velocity: {type: number}
+        movable_joint_names: {type: array, items: {type: string}}
+        hardware:
+          type: array
+          items: {$ref: "#/components/schemas/HardwareBlock"}
+        tool_calibration:
+          type: object
+          description: The versioned tool calibration file and whether the loaded URDF agrees with it.
+          additionalProperties: false
+          required:
+            - calibration_id
+            - calibration_version
+            - kind
+            - source_file
+            - pointing_axis_in_pointer_tip
+            - T_tool0_from_pointer_tip
+            - consistent_with_loaded_urdf
+          properties:
+            calibration_id: {type: string}
+            calibration_version: {type: string}
+            kind: {type: string}
+            source_file: {type: string}
+            pointing_axis_in_pointer_tip:
+              type: array
+              minItems: 3
+              maxItems: 3
+              items: {type: number}
+            T_tool0_from_pointer_tip: {$ref: "#/components/schemas/Transform"}
+            consistent_with_loaded_urdf: {type: boolean}
+        home:
+          type: object
+          description: The configuration the simulated robot starts in.
+          additionalProperties: false
+          required: [joint_names, joint_positions]
+          properties:
+            joint_names: {type: array, items: {type: string}}
+            joint_positions: {type: array, items: {type: number}}
+    LinkMesh:
+      type: object
+      additionalProperties: false
+      required: [path, exists, format, source, unit, scale, T_link_from_mesh]
+      properties:
+        path: {type: string, description: Absolute local path of the mesh file.}
+        exists: {type: boolean}
+        format: {type: string}
+        source: {const: collision, description: The mesh comes from the link's collision geometry.}
+        unit: {const: m}
+        scale:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items: {type: number}
+        T_link_from_mesh: {$ref: "#/components/schemas/Transform"}
+
+    SceneRequest:
+      type: object
+      additionalProperties: false
+      required: [scene_revision, objects]
+      properties:
+        scene_revision: {$ref: "#/components/schemas/Revision"}
+        frame_id: {const: base_link}
+        objects:
+          type: array
+          maxItems: 64
+          description: Ids must be unique within the scene.
+          items: {$ref: "#/components/schemas/SceneObject"}
+    SceneObject:
+      description: A collision object. The child frame of `pose` must be the object's id.
+      oneOf:
+        - {$ref: "#/components/schemas/BoxObject"}
+        - {$ref: "#/components/schemas/CylinderObject"}
+        - {$ref: "#/components/schemas/SphereObject"}
+        - {$ref: "#/components/schemas/MeshObject"}
+      discriminator:
+        propertyName: type
+        mapping:
+          box: "#/components/schemas/BoxObject"
+          cylinder: "#/components/schemas/CylinderObject"
+          sphere: "#/components/schemas/SphereObject"
+          mesh: "#/components/schemas/MeshObject"
+    Length:
+      type: number
+      exclusiveMinimum: 0
+      maximum: 10
+      description: Metres.
+    BoxObject:
+      type: object
+      additionalProperties: false
+      required: [id, type, pose, size_m]
+      properties:
+        id: {$ref: "#/components/schemas/Identifier"}
+        type: {const: box}
+        pose: {$ref: "#/components/schemas/TransformInput"}
+        size_m:
+          type: array
+          description: Side lengths along the object's x, y and z, centred on its origin.
+          minItems: 3
+          maxItems: 3
+          items: {$ref: "#/components/schemas/Length"}
+        allowed_base_contact: {type: boolean, default: false}
+    CylinderObject:
+      type: object
+      description: Axis along the object's z, centred on its origin.
+      additionalProperties: false
+      required: [id, type, pose, radius_m, height_m]
+      properties:
+        id: {$ref: "#/components/schemas/Identifier"}
+        type: {const: cylinder}
+        pose: {$ref: "#/components/schemas/TransformInput"}
+        radius_m: {$ref: "#/components/schemas/Length"}
+        height_m: {$ref: "#/components/schemas/Length"}
+        allowed_base_contact: {type: boolean, default: false}
+    SphereObject:
+      type: object
+      additionalProperties: false
+      required: [id, type, pose, radius_m]
+      properties:
+        id: {$ref: "#/components/schemas/Identifier"}
+        type: {const: sphere}
+        pose: {$ref: "#/components/schemas/TransformInput"}
+        radius_m: {$ref: "#/components/schemas/Length"}
+        allowed_base_contact: {type: boolean, default: false}
+    MeshObject:
+      type: object
+      additionalProperties: false
+      required: [id, type, pose, vertices_m, triangles]
+      properties:
+        id: {$ref: "#/components/schemas/Identifier"}
+        type: {const: mesh}
+        pose: {$ref: "#/components/schemas/TransformInput"}
+        vertices_m:
+          type: array
+          description: Vertex coordinates in the object frame, metres, each within 10 m.
+          minItems: 4
+          maxItems: 200000
+          items:
+            type: array
+            minItems: 3
+            maxItems: 3
+            items: {type: number}
+        triangles:
+          type: array
+          description: Three different vertex indices per triangle.
+          minItems: 4
+          maxItems: 400000
+          items:
+            type: array
+            minItems: 3
+            maxItems: 3
+            items: {type: integer, minimum: 0}
+        allowed_base_contact: {type: boolean, default: false}
+    SceneResult:
+      type: object
+      additionalProperties: false
+      required: [scene_revision, applied, changed, object_ids, invalidated_plan_ids, content_sha256]
+      properties:
+        scene_revision: {type: string}
+        applied: {const: true}
+        changed: {type: boolean, description: False when the revision and content were already in force.}
+        object_ids: {type: array, items: {type: string}}
+        invalidated_plan_ids:
+          type: array
+          description: Stored plans that can no longer be executed because the scene changed.
+          items: {type: string}
+        content_sha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+          description: SHA-256 of the validated scene content, independent of key order.
+    SceneFailure:
+      type: object
+      description: The common error; a refusal by the bridge node also carries the scene in force.
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {$ref: "#/components/schemas/Error"}
+        scene_revision: {type: [string, "null"], description: The revision in force after the refusal.}
+        invalidated_plan_ids: {type: array, items: {type: string}}
+
+    PlanRequest:
+      type: object
+      additionalProperties: false
+      required: [target]
+      properties:
+        target:
+          $ref: "#/components/schemas/TransformInput"
+          description: "`T_base_link_from_pointer_tip`: parent_frame `base_link`, child_frame `pointer_tip`."
+        plan_id:
+          $ref: "#/components/schemas/Identifier"
+          description: Id to store the plan under; must not be in use. The bridge makes one up when it is left out.
+        scene_revision:
+          $ref: "#/components/schemas/Revision"
+          description: When given, planning is refused unless this revision is in force.
+        planner_id:
+          $ref: "#/components/schemas/Identifier"
+          description: One of `planner_ids` of the health document.
+        planning_time_s: {type: number, minimum: 0.05, maximum: 60, description: Budget of each planning attempt.}
+        planning_attempts: {type: integer, minimum: 1, maximum: 32}
+        velocity_scaling: {type: number, minimum: 0.001, maximum: 1, description: Fraction of the joint velocity limits.}
+        acceleration_scaling: {type: number, minimum: 0.001, maximum: 1, description: Fraction of the joint acceleration limits.}
+        position_tolerance_m: {type: number, minimum: 0.00001, maximum: 0.01}
+        orientation_tolerance_rad: {type: number, minimum: 0.0001, maximum: 0.1}
+    PlanParameters:
+      type: object
+      description: The planning parameters that were used, defaults filled in.
+      additionalProperties: false
+      required:
+        - planner_id
+        - planning_time_s
+        - planning_attempts
+        - velocity_scaling
+        - acceleration_scaling
+        - position_tolerance_m
+        - orientation_tolerance_rad
+      properties:
+        planner_id: {type: string}
+        planning_time_s: {type: number}
+        planning_attempts: {type: integer}
+        velocity_scaling: {type: number}
+        acceleration_scaling: {type: number}
+        position_tolerance_m: {type: number}
+        orientation_tolerance_rad: {type: number}
+    PlanOutcome:
+      type: object
+      additionalProperties: false
+      required: [success, moveit_error_code, moveit_error_value, failure_stage, goal_strategy, diagnostics]
+      properties:
+        success: {type: boolean}
+        moveit_error_code: {type: [string, "null"], description: "Name of MoveIt's error code, for example `SUCCESS`, `GOAL_STATE_INVALID`, `PLANNING_FAILED`. Null when MoveIt was not asked."}
+        moveit_error_value: {type: [integer, "null"], description: "The same code as its `moveit_msgs/MoveItErrorCodes` value."}
+        failure_stage:
+          description: "Where a failed request stopped."
+          oneOf:
+            - {type: string, enum: [validation, readiness, planning, verification]}
+            - {type: "null"}
+        goal_strategy:
+          description: |
+            How the goal was given to the planner: `seeded_ik_joint_goal` (the joint
+            configuration from collision-aware inverse kinematics seeded at the start
+            state) or `pose_constraint_goal` (the pose itself, sampled by the planner).
+          oneOf:
+            - {type: string, enum: [seeded_ik_joint_goal, pose_constraint_goal]}
+            - {type: "null"}
+        diagnostics: {type: array, items: {type: string}, description: What was tried, in order.}
+    JointConfiguration:
+      type: object
+      additionalProperties: false
+      required: [joint_names, joint_positions]
+      properties:
+        joint_names: {type: array, items: {type: string}}
+        joint_positions: {type: array, items: {type: number}, description: Radians.}
+    PlanTiming:
+      type: object
+      additionalProperties: false
+      required: [planning_duration_s, moveit_planning_time_s]
+      properties:
+        planning_duration_s: {type: number, description: Whole plan request in the bridge node, CLOCK_MONOTONIC_RAW.}
+        moveit_planning_time_s: {type: number, description: Planning time as MoveIt reports it, on MoveIt's own clock.}
+    Trajectory:
+      type: object
+      additionalProperties: false
+      required: [joint_names, points, duration_s]
+      properties:
+        joint_names: {type: array, items: {type: string}}
+        points:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [positions, velocities, accelerations, time_from_start]
+            properties:
+              positions: {type: array, items: {type: number}, description: Radians.}
+              velocities: {type: array, items: {type: number}, description: Radians per second.}
+              accelerations: {type: array, items: {type: number}, description: Radians per second squared.}
+              time_from_start: {type: number, description: Seconds.}
+        duration_s: {type: number, description: "`time_from_start` of the last point."}
+    Plan:
+      type: object
+      additionalProperties: false
+      required:
+        - plan_id
+        - outcome
+        - target
+        - parameters
+        - scene_revision
+        - start_state
+        - timing
+        - trajectory
+        - planned_tip
+        - created
+      properties:
+        plan_id: {type: string}
+        outcome: {$ref: "#/components/schemas/PlanOutcome"}
+        target: {$ref: "#/components/schemas/Transform"}
+        parameters: {$ref: "#/components/schemas/PlanParameters"}
+        scene_revision: {type: string, description: The scene the plan was made in.}
+        start_state:
+          $ref: "#/components/schemas/JointConfiguration"
+          description: The joint state the plan starts from.
+        timing: {$ref: "#/components/schemas/PlanTiming"}
+        trajectory: {$ref: "#/components/schemas/Trajectory"}
+        planned_tip:
+          type: object
+          description: Where the last trajectory point puts pointer_tip, from MoveIt's kinematics, and its distance from the target.
+          additionalProperties: false
+          required: [T_base_link_from_pointer_tip, position_error_m, orientation_error_rad]
+          properties:
+            T_base_link_from_pointer_tip: {$ref: "#/components/schemas/Transform"}
+            position_error_m: {type: number}
+            orientation_error_rad: {type: number}
+        created: {$ref: "#/components/schemas/Stamp"}
+    PlanFailure:
+      type: object
+      description: |
+        The common error. A refusal by the bridge node also carries the plan document
+        without a trajectory; `plan_id` is null when the request was refused before
+        planning started.
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {$ref: "#/components/schemas/Error"}
+        plan_id: {type: [string, "null"]}
+        outcome: {$ref: "#/components/schemas/PlanOutcome"}
+        target: {$ref: "#/components/schemas/Transform"}
+        parameters: {$ref: "#/components/schemas/PlanParameters"}
+        scene_revision: {type: [string, "null"]}
+        start_state: {$ref: "#/components/schemas/JointConfiguration"}
+        timing: {$ref: "#/components/schemas/PlanTiming"}
+      dependentRequired:
+        plan_id: [outcome, target, parameters, scene_revision, start_state, timing]
+
+    ExecuteAccepted:
+      type: object
+      additionalProperties: false
+      required: [plan_id, accepted, state, trajectory_duration_s]
+      properties:
+        plan_id: {type: string}
+        accepted: {const: true}
+        state:
+          $ref: "#/components/schemas/ExecutionState"
+          description: "`EXECUTING`, or already a final state when the trajectory was very short."
+        trajectory_duration_s: {type: number}
+    ExecuteFailure:
+      type: object
+      description: The common error; a refusal by the bridge node also carries the plan id and the execution state.
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: {$ref: "#/components/schemas/Error"}
+        plan_id: {type: string}
+        state: {$ref: "#/components/schemas/ExecutionState"}
+
+    StopRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        reason: {type: string, maxLength: 200, description: Recorded in the events.}
+    StopResult:
+      type: object
+      additionalProperties: false
+      required: [accepted, state, active_plan_id, stop_requested_mono_raw_ns, message]
+      properties:
+        accepted: {type: boolean, description: True when an execution was running and is now being stopped.}
+        state: {$ref: "#/components/schemas/ExecutionState"}
+        active_plan_id: {type: [string, "null"]}
+        stop_requested_mono_raw_ns: {type: [integer, "null"], description: When the bridge node received the request; null when nothing was stopped.}
+        message: {type: string}
+
+    Event:
+      type: object
+      additionalProperties: false
+      required:
+        - seq
+        - type
+        - source
+        - state
+        - previous_state
+        - plan_id
+        - scene_revision
+        - error_code
+        - message
+        - data
+        - bridge_seq
+        - bridge_instance_id
+        - stamp
+      properties:
+        seq: {type: integer, minimum: 1, description: Sequence number given by the adapter.}
+        type:
+          type: string
+          enum:
+            - STATE_CHANGED
+            - READINESS_CHANGED
+            - SCENE_APPLIED
+            - PLANS_INVALIDATED
+            - PLAN_CREATED
+            - PLAN_FAILED
+            - EXECUTION_STARTED
+            - EXECUTION_REFUSED
+            - STOP_REQUESTED
+            - STOP_ACKNOWLEDGED
+            - EXECUTION_FINISHED
+            - ADAPTER_STARTED
+            - BACKEND_CHECK_CHANGED
+            - BRIDGE_CONNECTION_CHANGED
+        source: {type: string, enum: [bridge, adapter]}
+        state:
+          description: Execution state after the event; null for adapter events.
+          oneOf:
+            - {$ref: "#/components/schemas/ExecutionState"}
+            - {type: "null"}
+        previous_state:
+          oneOf:
+            - {$ref: "#/components/schemas/ExecutionState"}
+            - {type: "null"}
+        plan_id: {type: [string, "null"]}
+        scene_revision: {type: [string, "null"]}
+        error_code: {type: [string, "null"]}
+        message: {type: string}
+        data:
+          type: object
+          description: Details that depend on the event type, for example the stop times of `STOP_ACKNOWLEDGED`.
+        bridge_seq: {type: [integer, "null"], description: Sequence number the bridge node gave the event.}
+        bridge_instance_id: {type: [string, "null"]}
+        stamp:
+          $ref: "#/components/schemas/Stamp"
+          description: When the event happened in its source.
+    EventPage:
+      type: object
+      additionalProperties: false
+      required:
+        - stream_id
+        - events
+        - latest_seq
+        - oldest_retained_seq
+        - cursor_reset
+        - missed_events
+        - more
+        - timed_out
+      properties:
+        stream_id: {type: string}
+        events:
+          type: array
+          maxItems: 500
+          items: {$ref: "#/components/schemas/Event"}
+        latest_seq: {type: integer, minimum: 0}
+        oldest_retained_seq: {type: integer, minimum: 1}
+        cursor_reset: {type: boolean}
+        missed_events: {type: boolean}
+        more: {type: boolean}
+        timed_out: {type: boolean}
+
+  # The examples are responses of the running stack, recorded on the development machine.
+  # Long lists are shortened where the summary says so; numbers are rounded to nine decimals.
+  examples:
+    HealthReady:
+      summary: A ready stack on ROS domain 78.
+      value:
+        status: ok
+        api_version: v1
+        ready: true
+        not_ready_reasons: []
+        ros:
+          distro: humble
+          domain_id: 78
+          localhost_only: true
+          rmw_implementation: rmw_cyclonedds_cpp
+        backend:
+          expected_hardware_plugin: mock_components/GenericSystem
+          hardware_plugin: mock_components/GenericSystem
+          verified: true
+          violation: false
+          check_complete: true
+          detail: 1 described and 1 loaded hardware component(s), all 'mock_components/GenericSystem'
+          description_hardware:
+          - name: cortexnav_ur5e_mock
+            type: system
+            plugin: mock_components/GenericSystem
+          hardware_components:
+          - name: cortexnav_ur5e_mock
+            type: system
+            plugin: mock_components/GenericSystem
+            state: active
+        simulation: kinematic simulation on ros2_control mock hardware
+        bridge:
+          available: true
+          ready: true
+          instance_id: c27f109979e6
+          status_age_s: 0.029460717
+          backend_verified: true
+        move_group_ready: true
+        controllers_ready: true
+        controllers:
+        - name: joint_state_broadcaster
+          type: joint_state_broadcaster/JointStateBroadcaster
+          state: active
+        - name: joint_trajectory_controller
+          type: joint_trajectory_controller/JointTrajectoryController
+          state: active
+        active_controllers: [joint_state_broadcaster, joint_trajectory_controller]
+        robot_state_known: true
+        scene_loaded: true
+        planner_ids: [BKPIECEkConfigDefault, PRMkConfigDefault, PRMstarkConfigDefault, RRTConnectkConfigDefault,
+          RRTkConfigDefault, RRTstarkConfigDefault]
+        event_stream_id: 05436e95a28d
+    StateExecuting:
+      summary: During an execution. link_transforms is shortened to 3 of its 15 entries.
+      value:
+        stamp:
+          ros_time_s: 1798633994.715995
+          mono_raw_ns: 5207452494527
+        robot_state_known: true
+        joint_state_age_s: 0.000983005
+        joint_state_mono_raw_ns: 5207451511522
+        joint_names: [shoulder_pan_joint, shoulder_lift_joint, elbow_joint, wrist_1_joint, wrist_2_joint,
+          wrist_3_joint]
+        joint_positions: [0.964187682, -1.653798202, 1.568116888, -1.485114162, -1.570796972, 0.964187272]
+        joint_velocities: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        T_base_link_from_pointer_tip:
+          parent_frame: base_link
+          child_frame: pointer_tip
+          convention: column_vector_T_parent_from_child
+          translation_unit: m
+          matrix:
+          - [4.09e-07, -1.0, 4.4e-08, 0.149999819]
+          - [-1.0, -4.09e-07, -1.067e-06, 0.449999333]
+          - [1.067e-06, -4.4e-08, -1.0, 0.399999887]
+          - [0.0, 0.0, 0.0, 1.0]
+        link_transforms:
+          T_base_link_from_base_link:
+            parent_frame: base_link
+            child_frame: base_link
+            convention: column_vector_T_parent_from_child
+            translation_unit: m
+            matrix:
+            - [1.0, 0.0, 0.0, 0.0]
+            - [0.0, 1.0, 0.0, 0.0]
+            - [0.0, 0.0, 1.0, 0.0]
+            - [0.0, 0.0, 0.0, 1.0]
+          T_base_link_from_tool0:
+            parent_frame: base_link
+            child_frame: tool0
+            convention: column_vector_T_parent_from_child
+            translation_unit: m
+            matrix:
+            - [4.09e-07, -1.0, 4.4e-08, 0.149999813]
+            - [-1.0, -4.09e-07, -1.067e-06, 0.449999461]
+            - [1.067e-06, -4.4e-08, -1.0, 0.519999887]
+            - [0.0, 0.0, 0.0, 1.0]
+          T_base_link_from_pointer_tip:
+            parent_frame: base_link
+            child_frame: pointer_tip
+            convention: column_vector_T_parent_from_child
+            translation_unit: m
+            matrix:
+            - [4.09e-07, -1.0, 4.4e-08, 0.149999819]
+            - [-1.0, -4.09e-07, -1.067e-06, 0.449999333]
+            - [1.067e-06, -4.4e-08, -1.0, 0.399999887]
+            - [0.0, 0.0, 0.0, 1.0]
+        execution:
+          state: EXECUTING
+          active_plan_id: approach-063307
+          last_plan_id: approach-063307
+          last_error_code: TARGET_UNREACHABLE
+          last_message: The pose can be reached kinematically, but the robot would be in collision there
+            (contact between pointer_tool and table), and no collision-free configuration for the pose was
+            found.
+          timing:
+            plan_id: approach-063307
+            trajectory_duration_s: 2.026152899
+            started_mono_raw_ns: 5207452370090
+            finished_mono_raw_ns: null
+            duration_s: null
+            stop_requested: false
+            stop_requested_mono_raw_ns: null
+            stop_acknowledged_mono_raw_ns: null
+            stop_latency_s: null
+            motion_ceased_mono_raw_ns: null
+            stop_to_rest_s: null
+            controller_goal_status: null
+            controller_goal_terminal_mono_raw_ns: null
+        scene_loaded: true
+        scene_revision: example-063307
+        scene_object_ids: [table, instrument_tray, marker_post, reference_sphere, calibration_block]
+        stored_plan_ids: [plan-000001-0e5501, approach-063307]
+        latest_event_seq: 24
+    StateStopped:
+      summary: After a stopped execution. link_transforms is shortened to 3 of its 15 entries.
+      value:
+        stamp:
+          ros_time_s: 1798633998.555191
+          mono_raw_ns: 5211290982713
+        robot_state_known: true
+        joint_state_age_s: 0.00045001
+        joint_state_mono_raw_ns: 5211290532703
+        joint_names: [shoulder_pan_joint, shoulder_lift_joint, elbow_joint, wrist_1_joint, wrist_2_joint,
+          wrist_3_joint]
+        joint_positions: [0.169294743, -1.623704111, 1.793736349, -1.713658013, -1.874337297, 0.173894645]
+        joint_velocities: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        T_base_link_from_pointer_tip:
+          parent_frame: base_link
+          child_frame: pointer_tip
+          convention: column_vector_T_parent_from_child
+          translation_unit: m
+          matrix:
+          - [-0.004239816, -0.999683283, 0.024806421, 0.440090644]
+          - [-0.954248375, -0.003372254, -0.298996097, 0.143867707]
+          - [0.298985053, -0.024939175, -0.953931851, 0.308347518]
+          - [0.0, 0.0, 0.0, 1.0]
+        link_transforms:
+          T_base_link_from_base_link:
+            parent_frame: base_link
+            child_frame: base_link
+            convention: column_vector_T_parent_from_child
+            translation_unit: m
+            matrix:
+            - [1.0, 0.0, 0.0, 0.0]
+            - [0.0, 1.0, 0.0, 0.0]
+            - [0.0, 0.0, 1.0, 0.0]
+            - [0.0, 0.0, 0.0, 1.0]
+          T_base_link_from_tool0:
+            parent_frame: base_link
+            child_frame: tool0
+            convention: column_vector_T_parent_from_child
+            translation_unit: m
+            matrix:
+            - [-0.004239816, -0.999683283, 0.024806421, 0.437113873]
+            - [-0.954248375, -0.003372254, -0.298996097, 0.179747239]
+            - [0.298985053, -0.024939175, -0.953931851, 0.42281934]
+            - [0.0, 0.0, 0.0, 1.0]
+          T_base_link_from_pointer_tip:
+            parent_frame: base_link
+            child_frame: pointer_tip
+            convention: column_vector_T_parent_from_child
+            translation_unit: m
+            matrix:
+            - [-0.004239816, -0.999683283, 0.024806421, 0.440090644]
+            - [-0.954248375, -0.003372254, -0.298996097, 0.143867707]
+            - [0.298985053, -0.024939175, -0.953931851, 0.308347518]
+            - [0.0, 0.0, 0.0, 1.0]
+        execution:
+          state: STOPPED
+          active_plan_id: null
+          last_plan_id: plan-000005-b0d569
+          last_error_code: null
+          last_message: execution stopped on request; MoveIt reported PREEMPTED
+          timing:
+            plan_id: plan-000005-b0d569
+            trajectory_duration_s: 14.606671326
+            started_mono_raw_ns: 5209619023005
+            finished_mono_raw_ns: 5211283872636
+            duration_s: 1.664849631
+            stop_requested: true
+            stop_requested_mono_raw_ns: 5211275416059
+            stop_acknowledged_mono_raw_ns: 5211283872636
+            stop_latency_s: 0.008456577
+            motion_ceased_mono_raw_ns: 5211290532703
+            stop_to_rest_s: 0.015116644
+            controller_goal_status: 5
+            controller_goal_terminal_mono_raw_ns: 5211282467888
+        scene_loaded: true
+        scene_revision: example-063307
+        scene_object_ids: [table, instrument_tray, marker_post, reference_sphere, calibration_block]
+        stored_plan_ids: [plan-000001-0e5501, approach-063307, plan-000005-b0d569]
+        latest_event_seq: 39
+    RobotModel:
+      summary: UR5e with the pointer tool. links is shortened to 4 of 15 and joints to 3 of 14.
+      value:
+        robot_name: cortexnav_ur5e
+        base_frame: base_link
+        tip_frame: pointer_tip
+        flange_frame: tool0
+        urdf_sha256: a81b57d4c5f1c29f603ba7b414dd63961becb66f7d18caa6aef556bacdb6dcc5
+        link_names: [world, base_link, base_link_inertia, shoulder_link, upper_arm_link, forearm_link, wrist_1_link,
+          wrist_2_link, wrist_3_link, ft_frame, base, flange, tool0, pointer_tool, pointer_tip]
+        links:
+        - name: base_link
+          meshes: []
+        - name: base_link_inertia
+          meshes:
+          - path: /opt/ros/humble/share/ur_description/meshes/ur5e/collision/base.stl
+            exists: true
+            format: stl
+            source: collision
+            unit: m
+            scale: [1.0, 1.0, 1.0]
+            T_link_from_mesh:
+              parent_frame: base_link_inertia
+              child_frame: base_link_inertia/collision_mesh_0
+              convention: column_vector_T_parent_from_child
+              translation_unit: m
+              matrix:
+              - [-1.0, 0.0, 0.0, 0.0]
+              - [0.0, -1.0, 0.0, 0.0]
+              - [0.0, 0.0, 1.0, 0.0]
+              - [0.0, 0.0, 0.0, 1.0]
+        - name: pointer_tool
+          meshes:
+          - path: /home/user/.cache/cortexnav/ros/install/mri_robot_description/share/mri_robot_description/meshes/pointer_tool.stl
+            exists: true
+            format: stl
+            source: collision
+            unit: m
+            scale: [1.0, 1.0, 1.0]
+            T_link_from_mesh:
+              parent_frame: pointer_tool
+              child_frame: pointer_tool/collision_mesh_0
+              convention: column_vector_T_parent_from_child
+              translation_unit: m
+              matrix:
+              - [1.0, 0.0, 0.0, 0.0]
+              - [0.0, 1.0, 0.0, 0.0]
+              - [0.0, 0.0, 1.0, 0.0]
+              - [0.0, 0.0, 0.0, 1.0]
+        - name: pointer_tip
+          meshes: []
+        joints:
+        - name: base_link-base_link_inertia
+          type: fixed
+          parent_link: base_link
+          child_link: base_link_inertia
+        - name: shoulder_pan_joint
+          type: revolute
+          parent_link: base_link_inertia
+          child_link: shoulder_link
+          limits:
+            lower: -6.283185307
+            upper: 6.283185307
+            velocity: 3.141592654
+        - name: tool0-pointer_tip
+          type: fixed
+          parent_link: tool0
+          child_link: pointer_tip
+        movable_joint_names: [shoulder_pan_joint, shoulder_lift_joint, elbow_joint, wrist_1_joint, wrist_2_joint,
+          wrist_3_joint]
+        hardware:
+        - name: cortexnav_ur5e_mock
+          type: system
+          plugin: mock_components/GenericSystem
+        tool_calibration:
+          calibration_id: pointer-tool-nominal
+          calibration_version: 1.0.0
+          kind: nominal_design_values
+          source_file: /home/user/.cache/cortexnav/ros/install/mri_robot_description/share/mri_robot_description/config/pointer_tool.yaml
+          pointing_axis_in_pointer_tip: [0.0, 0.0, 1.0]
+          T_tool0_from_pointer_tip:
+            parent_frame: tool0
+            child_frame: pointer_tip
+            convention: column_vector_T_parent_from_child
+            translation_unit: m
+            matrix:
+            - [1.0, 0.0, 0.0, 0.0]
+            - [0.0, 1.0, 0.0, 0.0]
+            - [0.0, 0.0, 1.0, 0.12]
+            - [0.0, 0.0, 0.0, 1.0]
+          consistent_with_loaded_urdf: true
+        home:
+          joint_names: [shoulder_pan_joint, shoulder_lift_joint, elbow_joint, wrist_1_joint, wrist_2_joint,
+            wrist_3_joint]
+          joint_positions: [0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0]
+    SceneRequest:
+      summary: A table, a tray, a post, a sphere and a small mesh.
+      value:
+        scene_revision: example-063307
+        frame_id: base_link
+        objects:
+        - id: table
+          type: box
+          size_m: [1.6, 1.2, 0.05]
+          pose:
+            parent_frame: base_link
+            child_frame: table
+            matrix:
+            - [1.0, 0.0, 0.0, 0.4]
+            - [0.0, 1.0, 0.0, 0.0]
+            - [0.0, 0.0, 1.0, -0.025]
+            - [0.0, 0.0, 0.0, 1.0]
+          allowed_base_contact: true
+        - id: instrument_tray
+          type: box
+          size_m: [0.3, 0.2, 0.04]
+          pose:
+            parent_frame: base_link
+            child_frame: instrument_tray
+            matrix:
+            - [1.0, 0.0, 0.0, 0.7]
+            - [0.0, 1.0, 0.0, 0.4]
+            - [0.0, 0.0, 1.0, 0.02]
+            - [0.0, 0.0, 0.0, 1.0]
+        - id: marker_post
+          type: cylinder
+          radius_m: 0.015
+          height_m: 0.12
+          pose:
+            parent_frame: base_link
+            child_frame: marker_post
+            matrix:
+            - [1.0, 0.0, 0.0, 0.2]
+            - [0.0, 1.0, 0.0, -0.45]
+            - [0.0, 0.0, 1.0, 0.06]
+            - [0.0, 0.0, 0.0, 1.0]
+        - id: reference_sphere
+          type: sphere
+          radius_m: 0.02
+          pose:
+            parent_frame: base_link
+            child_frame: reference_sphere
+            matrix:
+            - [1.0, 0.0, 0.0, 0.2]
+            - [0.0, 1.0, 0.0, -0.45]
+            - [0.0, 0.0, 1.0, 0.14]
+            - [0.0, 0.0, 0.0, 1.0]
+        - id: calibration_block
+          type: mesh
+          vertices_m:
+          - [0.0, 0.0, 0.0]
+          - [0.06, 0.0, 0.0]
+          - [0.0, 0.06, 0.0]
+          - [0.0, 0.0, 0.06]
+          triangles:
+          - [0, 2, 1]
+          - [0, 1, 3]
+          - [0, 3, 2]
+          - [1, 2, 3]
+          pose:
+            parent_frame: base_link
+            child_frame: calibration_block
+            matrix:
+            - [1.0, 0.0, 0.0, 0.75]
+            - [0.0, 1.0, 0.0, -0.35]
+            - [0.0, 0.0, 1.0, 0.0]
+            - [0.0, 0.0, 0.0, 1.0]
+    SceneApplied:
+      summary: The scene replaced the previous one.
+      value:
+        scene_revision: example-063307
+        applied: true
+        changed: true
+        object_ids: [table, instrument_tray, marker_post, reference_sphere, calibration_block]
+        invalidated_plan_ids: []
+        content_sha256: 535c4efe07caf3f0b4ae46cd2cbfdf7ce66f157d3d5a85670079533a1d5236a8
+    SceneInvalid:
+      summary: A negative side length, found by the adapter.
+      value:
+        error:
+          code: INVALID_INPUT
+          message: must be a length in metres, greater than 0 and at most 10
+          affected: objects[1].size_m[1]
+          recoverable: true
+          action: Correct the request body and send it again.
+    SceneRevisionReused:
+      summary: The revision in force was sent again with other content.
+      value:
+        error:
+          code: INVALID_INPUT
+          message: scene revision 'example-063307' is already in force with different content; send a new
+            revision label
+          affected: scene_revision
+          recoverable: true
+          action: Correct the request body and send it again.
+        scene_revision: example-063307
+        invalidated_plan_ids: []
+    SceneBusy:
+      summary: Sent during an execution.
+      value:
+        error:
+          code: ROBOT_BUSY
+          message: the bridge is EXECUTING; the scene cannot be replaced now
+          affected: robot
+          recoverable: true
+          action: Wait for the current action to finish, or stop it, then try again.
+        scene_revision: example-063307
+        invalidated_plan_ids: []
+    SceneRejected:
+      summary: MoveIt did not accept the update; no scene is in force afterwards.
+      value:
+        error:
+          code: SCENE_REJECTED
+          message: move_group rejected the planning scene update
+          affected: scene
+          recoverable: true
+          action: Send the scene again; planning stays refused until a scene is applied.
+        scene_revision: null
+        invalidated_plan_ids: [approach-063307]
+    BackendNotMock:
+      summary: The loaded robot description names a hardware plugin other than the mock one.
+      value:
+        error:
+          code: ROBOT_NOT_READY
+          message: 'the hardware backend is not verified as mock_components/GenericSystem: the loaded robot
+            description declares hardware plugin ''ur_robot_driver/URPositionHardwareInterface'' for ros2_control
+            block ''cortexnav_ur5e_mock''; only ''mock_components/GenericSystem'' is allowed'
+          affected: hardware_backend
+          recoverable: false
+          action: Stop the stack and start it with scripts/robot_up.sh, which only launches mock hardware.
+    BridgeUnavailable:
+      summary: The bridge node is not running.
+      value:
+        error:
+          code: BRIDGE_UNAVAILABLE
+          message: the MoveIt bridge node is not publishing its status
+          affected: bridge
+          recoverable: true
+          action: Check that the robot stack is running (scripts/robot_up.sh) and try again.
+    RobotModelNotRead:
+      summary: The robot description is not available yet.
+      value:
+        error:
+          code: ROBOT_NOT_READY
+          message: the robot description has not been read from /absent_description yet
+          affected: robot_model
+          recoverable: true
+          action: Wait for GET /v1/health to report ready, or restart the robot stack.
+    PlanRequest:
+      summary: An oblique approach with every planning parameter spelled out.
+      value:
+        target:
+          parent_frame: base_link
+          child_frame: pointer_tip
+          matrix:
+          - [0.0, -1.0, 0.0, 0.45]
+          - [-0.943858356, 0.0, -0.330350425, 0.1]
+          - [0.330350425, 0.0, -0.943858356, 0.3]
+          - [0.0, 0.0, 0.0, 1.0]
+        plan_id: approach-063307
+        scene_revision: example-063307
+        planner_id: RRTConnectkConfigDefault
+        planning_time_s: 2.0
+        planning_attempts: 1
+        velocity_scaling: 0.2
+        acceleration_scaling: 0.2
+    Planned:
+      summary: A stored plan. The trajectory is shortened to 3 of its 22 points.
+      value:
+        plan_id: approach-063307
+        outcome:
+          success: true
+          moveit_error_code: SUCCESS
+          moveit_error_value: 1
+          failure_stage: null
+          goal_strategy: seeded_ik_joint_goal
+          diagnostics: ['joint goal from collision-aware inverse kinematics seeded at the start state: SUCCESS']
+        target:
+          parent_frame: base_link
+          child_frame: pointer_tip
+          convention: column_vector_T_parent_from_child
+          translation_unit: m
+          matrix:
+          - [0.0, -1.0, 0.0, 0.45]
+          - [-0.943858356, 0.0, -0.330350425, 0.1]
+          - [0.330350425, 0.0, -0.943858356, 0.3]
+          - [0.0, 0.0, 0.0, 1.0]
+        parameters:
+          planner_id: RRTConnectkConfigDefault
+          planning_time_s: 2.0
+          planning_attempts: 1
+          velocity_scaling: 0.2
+          acceleration_scaling: 0.2
+          position_tolerance_m: 0.0001
+          orientation_tolerance_rad: 0.001
+        scene_revision: example-063307
+        start_state:
+          joint_names: [shoulder_pan_joint, shoulder_lift_joint, elbow_joint, wrist_1_joint, wrist_2_joint,
+            wrist_3_joint]
+          joint_positions: [0.964187682, -1.653798202, 1.568116888, -1.485114162, -1.570796972, 0.964187272]
+        timing:
+          planning_duration_s: 0.023917929
+          moveit_planning_time_s: 0.016162721
+        trajectory:
+          joint_names: [shoulder_pan_joint, shoulder_lift_joint, elbow_joint, wrist_1_joint, wrist_2_joint,
+            wrist_3_joint]
+          points:
+          - positions: [0.964187682, -1.653798202, 1.568116888, -1.485114162, -1.570796972, 0.964187272]
+            velocities: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+            accelerations: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+            time_from_start: 0.0
+          - positions: [0.470429561, -1.635104965, 1.708263405, -1.627077132, -1.759345037, 0.47328676]
+            velocities: [-0.628318531, 0.023787573, 0.178339656, -0.180651135, -0.239931736, -0.624682158]
+            accelerations: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+            time_from_start: 1.1
+          - positions: [0.08590262, -1.620547121, 1.817406138, -1.737634476, -1.906181732, 0.090985256]
+            velocities: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+            accelerations: [1.0, -0.037859098, -0.283836377, 0.287515211, 0.381863218, 0.994212533]
+            time_from_start: 2.026152899
+          duration_s: 2.026152899
+        planned_tip:
+          T_base_link_from_pointer_tip:
+            parent_frame: base_link
+            child_frame: pointer_tip
+            convention: column_vector_T_parent_from_child
+            translation_unit: m
+            matrix:
+            - [-1.23e-07, -1.0, -8.01e-07, 0.449999965]
+            - [-0.943858043, 3.81e-07, -0.330351319, 0.099999752]
+            - [0.330351319, 7.16e-07, -0.943858043, 0.299999892]
+            - [0.0, 0.0, 0.0, 1.0]
+          position_error_m: 2.73e-07
+          orientation_error_rad: 1.247e-06
+        created:
+          ros_time_s: 1798633987.6797092
+          mono_raw_ns: 5200416376509
+    PlanNotRigid:
+      summary: The rotation block has a scale factor.
+      value:
+        error:
+          code: INVALID_INPUT
+          message: 'the pose is not a rigid transform: the rotation block is not orthonormal (largest deviation
+            of R^T R from identity 3); scale and shear are not allowed'
+          affected: target.matrix
+          recoverable: true
+          action: Correct the request body and send it again.
+    PlanBusy:
+      summary: Sent during an execution.
+      value:
+        error:
+          code: ROBOT_BUSY
+          message: the bridge is EXECUTING
+          affected: robot
+          recoverable: true
+          action: Wait for the current action to finish, or stop it, then try again.
+        plan_id: null
+        outcome:
+          success: false
+          moveit_error_code: null
+          moveit_error_value: null
+          failure_stage: readiness
+          goal_strategy: null
+          diagnostics: []
+        target:
+          parent_frame: base_link
+          child_frame: pointer_tip
+          convention: column_vector_T_parent_from_child
+          translation_unit: m
+          matrix:
+          - [0.0, -1.0, 0.0, 0.15]
+          - [-1.0, 0.0, 0.0, 0.45]
+          - [0.0, 0.0, -1.0, 0.4]
+          - [0.0, 0.0, 0.0, 1.0]
+        parameters:
+          planner_id: RRTConnectkConfigDefault
+          planning_time_s: 2.0
+          planning_attempts: 1
+          velocity_scaling: 0.2
+          acceleration_scaling: 0.2
+          position_tolerance_m: 0.0001
+          orientation_tolerance_rad: 0.001
+        scene_revision: null
+        start_state:
+          joint_names: []
+          joint_positions: []
+        timing:
+          planning_duration_s: 0.0
+          moveit_planning_time_s: 0.0
+    PlanSceneMismatch:
+      summary: The request named a scene revision that is not in force.
+      value:
+        error:
+          code: SCENE_REVISION_MISMATCH
+          message: the request expects scene revision 'some-other-revision' but the bridge holds 'example-063307'
+          affected: scene_revision
+          recoverable: true
+          action: Send the current scene with PUT /v1/scene, then plan again.
+        plan_id: null
+        outcome:
+          success: false
+          moveit_error_code: null
+          moveit_error_value: null
+          failure_stage: readiness
+          goal_strategy: null
+          diagnostics: []
+        target:
+          parent_frame: base_link
+          child_frame: pointer_tip
+          convention: column_vector_T_parent_from_child
+          translation_unit: m
+          matrix:
+          - [0.0, -1.0, 0.0, 0.45]
+          - [-0.943858356, 0.0, -0.330350425, 0.1]
+          - [0.330350425, 0.0, -0.943858356, 0.3]
+          - [0.0, 0.0, 0.0, 1.0]
+        parameters:
+          planner_id: RRTConnectkConfigDefault
+          planning_time_s: 2.0
+          planning_attempts: 1
+          velocity_scaling: 0.2
+          acceleration_scaling: 0.2
+          position_tolerance_m: 0.0001
+          orientation_tolerance_rad: 0.001
+        scene_revision: example-063307
+        start_state:
+          joint_names: []
+          joint_positions: []
+        timing:
+          planning_duration_s: 0.0
+          moveit_planning_time_s: 0.0
+    PlanBeyondReach:
+      summary: A pose 1.5 m from the base.
+      value:
+        error:
+          code: TARGET_UNREACHABLE
+          message: 'No joint configuration places pointer_tip at the requested pose: it is outside the arm''s
+            reachable workspace or beyond its joint limits (the pose is 1.500 m from the base_link origin).'
+          affected: target
+          recoverable: true
+          action: Choose a pose inside the workspace and clear of the workcell, or change the scene.
+        plan_id: plan-000003-425468
+        outcome:
+          success: false
+          moveit_error_code: GOAL_STATE_INVALID
+          moveit_error_value: -27
+          failure_stage: planning
+          goal_strategy: pose_constraint_goal
+          diagnostics: ['collision-aware inverse kinematics seeded at the start state: NO_IK_SOLUTION',
+            'pose goal for pointer_tip: GOAL_STATE_INVALID', 'inverse kinematics without collision checking:
+              NO_IK_SOLUTION', 'distance of the pose from the base_link origin: 1.500 m']
+        target:
+          parent_frame: base_link
+          child_frame: pointer_tip
+          convention: column_vector_T_parent_from_child
+          translation_unit: m
+          matrix:
+          - [0.0, -1.0, 0.0, 1.4]
+          - [-1.0, 0.0, 0.0, 0.2]
+          - [0.0, 0.0, -1.0, 0.5]
+          - [0.0, 0.0, 0.0, 1.0]
+        parameters:
+          planner_id: RRTConnectkConfigDefault
+          planning_time_s: 2.0
+          planning_attempts: 1
+          velocity_scaling: 0.2
+          acceleration_scaling: 0.2
+          position_tolerance_m: 0.0001
+          orientation_tolerance_rad: 0.001
+        scene_revision: example-063307
+        start_state:
+          joint_names: [shoulder_pan_joint, shoulder_lift_joint, elbow_joint, wrist_1_joint, wrist_2_joint,
+            wrist_3_joint]
+          joint_positions: [0.964187682, -1.653798202, 1.568116888, -1.485114162, -1.570796972, 0.964187272]
+        timing:
+          planning_duration_s: 3.524732825
+          moveit_planning_time_s: 0.0
+    PlanInCollision:
+      summary: A pose that puts the pointer inside the table.
+      value:
+        error:
+          code: TARGET_UNREACHABLE
+          message: The pose can be reached kinematically, but the robot would be in collision there (contact
+            between pointer_tool and table), and no collision-free configuration for the pose was found.
+          affected: target
+          recoverable: true
+          action: Choose a pose inside the workspace and clear of the workcell, or change the scene.
+        plan_id: plan-000004-ad593e
+        outcome:
+          success: false
+          moveit_error_code: GOAL_STATE_INVALID
+          moveit_error_value: -27
+          failure_stage: planning
+          goal_strategy: pose_constraint_goal
+          diagnostics: ['collision-aware inverse kinematics seeded at the start state: NO_IK_SOLUTION',
+            'pose goal for pointer_tip: GOAL_STATE_INVALID', 'inverse kinematics without collision checking:
+              SUCCESS', 'a kinematic solution for the pose is in collision: contact between pointer_tool
+              and table']
+        target:
+          parent_frame: base_link
+          child_frame: pointer_tip
+          convention: column_vector_T_parent_from_child
+          translation_unit: m
+          matrix:
+          - [0.0, -1.0, 0.0, 0.5]
+          - [-1.0, 0.0, 0.0, 0.1]
+          - [0.0, 0.0, -1.0, -0.02]
+          - [0.0, 0.0, 0.0, 1.0]
+        parameters:
+          planner_id: RRTConnectkConfigDefault
+          planning_time_s: 2.0
+          planning_attempts: 1
+          velocity_scaling: 0.2
+          acceleration_scaling: 0.2
+          position_tolerance_m: 0.0001
+          orientation_tolerance_rad: 0.001
+        scene_revision: example-063307
+        start_state:
+          joint_names: [shoulder_pan_joint, shoulder_lift_joint, elbow_joint, wrist_1_joint, wrist_2_joint,
+            wrist_3_joint]
+          joint_positions: [0.964187682, -1.653798202, 1.568116888, -1.485114162, -1.570796972, 0.964187272]
+        timing:
+          planning_duration_s: 3.445250299
+          moveit_planning_time_s: 0.0
+    ExecuteStarted:
+      summary: The trajectory is running.
+      value:
+        plan_id: approach-063307
+        accepted: true
+        state: EXECUTING
+        trajectory_duration_s: 2.026152899
+    ExecuteBadPlanId:
+      summary: The plan id in the path contains a space.
+      value:
+        error:
+          code: INVALID_INPUT
+          message: the plan id in the path is not a valid identifier
+          affected: plan_id
+          recoverable: true
+          action: Correct the request body and send it again.
+    ExecuteUnknownPlan:
+      summary: No plan has this id.
+      value:
+        error:
+          code: PLAN_NOT_FOUND
+          message: no stored plan has the id 'no-such-plan'
+          affected: plan_id
+          recoverable: true
+          action: Create a plan with POST /v1/plans and execute that plan id.
+        plan_id: no-such-plan
+        state: SUCCEEDED
+    ExecuteBusy:
+      summary: The same plan is already being executed.
+      value:
+        error:
+          code: ROBOT_BUSY
+          message: the bridge is EXECUTING (plan approach-063307)
+          affected: robot
+          recoverable: true
+          action: Wait for the current action to finish, or stop it, then try again.
+        plan_id: approach-063307
+        state: EXECUTING
+    ExecuteInvalidated:
+      summary: The robot has moved since the plan was made.
+      value:
+        error:
+          code: PLAN_INVALIDATED
+          message: 'the robot is no longer at the plan''s start state: shoulder_pan_joint differs by 0.8783
+            rad (tolerance 0.0050 rad)'
+          affected: plan_id
+          recoverable: true
+          action: Plan again from the current robot state and scene.
+        plan_id: approach-063307
+        state: SUCCEEDED
+    StopRequest:
+      summary: A reason for the event log.
+      value:
+        reason: operator pressed stop
+    StopIdle:
+      summary: Nothing was running.
+      value:
+        accepted: false
+        state: SUCCEEDED
+        active_plan_id: null
+        stop_requested_mono_raw_ns: null
+        message: no execution is active; nothing to stop
+    StopAccepted:
+      summary: An execution was running.
+      value:
+        accepted: true
+        state: STOPPING
+        active_plan_id: plan-000005-b0d569
+        stop_requested_mono_raw_ns: 5211275416059
+        message: stop requested; waiting for the execution action to end
+    StopInvalid:
+      summary: The reason is not a string.
+      value:
+        error:
+          code: INVALID_INPUT
+          message: reason must be a string of at most 200 characters
+          affected: reason
+          recoverable: true
+          action: Correct the request body and send it again.
+    EventsOfAStoppedExecution:
+      summary: Start, stop request, acknowledgement and end of one execution.
+      value:
+        stream_id: 05436e95a28d
+        events:
+        - seq: 33
+          type: STATE_CHANGED
+          source: bridge
+          state: EXECUTING
+          previous_state: READY
+          plan_id: plan-000005-b0d569
+          scene_revision: example-063307
+          error_code: null
+          message: execution started
+          data: {}
+          bridge_seq: 30
+          bridge_instance_id: c27f109979e6
+          stamp:
+            ros_time_s: 1798633996.8830204
+            mono_raw_ns: 5209619025234
+        - seq: 34
+          type: EXECUTION_STARTED
+          source: bridge
+          state: EXECUTING
+          previous_state: EXECUTING
+          plan_id: plan-000005-b0d569
+          scene_revision: example-063307
+          error_code: null
+          message: trajectory handed to MoveIt for execution
+          data:
+            trajectory_duration_s: 14.606671326
+          bridge_seq: 31
+          bridge_instance_id: c27f109979e6
+          stamp:
+            ros_time_s: 1798633996.8830204
+            mono_raw_ns: 5209619074516
+        - seq: 35
+          type: STATE_CHANGED
+          source: bridge
+          state: STOPPING
+          previous_state: EXECUTING
+          plan_id: plan-000005-b0d569
+          scene_revision: example-063307
+          error_code: null
+          message: 'stop requested: operator pressed stop'
+          data: {}
+          bridge_seq: 32
+          bridge_instance_id: c27f109979e6
+          stamp:
+            ros_time_s: 1798633998.5385945
+            mono_raw_ns: 5211275419276
+        - seq: 36
+          type: STOP_REQUESTED
+          source: bridge
+          state: STOPPING
+          previous_state: STOPPING
+          plan_id: plan-000005-b0d569
+          scene_revision: example-063307
+          error_code: null
+          message: operator pressed stop
+          data:
+            stop_requested_mono_raw_ns: 5211275416059
+          bridge_seq: 33
+          bridge_instance_id: c27f109979e6
+          stamp:
+            ros_time_s: 1798633998.5385945
+            mono_raw_ns: 5211275447839
+        - seq: 37
+          type: STOP_ACKNOWLEDGED
+          source: bridge
+          state: STOPPING
+          previous_state: STOPPING
+          plan_id: plan-000005-b0d569
+          scene_revision: example-063307
+          error_code: null
+          message: the trajectory execution action reported its end
+          data:
+            stop_latency_s: 0.008456577
+            stop_requested_mono_raw_ns: 5211275416059
+            stop_acknowledged_mono_raw_ns: 5211283872636
+            motion_ceased_mono_raw_ns: 5211290532703
+            stop_to_rest_s: 0.015116644
+            moveit_error_code: PREEMPTED
+            controller_goal_status: 5
+          bridge_seq: 34
+          bridge_instance_id: c27f109979e6
+          stamp:
+            ros_time_s: 1798633998.555191
+            mono_raw_ns: 5211290906591
+        - seq: 38
+          type: STATE_CHANGED
+          source: bridge
+          state: STOPPED
+          previous_state: STOPPING
+          plan_id: plan-000005-b0d569
+          scene_revision: example-063307
+          error_code: null
+          message: execution stopped on request; MoveIt reported PREEMPTED
+          data: {}
+          bridge_seq: 35
+          bridge_instance_id: c27f109979e6
+          stamp:
+            ros_time_s: 1798633998.555191
+            mono_raw_ns: 5211290959302
+        - seq: 39
+          type: EXECUTION_FINISHED
+          source: bridge
+          state: STOPPED
+          previous_state: STOPPED
+          plan_id: plan-000005-b0d569
+          scene_revision: example-063307
+          error_code: null
+          message: execution stopped on request; MoveIt reported PREEMPTED
+          data:
+            final_state: STOPPED
+            moveit_error_code: PREEMPTED
+            duration_s: 1.664849631
+            trajectory_duration_s: 14.606671326
+            stop_requested: true
+            stop_latency_s: 0.008456577
+          bridge_seq: 36
+          bridge_instance_id: c27f109979e6
+          stamp:
+            ros_time_s: 1798633998.555191
+            mono_raw_ns: 5211290975365
+        latest_seq: 39
+        oldest_retained_seq: 1
+        cursor_reset: false
+        missed_events: false
+        more: false
+        timed_out: false
+    EventsTimedOut:
+      summary: Nothing happened within timeout_s.
+      value:
+        stream_id: 05436e95a28d
+        events: []
+        latest_seq: 39
+        oldest_retained_seq: 1
+        cursor_reset: false
+        missed_events: false
+        more: false
+        timed_out: true
+    EventsBadCursor:
+      summary: after is not a number.
+      value:
+        error:
+          code: INVALID_INPUT
+          message: after must be a non-negative integer sequence number
+          affected: after
+          recoverable: true
+          action: Correct the request body and send it again.
+    NotFound:
+      summary: An unknown path.
+      value:
+        error:
+          code: NOT_FOUND
+          message: there is no resource at /v1/trajectories
+          affected: path
+          recoverable: false
+          action: Use one of the documented v1 paths.
+    MethodNotAllowed:
+      summary: DELETE on a path that supports GET.
+      value:
+        error:
+          code: METHOD_NOT_ALLOWED
+          message: DELETE is not supported for /v1/state; use GET
+          affected: method
+          recoverable: false
+          action: Use the HTTP method documented for this path.
+    PayloadTooLarge:
+      summary: A Content-Length above the limit.
+      value:
+        error:
+          code: PAYLOAD_TOO_LARGE
+          message: the request body is 70000000 bytes; the limit is 67108864
+          affected: body
+          recoverable: true
+          action: Send a smaller body; simplify the mesh if there is one.

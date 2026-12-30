@@ -1,0 +1,32 @@
+# Parameters of the MoveIt bridge node. These are the documented defaults of the planning
+# request fields; a request may override each of them.
+/**:
+  ros__parameters:
+    planning_group: ur_manipulator
+    base_frame: base_link
+    tip_frame: pointer_tip
+
+    default_planner_id: RRTConnectkConfigDefault
+    # Budget of each planning attempt handed to MoveIt, seconds.
+    default_planning_time_s: 2.0
+    default_planning_attempts: 1
+    # Fractions of the joint velocity and acceleration limits.
+    default_velocity_scaling: 0.2
+    default_acceleration_scaling: 0.2
+    # Goal tolerance on the pointer tip pose.
+    default_position_tolerance_m: 1.0e-4
+    default_orientation_tolerance_rad: 1.0e-3
+
+    # Largest joint difference between the robot and a stored plan's start state at which
+    # the plan may still be executed, radians.
+    start_state_tolerance_rad: 0.005
+    # Largest joint difference from the last trajectory point at which an execution counts
+    # as having reached its goal, radians.
+    goal_reached_tolerance_rad: 0.005
+    # A joint state older than this makes the robot state unknown, seconds.
+    joint_state_timeout_s: 0.5
+    # Time allowed for collision-aware goal inverse kinematics, whole seconds.
+    goal_ik_timeout_s: 1
+    max_stored_plans: 32
+    status_rate_hz: 20.0
+    pointer_ray_length_m: 0.15

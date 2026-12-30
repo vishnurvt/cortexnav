@@ -1,0 +1,63 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://wiki.ros.org/xacro">
+  <!--
+    Rigid pointer tool for the CortexNav UR5e.
+
+    pointer_tool  the modelled body (visual and collision), rigidly fixed to the flange
+                  frame; its mesh is expressed in the parent frame.
+    pointer_tip   the tool centre point. Its transform from the parent is read from the
+                  tool definition file and is the tool calibration recorded by the rest of
+                  the system. The pointing axis is pointer_tip +z.
+  -->
+  <xacro:macro name="pointer_tool" params="parent tool_file">
+    <xacro:property name="tool" value="${xacro.load_yaml(tool_file)}"/>
+    <xacro:property name="body" value="${tool['body']}"/>
+    <xacro:property name="tip_xyz" value="${tool['translation_m']}"/>
+    <xacro:property name="tip_rpy" value="${tool['rotation_rpy_rad']}"/>
+    <xacro:property name="mesh_uri" value="package://mri_robot_description/${body['mesh_file']}"/>
+    <!-- Solid-cylinder bound of the body, used only for a plausible inertia tensor. -->
+    <xacro:property name="m" value="${body['mass_kg']}"/>
+    <xacro:property name="r" value="${body['shaft_radius_m']}"/>
+    <xacro:property name="h" value="${tip_xyz[2]}"/>
+
+    <link name="${body['link_name']}">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="${mesh_uri}"/>
+        </geometry>
+        <material name="pointer_tool_material">
+          <color rgba="0.788 0.808 0.827 1.0"/>
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="${mesh_uri}"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 ${h / 2.0}" rpy="0 0 0"/>
+        <mass value="${m}"/>
+        <inertia
+          ixx="${m * (3.0 * r * r + h * h) / 12.0}" ixy="0.0" ixz="0.0"
+          iyy="${m * (3.0 * r * r + h * h) / 12.0}" iyz="0.0"
+          izz="${m * r * r / 2.0}"/>
+      </inertial>
+    </link>
+    <joint name="${parent}-${body['link_name']}" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${body['link_name']}"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+
+    <link name="${tool['child_frame']}"/>
+    <joint name="${parent}-${tool['child_frame']}" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${tool['child_frame']}"/>
+      <origin
+        xyz="${tip_xyz[0]} ${tip_xyz[1]} ${tip_xyz[2]}"
+        rpy="${tip_rpy[0]} ${tip_rpy[1]} ${tip_rpy[2]}"/>
+    </joint>
+  </xacro:macro>
+</robot>

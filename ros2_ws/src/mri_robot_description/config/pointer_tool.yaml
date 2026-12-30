@@ -1,0 +1,41 @@
+# Pointer tool definition for the CortexNav UR5e.
+#
+# This file is the single source for the rigid transform from the robot flange frame
+# (tool0) to the pointer tip frame (pointer_tip) and for the nominal pointer body. The
+# URDF, the pointer mesh and the bridge's /v1/robot_model response all read it.
+#
+# Convention: column vectors, T_parent_from_child maps a point expressed in the child
+# frame into the parent frame. Lengths are metres, angles are radians.
+schema: cortexnav.tool_calibration
+schema_version: 1
+calibration_id: pointer-tool-nominal
+calibration_version: "1.0.0"
+kind: nominal_design_values
+description: >-
+  Rigid pointer fixed to the UR5e flange. The tip frame lies 0.12 m along tool0 +z and
+  shares the orientation of tool0. The pointing axis is pointer_tip +z.
+parent_frame: tool0
+child_frame: pointer_tip
+convention: column_vector_T_parent_from_child
+translation_unit: m
+translation_m: [0.0, 0.0, 0.12]
+rotation_rpy_rad: [0.0, 0.0, 0.0]
+T_tool0_from_pointer_tip:
+  - [1.0, 0.0, 0.0, 0.0]
+  - [0.0, 1.0, 0.0, 0.0]
+  - [0.0, 0.0, 1.0, 0.12]
+  - [0.0, 0.0, 0.0, 1.0]
+pointing_axis_in_pointer_tip: [0.0, 0.0, 1.0]
+
+# Nominal body, a solid of revolution about tool0 +z, expressed in tool0.
+# flange disc -> straight shaft -> cone ending at the tip.
+body:
+  link_name: pointer_tool
+  mesh_file: meshes/pointer_tool.stl
+  flange_radius_m: 0.0315
+  flange_height_m: 0.012
+  shaft_radius_m: 0.008
+  cone_start_z_m: 0.085
+  tip_radius_m: 0.0005
+  segments: 48
+  mass_kg: 0.12

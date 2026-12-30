@@ -1,0 +1,24 @@
+# Execute a stored plan. Cancelling the goal requests a stop.
+
+string plan_id
+---
+string plan_id
+# False when the bridge refused before any motion (unknown plan, stale plan, busy).
+bool started
+# SUCCEEDED, STOPPED or ABORTED when started; the unchanged state otherwise.
+string final_state
+string error_code
+string message
+int32 moveit_error_code
+string moveit_error_name
+ExecutionTiming timing
+# Bridge event sequence number when the result was produced.
+uint64 event_seq
+---
+string plan_id
+string state
+# Seconds since the start, measured on CLOCK_MONOTONIC_RAW.
+float64 elapsed_s
+float64 trajectory_duration_s
+# Bridge event sequence number when this feedback was produced.
+uint64 event_seq

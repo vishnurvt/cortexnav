@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://wiki.ros.org/xacro">
+  <!--
+    ros2_control description of the CortexNav UR5e: mock hardware, and nothing else.
+
+    This replaces the ros2_control block that ur_description would generate. That block
+    can select the driver of a physical robot; this one cannot. The hardware plugin below
+    is the literal mock_components/GenericSystem, with no argument or condition around it.
+
+    Each arm joint takes a position command and reports position and velocity. The mock
+    system mirrors the commanded position into the state (state_following_offset 0) and
+    derives the velocity from successive positions (calculate_dynamics). This is kinematic
+    simulation: no dynamics, friction, payload or contact.
+  -->
+  <xacro:macro name="cortexnav_mock_ros2_control" params="name initial_positions">
+    <ros2_control name="${name}" type="system">
+      <hardware>
+        <plugin>mock_components/GenericSystem</plugin>
+        <param name="mock_sensor_commands">false</param>
+        <param name="state_following_offset">0.0</param>
+        <param name="calculate_dynamics">true</param>
+      </hardware>
+      <xacro:macro name="arm_joint" params="joint">
+        <joint name="${joint}">
+          <command_interface name="position"/>
+          <state_interface name="position">
+            <param name="initial_value">${initial_positions[joint]}</param>
+          </state_interface>
+          <state_interface name="velocity">
+            <param name="initial_value">0.0</param>
+          </state_interface>
+        </joint>
+      </xacro:macro>
+      <xacro:arm_joint joint="shoulder_pan_joint"/>
+      <xacro:arm_joint joint="shoulder_lift_joint"/>
+      <xacro:arm_joint joint="elbow_joint"/>
+      <xacro:arm_joint joint="wrist_1_joint"/>
+      <xacro:arm_joint joint="wrist_2_joint"/>
+      <xacro:arm_joint joint="wrist_3_joint"/>
+    </ros2_control>
+  </xacro:macro>
+</robot>

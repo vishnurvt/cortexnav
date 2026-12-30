@@ -1,0 +1,14 @@
+# Request a stop of the active execution. The call returns at once; the state stays
+# STOPPING until the trajectory execution action reports that it has terminated.
+
+string reason
+---
+# True when an execution was active (or already stopping) and the stop is in progress.
+bool accepted
+string state
+string active_plan_id
+# CLOCK_MONOTONIC_RAW reading in nanoseconds; 0 when no stop is in progress.
+int64 stop_requested_mono_raw_ns
+string message
+# Bridge event sequence number after this request was handled.
+uint64 event_seq
