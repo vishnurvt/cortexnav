@@ -1,0 +1,50 @@
+{
+  "schema": "cortexnav.phantom_images",
+  "schema_version": 1,
+  "id": "phantom-images-default",
+  "description": "Default synthetic image pair of the demonstration phantom: a T1-like fixed volume and a T2-like moving volume on different oblique, anisotropic grids, with the phantom displaced between them. Lengths are metres and angles radians. The two poses are ground truth and are copied to the oracle folder; application code never reads this file.",
+  "generation_version": 1,
+  "seed": 20261230,
+  "intensity_scale": 1000,
+  "supersampling": 5,
+  "T_image_reference_from_phantom": {
+    "rotation_euler_xyz_rad": [0.13962634016, -0.10471975512, 0.244346095279],
+    "translation_m": [0.0123, -0.0187, 0.0231]
+  },
+  "T_image_moving_from_image_reference": {
+    "rotation_euler_xyz_rad": [0.06981317008, -0.05235987756, 0.10471975512],
+    "translation_m": [0.0062, -0.0048, 0.0037]
+  },
+  "fixed": {
+    "volume_id": "phantom_t1",
+    "label": "Phantom T1-like (fixed)",
+    "modality": "t1",
+    "shape_ijk": [108, 116, 88],
+    "spacing_m": [0.0016, 0.0018, 0.0022],
+    "axis_codes": "LPS",
+    "tilt_euler_xyz_rad": [0.0872664626, -0.06981317008, 0.12217304764],
+    "fov_centre_m": [0.012, -0.019, 0.023],
+    "noise_sigma": 0.02,
+    "bias_amplitude": 0.12,
+    "echo_time_ms": 15.0,
+    "repetition_time_ms": 500.0
+  },
+  "moving": {
+    "volume_id": "phantom_t2",
+    "label": "Phantom T2-like (moving)",
+    "modality": "t2",
+    "shape_ijk": [108, 112, 72],
+    "spacing_m": [0.0019, 0.0017, 0.0025],
+    "axis_codes": "PIR",
+    "tilt_euler_xyz_rad": [-0.10471975512, 0.157079632679, 0.06981317008],
+    "fov_centre_m": [0.019, -0.024, 0.026],
+    "noise_sigma": 0.025,
+    "bias_amplitude": 0.15,
+    "echo_time_ms": 90.0,
+    "repetition_time_ms": 4000.0
+  },
+  "annotation": {
+    "localisation_sigma_m": 0.00025
+  },
+  "write_dicom": true
+}
