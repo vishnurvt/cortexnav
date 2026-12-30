@@ -129,8 +129,8 @@ These thresholds are research-demo configuration. They are not device safety spe
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `CORTEXNAV_VENV` | `.venv` | Project virtual environment |
-| `CORTEXNAV_ROS_PREFIX` | `ros2_ws` | Parent of colcon's `build/`, `install/` and `log/` |
+| `CORTEXNAV_VENV` | `~/.venvs/cortexnav` | Project virtual environment |
+| `CORTEXNAV_ROS_PREFIX` | `~/.cache/cortexnav/ros` | Parent of colcon's `build/`, `install/` and `log/` |
 | `SLICER_BIN` | found on `PATH` or under `~/opt` | The Slicer executable |
 | `CORTEXNAV_HOME` | `~/.local/share/cortexnav` | Runtime state |
 

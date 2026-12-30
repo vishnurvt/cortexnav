@@ -130,7 +130,8 @@ def test_description_package_installs_the_manifest_and_keeps_no_copy() -> None:
     cmake = (DESCRIPTION_PACKAGE / "CMakeLists.txt").read_text(encoding="utf-8")
     match = re.search(r'"\$\{CMAKE_CURRENT_SOURCE_DIR\}/([^"]*workcell_default\.json)"', cmake)
     assert match is not None
-    assert (DESCRIPTION_PACKAGE / match.group(1)).resolve() == default_workcell_path().resolve()
+    # The same file, however the checkout is reached: it may be mounted at a second path.
+    assert (DESCRIPTION_PACKAGE / match.group(1)).samefile(default_workcell_path())
     assert "RENAME workcell_default.json" in cmake
     copies = [
         path.relative_to(REPO_ROOT).as_posix()
