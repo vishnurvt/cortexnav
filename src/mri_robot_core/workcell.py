@@ -5,6 +5,10 @@ validated. From it, a phantom pose and the phantom's surfaces, :func:`build_coll
 makes the list of collision objects for the robot bridge, with a revision derived from the
 content: any change to any geometry changes the revision, and nothing else does.
 
+The camera and the marker plate that tracking uses are part of that scene.
+:func:`tracking_geometry` places them from the tracking calibration and the sizes declared in
+the workcell manifest.
+
 All poses are in ``base_link``, metres. The thresholds are research-demonstration
 configuration. They are not device safety specifications.
 """
@@ -15,7 +19,7 @@ import hashlib
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Annotated, Any, Final, Literal
+from typing import Annotated, Any, Final, Literal, Protocol
 
 import numpy as np
 from pydantic import ConfigDict, Field, ValidationError, model_validator
@@ -23,7 +27,9 @@ from typing_extensions import Self
 
 from mri_robot_core.coordinates import (
     Matrix,
+    apply_to_points,
     compose,
+    invert_rigid,
     make_rigid,
     orthonormalize_rotation,
     require_rigid,
@@ -31,6 +37,7 @@ from mri_robot_core.coordinates import (
 from mri_robot_core.errors import CortexNavError, ErrorCode
 from mri_robot_core.geometry import (
     DEFAULT_MESH_MAX_DEVIATION_M,
+    GEOMETRY_ID_MARKER_BOARD,
     GEOMETRY_ID_TABLE,
     ApproachDirection,
     BoxSurface,
@@ -44,13 +51,17 @@ from mri_robot_core.geometry import (
 )
 from mri_robot_core.models import (
     FRAME_BASE_LINK,
+    FRAME_CAMERA,
+    FRAME_MARKER_BOARD,
     FRAME_PHANTOM,
     FRAME_POINTER_TIP,
     FRAME_TOOL0,
     ApproachPose,
+    BoardCalibration,
     CoreModel,
     Count,
     ErrorInfo,
+    FiniteFloat,
     Identifier,
     Label,
     Matrix4x4,
@@ -67,10 +78,16 @@ from mri_robot_core.models import (
 __all__ = [
     "SCENE_REVISION_BITS",
     "WORKCELL_SCHEMA",
+    "CameraBodyModel",
+    "CameraMountModel",
     "CollisionObject",
     "CollisionScene",
+    "MarkerBoardModel",
     "PointerTool",
     "ScenarioCase",
+    "TrackingGeometry",
+    "TrackingHardware",
+    "TrackingSetup",
     "Workcell",
     "WorkcellScenario",
     "WorkcellThresholds",
@@ -79,6 +96,7 @@ __all__ = [
     "default_workcell_path",
     "load_workcell",
     "scene_is_current",
+    "tracking_geometry",
 ]
 
 WORKCELL_SCHEMA: Final = "cortexnav.workcell"
@@ -132,6 +150,67 @@ class WorkcellThresholds(CoreModel):
     max_robot_state_age_s: PositiveFloat
 
 
+class MarkerBoardModel(CoreModel):
+    """Declared thickness of the marker plate, metres.
+
+    The plate's footprint and pose are not declared here: they follow from the board
+    calibration. The thickness extends from the printed face along ``marker_board +z``.
+    """
+
+    thickness_m: PositiveFloat
+    reason: Text
+
+
+class CameraBodyModel(CoreModel):
+    """Declared box around the camera and its lens.
+
+    ``size_m`` holds the full side lengths along the ``camera`` axes (x right, y down, z
+    along the optical axis) and ``center_in_camera_m`` the box centre in that frame, metres.
+    """
+
+    id: Identifier
+    size_m: tuple[PositiveFloat, PositiveFloat, PositiveFloat]
+    center_in_camera_m: Vector3
+    reason: Text
+
+
+class CameraMountModel(CoreModel):
+    """Declared vertical post that carries the camera, aligned with ``base_link``.
+
+    ``section_m`` holds the side lengths along ``base_link`` x and y. The post stands
+    ``behind_camera_m`` behind the optical centre, measured horizontally against the viewing
+    direction. It reaches from ``base_z_m`` in ``base_link`` to ``top_above_camera_m`` above
+    the optical centre. All lengths in metres.
+    """
+
+    id: Identifier
+    section_m: tuple[PositiveFloat, PositiveFloat]
+    behind_camera_m: PositiveFloat
+    base_z_m: FiniteFloat
+    top_above_camera_m: PositiveFloat
+    reason: Text
+
+
+class TrackingHardware(CoreModel):
+    """Declared sizes of the tracking hardware for the collision scene.
+
+    A model of a rigid marker plate and of a bench camera on a post. ``status`` says what
+    the numbers are; each part carries the reason for its size.
+    """
+
+    status: Text
+    marker_board: MarkerBoardModel
+    camera_body: CameraBodyModel
+    camera_mount: CameraMountModel
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        ids = {self.camera_body.id, self.camera_mount.id}
+        if len(ids) != 2 or GEOMETRY_ID_TABLE in ids:
+            raise ValueError("the camera body and the camera mount need ids of their own")
+        return self
+
+
 ScenarioKind = Literal[
     "target_beyond_reach",
     "phantom_outside_workspace",
@@ -180,6 +259,7 @@ class Workcell(CoreModel):
     robot_model: Label
     table: BoxSurface
     obstacles: tuple[BoxSurface, ...] = ()
+    tracking_hardware: TrackingHardware
     nominal_T_base_link_from_phantom: Matrix4x4
     pointer_tool: PointerTool
     default_standoff_m: PositiveFloat
@@ -478,6 +558,187 @@ def scene_is_current(scene: CollisionScene, workcell: Workcell, phantom: Phantom
         mesh_max_deviation_m=scene.mesh_max_deviation_m,
     )
     return rebuilt.content_sha256 == scene.content_sha256
+
+
+# --------------------------------------------------------------------------------------
+# Tracking hardware in the scene
+# --------------------------------------------------------------------------------------
+
+
+class _TrackingCalibrationLike(Protocol):
+    @property
+    def board(self) -> BoardCalibration: ...
+
+    @property
+    def T_base_link_from_camera(self) -> Transform: ...
+
+    @property
+    def T_marker_board_from_phantom(self) -> Transform: ...
+
+
+class _BoardAppearanceLike(Protocol):
+    @property
+    def margin_m(self) -> float: ...
+
+
+class TrackingSetup(Protocol):
+    """What :func:`tracking_geometry` reads from the tracking manifest.
+
+    ``mri_robot_tracking.manifest.TrackingManifest`` has this shape: ``calibration`` holds
+    the board and the two fixed transforms, ``appearance.margin_m`` the white margin around
+    the marker grid in metres.
+    """
+
+    @property
+    def calibration(self) -> _TrackingCalibrationLike: ...
+
+    @property
+    def appearance(self) -> _BoardAppearanceLike: ...
+
+
+@dataclass(frozen=True)
+class TrackingGeometry:
+    """The tracking hardware as collision geometry.
+
+    ``marker_board`` is the plate in the ``phantom`` frame: it moves with the phantom and
+    belongs to its attachments. ``obstacles`` are the camera body and its mount in
+    ``base_link``: they stand still and belong to the workcell.
+    """
+
+    marker_board: BoxSurface
+    obstacles: tuple[BoxSurface, ...]
+
+    def install(
+        self, workcell: Workcell, phantom: PhantomSurfaces
+    ) -> tuple[Workcell, PhantomSurfaces]:
+        """Return the workcell with the camera and the phantom with the marker plate.
+
+        Use the returned pair wherever a scene is built or checked, so that
+        :func:`scene_is_current` compares like with like. Raises
+        ``CortexNavError(INVALID_INPUT)`` when one of the ids is already in use.
+        """
+        taken = {box.id for box in (workcell.table, *workcell.obstacles, *phantom.parts)}
+        for box in (self.marker_board, *self.obstacles):
+            if box.id in taken:
+                raise CortexNavError(
+                    ErrorCode.INVALID_INPUT,
+                    f"The geometry id {box.id!r} is already in use.",
+                    f"geometry:{box.id}",
+                    action="Install the tracking hardware once, on the loaded workcell.",
+                )
+        return (
+            workcell.updated(obstacles=(*workcell.obstacles, *self.obstacles)),
+            phantom.updated(attachments=(*phantom.attachments, self.marker_board)),
+        )
+
+
+def _calibration_matrix(T: Transform, parent: str, child: str) -> Matrix:
+    """The rigid matrix of a calibration transform after checking its frames and validity."""
+    if (T.parent_frame, T.child_frame) != (parent, child):
+        raise CortexNavError(
+            ErrorCode.FRAME_MISMATCH,
+            f"The collision scene needs T_{parent}_from_{child}; got {T.name}.",
+            f"transform:{T.id}",
+        )
+    if not T.valid:
+        raise CortexNavError(
+            ErrorCode.INVALID_TRANSFORM,
+            f"{T.name} cannot place tracking hardware: {T.invalid_reason}.",
+            f"transform:{T.id}",
+        )
+    matrix = T.as_array()
+    return make_rigid(orthonormalize_rotation(matrix[:3, :3], name=T.name), matrix[:3, 3])
+
+
+def _marker_board_surface(
+    board: BoardCalibration, margin_m: float, T_phantom_from_board: Matrix, thickness_m: float
+) -> BoxSurface:
+    """The marker plate in ``phantom``: the marker grid, its margin and the thickness.
+
+    ``marker_board`` has its origin at the outer corner of the first marker, x and y along
+    the grid and z into the plate, so the plate spans ``-margin`` to ``grid + margin`` in x
+    and y and ``0`` to ``thickness`` in z.
+    """
+    pitch = board.marker_length_m + board.marker_separation_m
+    grid = (
+        board.markers_x * pitch - board.marker_separation_m,
+        board.markers_y * pitch - board.marker_separation_m,
+    )
+    center_in_board = (grid[0] / 2.0, grid[1] / 2.0, thickness_m / 2.0)
+    return BoxSurface(
+        id=GEOMETRY_ID_MARKER_BOARD,
+        frame=FRAME_PHANTOM,
+        size_m=(grid[0] + 2.0 * margin_m, grid[1] + 2.0 * margin_m, thickness_m),
+        center_m=apply_to_points(T_phantom_from_board, center_in_board),
+        rotation=T_phantom_from_board[:3, :3],
+    )
+
+
+def _camera_mount_surface(mount: CameraMountModel, T_base_link_from_camera: Matrix) -> BoxSurface:
+    """The post behind the camera, vertical and aligned with ``base_link``."""
+    position = T_base_link_from_camera[:3, 3]
+    viewing = T_base_link_from_camera[:2, 2]
+    horizontal = float(np.linalg.norm(viewing))
+    top_z = float(position[2]) + mount.top_above_camera_m
+    if horizontal < 1e-6 or top_z <= mount.base_z_m:
+        problem = (
+            "the camera looks straight down, so no side of it is behind"
+            if horizontal < 1e-6
+            else f"its top at {top_z:g} m is not above its base at {mount.base_z_m:g} m"
+        )
+        raise CortexNavError(
+            ErrorCode.INVALID_INPUT,
+            f"The camera mount {mount.id!r} cannot be placed: {problem}.",
+            f"geometry:{mount.id}",
+            action="Change the declared camera mount in the workcell manifest.",
+        )
+    xy = position[:2] - mount.behind_camera_m * viewing / horizontal
+    return BoxSurface(
+        id=mount.id,
+        frame=FRAME_BASE_LINK,
+        size_m=(*mount.section_m, top_z - mount.base_z_m),
+        center_m=(float(xy[0]), float(xy[1]), (top_z + mount.base_z_m) / 2.0),
+    )
+
+
+def tracking_geometry(workcell: Workcell, tracking: TrackingSetup) -> TrackingGeometry:
+    """Place the marker plate and the camera from the workcell and tracking manifests.
+
+    The plate's footprint is the marker grid plus its margin, and its pose is the inverse of
+    the board calibration ``T_marker_board_from_phantom``. The camera body and its mount are
+    positioned from ``T_base_link_from_camera``. Thickness and camera sizes are the ones
+    declared in ``workcell.tracking_hardware``. Metres throughout.
+
+    Raises ``CortexNavError`` with ``FRAME_MISMATCH`` or ``INVALID_TRANSFORM`` for an
+    unusable calibration transform and ``INVALID_INPUT`` when the mount cannot be placed.
+    """
+    declared = workcell.tracking_hardware
+    calibration = tracking.calibration
+    T_board_from_phantom = _calibration_matrix(
+        calibration.T_marker_board_from_phantom, FRAME_MARKER_BOARD, FRAME_PHANTOM
+    )
+    T_base_link_from_camera = _calibration_matrix(
+        calibration.T_base_link_from_camera, FRAME_BASE_LINK, FRAME_CAMERA
+    )
+    body = declared.camera_body
+    return TrackingGeometry(
+        marker_board=_marker_board_surface(
+            calibration.board,
+            tracking.appearance.margin_m,
+            invert_rigid(T_board_from_phantom),
+            declared.marker_board.thickness_m,
+        ),
+        obstacles=(
+            BoxSurface(
+                id=body.id,
+                frame=FRAME_BASE_LINK,
+                size_m=body.size_m,
+                center_m=apply_to_points(T_base_link_from_camera, body.center_in_camera_m),
+                rotation=T_base_link_from_camera[:3, :3],
+            ),
+            _camera_mount_surface(declared.camera_mount, T_base_link_from_camera),
+        ),
+    )
 
 
 # --------------------------------------------------------------------------------------

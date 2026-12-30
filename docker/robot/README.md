@@ -20,8 +20,13 @@ From the repository root:
 docker build -f docker/robot/Dockerfile -t cortexnav-robot:humble .
 ```
 
-The build compiles the workspace with `scripts/robot_build.sh` and runs the C++ unit tests.
-`Dockerfile.dockerignore` limits the build context to the files the image copies.
+The build compiles the workspace with `scripts/robot_build.sh`, runs the C++ unit tests and
+runs `tests/unit/robot_adapter`, the tests of the adapter's Python modules that need no
+running stack. `Dockerfile.dockerignore` limits the build context to the files the image
+copies: the ROS workspace, the robot scripts, the interface document, the manifests in
+`fixtures/manifests`, the packages `mri_robot_core` and `mri_robot_tracking`, and the tests.
+The workspace build installs `fixtures/manifests/workcell_default.json` as the scene the
+bridge starts with.
 
 ## Test
 
@@ -31,7 +36,8 @@ docker run --rm cortexnav-robot:humble test
 
 This runs `python -m pytest tests/robot -q` inside the container. The test session starts
 the stack on ROS domain 78, drives it through HTTP on the container's loopback interface,
-and stops it again.
+and stops it again. The tests build collision scenes and approach poses with the navigation
+core, which they import from `src`.
 
 ## Run
 
@@ -60,7 +66,8 @@ so a pin can stop resolving after the repository moves on. The build then fails 
 an Ubuntu 22.04 machine, run the robot tests there, and copy the versions that
 `dpkg-query -W -f '${Package}=${Version}\n' <packages>` prints.
 
-The Python packages for the tests are pinned to the versions in `requirements.lock`.
+The Python packages for the tests are installed from `requirements.lock` with
+`--require-hashes`, so they are the versions and files recorded there.
 
 ## What is not in the image
 

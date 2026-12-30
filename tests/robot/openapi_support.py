@@ -1,7 +1,8 @@
 """Reading the robot bridge interface document and checking JSON against it.
 
 The document is ``interfaces/robot_bridge_v1.yaml`` (OpenAPI 3.1, whose schemas are JSON
-Schema 2020-12). Nothing here talks to the robot stack.
+Schema 2020-12). Nothing here talks to the robot stack, and the module imports nothing else
+from this folder, so tests elsewhere can load it by path.
 """
 
 from __future__ import annotations
@@ -9,15 +10,15 @@ from __future__ import annotations
 import copy
 from collections.abc import Iterator
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import yaml
 from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT202012
-from robot_support import REPO_ROOT
 
-DOCUMENT_PATH = REPO_ROOT / "interfaces" / "robot_bridge_v1.yaml"
+DOCUMENT_PATH = Path(__file__).resolve().parents[2] / "interfaces" / "robot_bridge_v1.yaml"
 DOCUMENT_URI = "urn:cortexnav:robot-bridge-v1"
 HTTP_METHODS = ("get", "put", "post", "delete", "patch", "head", "options")
 
@@ -37,7 +38,7 @@ class InterfaceDocument:
     def __init__(self) -> None:
         with DOCUMENT_PATH.open(encoding="utf-8") as handle:
             self.document: dict[str, Any] = yaml.safe_load(handle)
-        resource = Resource(contents=self.document, specification=DRAFT202012)
+        resource = Resource.from_contents(self.document, default_specification=DRAFT202012)
         self._registry = Registry().with_resource(DOCUMENT_URI, resource)
 
     def resolve(self, node: dict[str, Any]) -> dict[str, Any]:
@@ -78,6 +79,12 @@ class InterfaceDocument:
         """Schema of the JSON request body of an operation."""
         body = self.operations()[(method, path)]["requestBody"]
         return body["content"]["application/json"]["schema"]
+
+    def component(self, name: str) -> dict[str, Any]:
+        """A reference to ``#/components/schemas/<name>``, usable with :meth:`errors`."""
+        if name not in self.document["components"]["schemas"]:
+            raise KeyError(f"the interface document has no schema named {name}")
+        return {"$ref": f"#/components/schemas/{name}"}
 
     def errors(self, schema: dict[str, Any], value: Any) -> list[str]:
         """Violations of ``schema`` by ``value``, as readable lines. Empty when it conforms."""

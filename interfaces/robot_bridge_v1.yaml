@@ -554,7 +554,7 @@ components:
             - PLAN_INVALIDATED
             - EXECUTION_FAILED
             - INTERNAL_ERROR
-        message: {type: string, description: What happened, in plain words.}
+        message: {type: string, description: "What happened, in plain words."}
         affected: {type: string, description: "The field or object concerned, for example `target.matrix`, `plan_id`, `hardware_backend`."}
         recoverable: {type: boolean, description: Whether a corrected or repeated request can succeed.}
         action: {type: string, description: What the caller can do.}
@@ -609,7 +609,7 @@ components:
             available: {type: boolean, description: The bridge node published a status within the last 1.5 s.}
             ready: {type: boolean}
             instance_id: {type: [string, "null"], description: Changes when the bridge node restarts.}
-            status_age_s: {type: [number, "null"], description: Age of the newest status, seconds.}
+            status_age_s: {type: [number, "null"], description: "Age of the newest status, seconds."}
             backend_verified: {type: boolean, description: The bridge node's own check of the hardware backend.}
         move_group_ready: {type: boolean}
         controllers_ready: {type: boolean}
@@ -710,7 +710,7 @@ components:
           type: [integer, "null"]
           description: When the bridge node received the joint state, CLOCK_MONOTONIC_RAW nanoseconds.
         joint_names: {type: array, items: {type: string}}
-        joint_positions: {type: array, items: {type: number}, description: Radians, in the order of joint_names.}
+        joint_positions: {type: array, items: {type: number}, description: "Radians, in the order of joint_names."}
         joint_velocities: {type: array, items: {type: number}, description: Radians per second.}
         T_base_link_from_pointer_tip:
           oneOf:
@@ -737,7 +737,7 @@ components:
       properties:
         state: {$ref: "#/components/schemas/ExecutionState"}
         active_plan_id: {type: [string, "null"]}
-        last_plan_id: {type: [string, "null"], description: The plan executed last, running or finished.}
+        last_plan_id: {type: [string, "null"], description: "The plan executed last, running or finished."}
         last_error_code: {type: [string, "null"], description: Code of the last failed action; cleared by the next one that succeeds.}
         last_message: {type: string}
         timing: {$ref: "#/components/schemas/ExecutionTiming"}
@@ -1071,7 +1071,7 @@ components:
           oneOf:
             - {type: string, enum: [seeded_ik_joint_goal, pose_constraint_goal]}
             - {type: "null"}
-        diagnostics: {type: array, items: {type: string}, description: What was tried, in order.}
+        diagnostics: {type: array, items: {type: string}, description: "What was tried, in order."}
     JointConfiguration:
       type: object
       additionalProperties: false
@@ -1084,8 +1084,8 @@ components:
       additionalProperties: false
       required: [planning_duration_s, moveit_planning_time_s]
       properties:
-        planning_duration_s: {type: number, description: Whole plan request in the bridge node, CLOCK_MONOTONIC_RAW.}
-        moveit_planning_time_s: {type: number, description: Planning time as MoveIt reports it, on MoveIt's own clock.}
+        planning_duration_s: {type: number, description: "Whole plan request in the bridge node, CLOCK_MONOTONIC_RAW."}
+        moveit_planning_time_s: {type: number, description: "Planning time as MoveIt reports it, on MoveIt's own clock."}
     Trajectory:
       type: object
       additionalProperties: false

@@ -57,9 +57,14 @@ def check_rigid(matrix: Sequence[Sequence[float]]) -> None:
         - r[0][1] * (r[1][0] * r[2][2] - r[1][2] * r[2][0])
         + r[0][2] * (r[1][0] * r[2][1] - r[1][1] * r[2][0])
     )
-    if abs(det - 1.0) > RIGID_TOLERANCE:
+    if det < 0.0:
         raise NotRigidError(
             f"the rotation block has determinant {det:.6g}; reflections are not allowed"
+        )
+    if abs(det - 1.0) > RIGID_TOLERANCE:
+        raise NotRigidError(
+            f"the determinant of the rotation block differs from 1 by {det - 1.0:.3g}; "
+            "scale is not allowed"
         )
 
 

@@ -24,6 +24,8 @@ import numpy as np
 from numpy.typing import NDArray
 
 Matrix = NDArray[np.float64]
+#: Three coordinates or components, as a sequence or an array.
+Vector = Sequence[float] | NDArray[np.float64]
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 #: ROS domain of the test stack, and where its HTTP adapter listens.
@@ -74,20 +76,20 @@ def run_script(*arguments: str, timeout_s: float = 300.0) -> subprocess.Complete
 # --------------------------------------------------------------------------- geometry
 
 
-def unit(vector: Sequence[float]) -> NDArray[np.float64]:
+def unit(vector: Vector) -> NDArray[np.float64]:
     """Return ``vector`` scaled to length one."""
     array = np.asarray(vector, dtype=np.float64)
     return array / np.linalg.norm(array)
 
 
-def translation(xyz: Sequence[float]) -> Matrix:
+def translation(xyz: Vector) -> Matrix:
     """Return a pure translation ``T_parent_from_child`` (metres)."""
     matrix = np.eye(4)
     matrix[:3, 3] = xyz
     return matrix
 
 
-def pointing_pose(tip_position: Sequence[float], pointing_direction: Sequence[float]) -> Matrix:
+def pointing_pose(tip_position: Vector, pointing_direction: Vector) -> Matrix:
     """Return ``T_base_link_from_pointer_tip`` for a tip position and a pointing direction.
 
     The pointing axis is ``pointer_tip +z``. The roll about that axis is fixed by keeping
@@ -104,9 +106,7 @@ def pointing_pose(tip_position: Sequence[float], pointing_direction: Sequence[fl
     return pose
 
 
-def ellipsoid_exit_distance(
-    point: Sequence[float], direction: Sequence[float], semi_axes: Sequence[float]
-) -> float:
+def ellipsoid_exit_distance(point: Vector, direction: Vector, semi_axes: Vector) -> float:
     """Distance from a point inside an origin-centred ellipsoid to its surface along a ray."""
     scale = 1.0 / np.asarray(semi_axes, dtype=np.float64)
     p = np.asarray(point, dtype=np.float64) * scale
@@ -121,8 +121,8 @@ def ellipsoid_exit_distance(
 
 def standoff_pose(
     T_base_from_phantom: Matrix,
-    target_in_phantom: Sequence[float],
-    approach_in_phantom: Sequence[float],
+    target_in_phantom: Vector,
+    approach_in_phantom: Vector,
     standoff_m: float = STANDOFF_M,
 ) -> Matrix:
     """Pointer-tip pose at the standoff distance outside the phantom, aimed at a target.

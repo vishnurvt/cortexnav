@@ -20,7 +20,7 @@ mock_components/GenericSystem, and the launch refuses to start if the processed
 description names any other hardware plugin.
 """
 
-import math
+import json
 import os
 import xml.etree.ElementTree as ET
 
@@ -40,6 +40,7 @@ from launch.event_handlers import OnProcessExit
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
+from mri_robot_bridge.default_scene import default_scene_parameters
 
 MOCK_HARDWARE_PLUGIN = "mock_components/GenericSystem"
 
@@ -63,47 +64,6 @@ def assert_mock_hardware(urdf_xml):
                 "refusing to launch: ros2_control block '{}' declares hardware plugin(s) {}; "
                 "only {} is allowed".format(block.get("name"), plugins, MOCK_HARDWARE_PLUGIN)
             )
-
-
-def quaternion_from_rpy(roll, pitch, yaw):
-    """Quaternion (x, y, z, w) of fixed-axis roll, pitch, yaw in radians."""
-    cr, sr = math.cos(roll / 2.0), math.sin(roll / 2.0)
-    cp, sp = math.cos(pitch / 2.0), math.sin(pitch / 2.0)
-    cy, sy = math.cos(yaw / 2.0), math.sin(yaw / 2.0)
-    return [
-        sr * cp * cy - cr * sp * sy,
-        cr * sp * cy + sr * cp * sy,
-        cr * cp * sy - sr * sp * cy,
-        cr * cp * cy + sr * sp * sy,
-    ]
-
-
-def default_scene_parameters(workcell):
-    """Turn the default workcell file into the bridge node's default_scene parameters."""
-    if workcell.get("frame_id") != "base_link":
-        raise RuntimeError("the default workcell must be expressed in base_link")
-    scene = {"revision": str(workcell["scene_revision"]), "object_ids": []}
-    for item in workcell["objects"]:
-        kind = item["type"]
-        if kind == "box":
-            dimensions = [float(v) for v in item["size_m"]]
-        elif kind == "cylinder":
-            dimensions = [float(item["radius_m"]), float(item["height_m"])]
-        elif kind == "sphere":
-            dimensions = [float(item["radius_m"])]
-        else:
-            raise RuntimeError(
-                "default workcell object '{}' has unsupported type '{}'".format(item["id"], kind)
-            )
-        scene["object_ids"].append(str(item["id"]))
-        scene[str(item["id"])] = {
-            "type": kind,
-            "dimensions": dimensions,
-            "position": [float(v) for v in item["translation_m"]],
-            "orientation_xyzw": quaternion_from_rpy(*[float(v) for v in item["rotation_rpy_rad"]]),
-            "allowed_base_contact": bool(item.get("allowed_base_contact", False)),
-        }
-    return {"default_scene": scene}
 
 
 def launch_setup(context, *args, **kwargs):
@@ -142,9 +102,10 @@ def launch_setup(context, *args, **kwargs):
         "publish_transforms_updates": True,
         "publish_robot_description_semantic": True,
     }
-    default_scene = default_scene_parameters(
-        load_yaml(description_share, "config/workcell_default.yaml")
-    )
+    with open(
+        os.path.join(description_share, "config", "workcell_default.json"), encoding="utf-8"
+    ) as handle:
+        default_scene = default_scene_parameters(json.load(handle))
     ros2_controllers = os.path.join(description_share, "config", "ros2_controllers.yaml")
     bridge_parameters = os.path.join(bringup_share, "config", "bridge.yaml")
     rviz_config = os.path.join(bringup_share, "rviz", "cortexnav.rviz")

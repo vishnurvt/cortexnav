@@ -57,7 +57,7 @@ def axis_angle_to_rotation(axis: NDArray[np.float64], angle: float) -> Matrix:
     return np.eye(3) + np.sin(angle) * k + (1.0 - np.cos(angle)) * (k @ k)
 
 
-def homogeneous(rotation: Matrix, translation: Sequence[float]) -> Matrix:
+def homogeneous(rotation: Matrix, translation: Sequence[float] | Matrix) -> Matrix:
     """Assemble a 4x4 rigid transform from a rotation and a translation in metres."""
     out = np.eye(4)
     out[:3, :3] = rotation

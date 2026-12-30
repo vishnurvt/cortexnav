@@ -19,7 +19,6 @@ Routes:
 from __future__ import annotations
 
 import json
-import math
 import re
 import sys
 import threading
@@ -34,27 +33,13 @@ from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 from . import errors, validation
 from .adapter import BridgeAdapter
 from .errors import ApiError
+from .payload import declared_body_length, finite_json
 
 BIND_ADDRESS = "127.0.0.1"
 
 _EXECUTE_PATH = re.compile(r"^/v1/plans/([^/]+)/execute$")
 
 Response = tuple[int, dict[str, Any]]
-
-
-def finite_json(value: Any) -> Any:
-    """Copy of a JSON-like value with every non-finite number replaced by ``None``.
-
-    JSON has no NaN or infinity. A response never carries one; a value that cannot be
-    expressed is reported as null.
-    """
-    if isinstance(value, float):
-        return value if math.isfinite(value) else None
-    if isinstance(value, dict):
-        return {key: finite_json(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [finite_json(item) for item in value]
-    return value
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -91,26 +76,13 @@ class _Handler(BaseHTTPRequestHandler):
             self.wfile.write(payload)
 
     def _read_body(self) -> bytes:
-        length_text = self.headers.get("Content-Length")
-        if length_text is None:
-            return b""
         try:
-            length = int(length_text)
-        except ValueError as error:
-            raise ApiError(
-                errors.INVALID_INPUT, "Content-Length is not a number", "body"
-            ) from error
-        if length < 0:
-            raise ApiError(errors.INVALID_INPUT, "Content-Length is negative", "body")
-        if length > validation.MAX_BODY_BYTES:
+            length = declared_body_length(self.headers.get("Content-Length"))
+        except ApiError:
             # The body is not read, so the connection cannot be reused.
             self.close_connection = True
-            raise ApiError(
-                errors.PAYLOAD_TOO_LARGE,
-                f"the request body is {length} bytes; the limit is {validation.MAX_BODY_BYTES}",
-                "body",
-            )
-        return self.rfile.read(length)
+            raise
+        return self.rfile.read(length) if length else b""
 
     def _json_body(self, required: bool) -> dict[str, Any]:
         raw = self._read_body()

@@ -20,6 +20,8 @@ case "$mode" in
       ros2 launch mri_robot_bringup robot.launch.py rviz:=false "domain:=$domain"
     ;;
   test)
+    # The tests import the navigation core from the source tree.
+    export PYTHONPATH="/srv/cortexnav/src${PYTHONPATH:+:$PYTHONPATH}"
     exec "$CORTEXNAV_TEST_VENV/bin/python" -m pytest tests/robot -q "$@"
     ;;
   *)

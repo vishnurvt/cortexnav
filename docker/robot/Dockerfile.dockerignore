@@ -1,13 +1,19 @@
 # Build context filter for docker/robot/Dockerfile: only what the image copies.
 *
 !pyproject.toml
+!requirements.lock
 !ros2_ws/src
+!fixtures/manifests
+!src/mri_robot_core
+!src/mri_robot_tracking
 !scripts/robot
 !scripts/robot_build.sh
 !scripts/robot_up.sh
 !scripts/robot_down.sh
 !interfaces/robot_bridge_v1.yaml
 !tests/robot
+!tests/unit/conftest.py
+!tests/unit/robot_adapter
 !docker/robot/entrypoint.sh
 **/__pycache__
 ros2_ws/build

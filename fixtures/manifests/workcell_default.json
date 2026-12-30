@@ -2,7 +2,7 @@
   "schema": "cortexnav.workcell",
   "schema_version": 1,
   "id": "workcell-default",
-  "revision": 1,
+  "revision": 2,
   "description": "Simulated workcell. base_link is the UR5e base on the table top, z = 0 is the table surface. Lengths are metres, angles are radians, T_A_from_B maps B into A.",
   "robot_model": "UR5e",
   "table": {
@@ -13,6 +13,27 @@
     "center_m": [0.4, 0.0, -0.025]
   },
   "obstacles": [],
+  "tracking_hardware": {
+    "status": "Declared model of a rigid marker plate and of a bench camera on a post. The sizes are chosen, not measured on any device.",
+    "marker_board": {
+      "thickness_m": 0.02,
+      "reason": "The printed sheet on its rigid carrier, as thick as the base plate it is fixed to, so that no path is planned under the plate."
+    },
+    "camera_body": {
+      "id": "camera_body",
+      "size_m": [0.06, 0.06, 0.1],
+      "center_in_camera_m": [0.0, 0.0, -0.03],
+      "reason": "A bench camera with its lens, 60 mm square and 100 mm long on the optical axis, with the optical centre 20 mm behind the front of the lens."
+    },
+    "camera_mount": {
+      "id": "camera_mount",
+      "section_m": [0.04, 0.04],
+      "behind_camera_m": 0.05,
+      "base_z_m": -0.05,
+      "top_above_camera_m": 0.05,
+      "reason": "A 40 mm square post behind the lens, from the level of the table's underside to 50 mm above the optical centre, so that it stays out of the image."
+    }
+  },
   "nominal_T_base_link_from_phantom": [
     [1.0, 0.0, 0.0, 0.45],
     [0.0, 1.0, 0.0, 0.0],

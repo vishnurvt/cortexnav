@@ -27,6 +27,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from core_support import equipped_cell
 from robot_support import (
     BRIDGE_URL,
     PHANTOM_ORIGIN_M,
@@ -38,6 +39,9 @@ from robot_support import (
     workcell_scene,
 )
 from urdf_fk import UrdfKinematics
+
+from mri_robot_core.geometry import PhantomSurfaces
+from mri_robot_core.workcell import CollisionScene, Workcell, build_collision_scene
 
 _BODY_PASSED = pytest.StashKey[bool]()
 
@@ -52,6 +56,8 @@ RESULT_COLUMNS = (
     "final_state",
     "position_error_m",
     "orientation_error_rad",
+    "pointing_error_m",
+    "final_joint_error_rad",
     "bridge_vs_fk_position_m",
     "bridge_vs_fk_orientation_rad",
     "planning_duration_s",
@@ -172,6 +178,25 @@ def phantom_scene(
     assert reply.status == 200, reply.body
     assert reply.body["scene_revision"] == revision
     return revision
+
+
+@pytest.fixture(scope="session")
+def core_cell() -> tuple[Workcell, PhantomSurfaces]:
+    """The navigation core's workcell and phantom with the tracking hardware installed."""
+    return equipped_cell()
+
+
+@pytest.fixture
+def core_scene(
+    idle_robot: RobotClient, core_cell: tuple[Workcell, PhantomSurfaces]
+) -> CollisionScene:
+    """Apply the core's collision scene for the nominal phantom pose, exactly as it writes it."""
+    workcell, phantom = core_cell
+    scene = build_collision_scene(workcell, workcell.nominal_phantom_pose(), phantom)
+    reply = idle_robot.put_scene(scene.to_bridge())
+    assert reply.status == 200, reply.body
+    assert reply.body["scene_revision"] == scene.label
+    return scene
 
 
 def _results_path() -> Path:

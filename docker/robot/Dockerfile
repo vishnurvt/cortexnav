@@ -67,25 +67,30 @@ USER cortexnav
 WORKDIR /srv/cortexnav
 
 # The tests talk to the stack over HTTP only. Their interpreter is a virtual environment,
-# never the system Python that ROS uses. The versions are the ones in requirements.lock.
+# never the system Python that ROS uses. It holds exactly the versions of requirements.lock,
+# because the tests build their scenes and approach poses with the navigation core.
+COPY --chown=cortexnav:cortexnav requirements.lock ./
 RUN python3 -m venv "$CORTEXNAV_TEST_VENV" \
- && "$CORTEXNAV_TEST_VENV/bin/pip" install --no-cache-dir \
-      pytest==9.2.0 \
-      pytest-timeout==2.4.0 \
-      numpy==2.2.6 \
-      pyyaml==6.0.5 \
-      jsonschema==4.26.0 \
-      openapi-spec-validator==0.9.0
+ && "$CORTEXNAV_TEST_VENV/bin/pip" install --no-cache-dir --require-hashes -r requirements.lock
 
 COPY --chown=cortexnav:cortexnav pyproject.toml ./
 COPY --chown=cortexnav:cortexnav ros2_ws/src ros2_ws/src
+COPY --chown=cortexnav:cortexnav fixtures/manifests fixtures/manifests
+COPY --chown=cortexnav:cortexnav src/mri_robot_core src/mri_robot_core
+COPY --chown=cortexnav:cortexnav src/mri_robot_tracking src/mri_robot_tracking
 COPY --chown=cortexnav:cortexnav scripts/robot scripts/robot
 COPY --chown=cortexnav:cortexnav scripts/robot_build.sh scripts/robot_up.sh scripts/robot_down.sh scripts/
 COPY --chown=cortexnav:cortexnav interfaces/robot_bridge_v1.yaml interfaces/
 COPY --chown=cortexnav:cortexnav tests/robot tests/robot
+COPY --chown=cortexnav:cortexnav tests/unit/conftest.py tests/unit/conftest.py
+COPY --chown=cortexnav:cortexnav tests/unit/robot_adapter tests/unit/robot_adapter
 COPY --chown=cortexnav:cortexnav docker/robot/entrypoint.sh /usr/local/bin/cortexnav-robot
 
-RUN bash scripts/robot_build.sh && bash scripts/robot/unit_tests.sh
+# The workspace build installs fixtures/manifests/workcell_default.json as the start-up
+# scene. The adapter's Python modules are then tested without a running stack.
+RUN bash scripts/robot_build.sh && bash scripts/robot/unit_tests.sh \
+ && PYTHONPATH=/srv/cortexnav/src "$CORTEXNAV_TEST_VENV/bin/python" \
+      -m pytest tests/unit/robot_adapter -q
 
 # The adapter listens on 127.0.0.1 inside the container. It is not published; reach it
 # from the container itself (the "test" command does) or share the host's network

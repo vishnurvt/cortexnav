@@ -50,9 +50,14 @@ translates them; it does no kinematics, interpolation or planning of its own.
 `GET /v1/robot_model` returns the file's content and whether the loaded URDF agrees with it.
 
 The default workcell is the table from `docs/architecture.md`, a 1.6 x 1.2 x 0.05 m box
-whose top is the plane z = 0 of `base_link` (`config/workcell_default.yaml`). The bridge
-applies it at start under the revision `builtin-default-workcell-1`. The phantom is not
-part of it; it arrives at run time through `PUT /v1/scene`.
+whose top is the plane z = 0 of `base_link`. It has one description, the workcell manifest
+`fixtures/manifests/workcell_default.json` that the navigation core also reads. The build
+installs that file with `mri_robot_description`, and the launch file turns its table and
+fixed obstacles into the scene the bridge applies at start
+(`mri_robot_bridge/default_scene.py`). The revision of that scene is
+`builtin-<workcell id>-r<workcell revision>`, at present `builtin-workcell-default-r2`. The
+phantom, the marker plate and the camera are not part of it; they arrive at run time
+through `PUT /v1/scene`.
 
 The home configuration is `[0, -1.5708, 1.5708, -1.5708, -1.5708, 0]` rad
 (`config/initial_positions.yaml`); the stack always starts there, with the pointer above
@@ -140,6 +145,13 @@ at z = 0); with the flag the state is valid; a pose that puts the pointer into t
 refused in both cases. Planning tests the links that the planning group moves. The fixed
 base is not among them, so the flag does not relax anything that planning checks.
 
+The navigation core builds the scene with `mri_robot_core.workcell.build_collision_scene`
+and sends `CollisionScene.to_bridge()` as the request body, unchanged. Its `scene_revision`
+is the core's revision number written as text, derived from the content, so the rule above
+(same revision, same content) holds by construction. The core's scene has six objects:
+`table`, `phantom_body` (a mesh), `phantom_base_plate`, `phantom_marker_board`,
+`camera_body` and `camera_mount`. `docs/navigation.md` says where the last three come from.
+
 ## HTTP interface
 
 The complete contract is `interfaces/robot_bridge_v1.yaml` (OpenAPI 3.1) with a schema and
@@ -221,6 +233,7 @@ exact packages and versions. The scripts read `CORTEXNAV_ROS_PREFIX` (build outp
 ```bash
 scripts/robot_build.sh              # colcon build, Release; --clean starts from scratch
 scripts/robot/unit_tests.sh         # C++ unit tests of the bridge support library
+python -m pytest tests/unit/robot_adapter -q   # the adapter's Python modules, without ROS
 
 scripts/robot_up.sh                 # start on ROS domain 77, wait for readiness
 scripts/robot_up.sh --rviz          # the same, with RViz on the current display
@@ -270,9 +283,52 @@ interface document PyYAML, `jsonschema` and `openapi-spec-validator`.
 - `test_http_contract.py`: paths, methods, malformed bodies, field validation, events.
 - `test_openapi_contract.py`: the interface document is valid, its examples satisfy its
   schemas, and live responses satisfy the documented schema for their operation and status.
+- `test_core_scene.py`: the navigation core's collision scene is sent exactly as the core
+  writes it. The bridge reports the core's revision and the six object ids, the same body
+  again changes nothing, and a goal inside the marker plate, the camera post or the phantom
+  is refused with that object named.
+- `test_core_approaches.py`: eight approach poses computed by the core (three phantom
+  targets with the default direction rule, five chosen directions) are planned and executed
+  with the marker plate and the camera in the scene, and all 24 targets of the phantom
+  design are planned with the default rule. Endpoint and pointing error are measured with
+  `robot_measurement.py`.
+- `test_planner_scenarios.py`: the four cases of the workcell manifest that the planner
+  must refuse (`target-beyond-reach`, `phantom-outside-workspace`, `approach-blocked`,
+  `standoff-inside-table`), built by `build_scenario` and marked `failure_scenario`. Each
+  returns `TARGET_UNREACHABLE` with the reason, and the robot does not move.
+- `test_robot_measurement.py`: the measurement helper on a two-joint arm with hand-derived
+  answers, and against the core's own error definitions. It needs no stack.
+
+`tests/unit/robot_adapter` needs neither ROS nor a running stack. It loads the adapter's
+Python package from the source tree and covers request validation (malformed bodies,
+non-finite numbers, unknown members, millimetres where metres are expected), the body
+length limit, the error envelope, the rigid-transform helpers, the start-up scene, the
+hardware identity check and the robot model document. It also holds the core's
+`to_bridge()` output against the request schema of the interface document and against the
+adapter's own validator, and checks that every member of every schema in the interface
+document is a schema keyword.
+
+### Measuring an executed plan
+
+`tests/robot/robot_measurement.py` is importable by anything that has `tests/robot` on its
+`sys.path`:
+
+```python
+measure_execution(plan, final_state, kinematics, target_base_link_m) -> ExecutionMeasurement
+```
+
+`plan` is the body of a successful `POST /v1/plans` reply, `final_state` the body of
+`GET /v1/state` read after the execution ended, `kinematics` a `urdf_fk.UrdfKinematics` of
+the description the stack loaded, and `target_base_link_m` the internal target in
+`base_link`. The achieved tip pose is computed from the reported joint angles alone. The
+result holds `tcp_translation_error_m`, `tcp_rotation_error_rad`, `pointing_error_m`,
+`final_joint_error_rad` (reported joints against the last trajectory point),
+`bridge_vs_fk_translation_m` and `bridge_vs_fk_rotation_rad` (the pose the bridge reports
+against forward kinematics) and the achieved `T_base_link_from_pointer_tip`. The error
+definitions are the ones in `docs/navigation.md`.
 
 Each test appends a row to a results file: plan outcome, endpoint position and orientation
-error, planning time, execution duration, stop timing. `CORTEXNAV_ROBOT_RESULTS` names the
+error, pointing error, planning time, execution duration, stop timing. `CORTEXNAV_ROBOT_RESULTS` names the
 file (`.csv` gives CSV, anything else JSON Lines); the default is
 `$CORTEXNAV_HOME/results/robot_test_results.jsonl`.
 

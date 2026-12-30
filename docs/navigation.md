@@ -74,6 +74,30 @@ The scene revision is taken from the SHA-256 of the objects. Any change to a sha
 
 Build a scene when a plan is requested, not for every tracking sample. The measured phantom pose differs slightly each time, and so would the revision.
 
+`CollisionScene.to_bridge()` is the body of the robot bridge's `PUT /v1/scene`, to be sent unchanged. Tests hold it against the request schema in `interfaces/robot_bridge_v1.yaml` and send it to the running stack. Object ids are at most 64 characters, the bridge's limit.
+
+### The marker plate and the camera
+
+Tracking needs a marker plate on the phantom and a camera beside the table. The pointer must not pass through either, so both are collision objects. `tracking_geometry(workcell, tracking_manifest)` produces them from the two manifests:
+
+| Object | Id | Frame | Where it comes from |
+|---|---|---|---|
+| Marker plate | `phantom_marker_board` | `phantom` | Footprint: the marker grid plus its white margin, from the board calibration (0.206 x 0.168 m). Pose: the inverse of `T_marker_board_from_phantom`. Thickness: declared, along `marker_board +z` |
+| Camera body | `camera_body` | `base_link` | A declared box in the `camera` frame, placed with `T_base_link_from_camera` |
+| Camera mount | `camera_mount` | `base_link` | A declared vertical post behind the camera, placed from the same transform |
+
+The plate moves with the phantom and belongs to its attachments. The camera stands still and belongs to the workcell's obstacles. `tracking_geometry(...).install(workcell, phantom)` returns the workcell and the phantom with these parts added. Use that pair for every scene and every check, so that the scene and the geometry it is compared with are the same.
+
+Nothing about the plate's footprint or the two poses is typed in twice: they are read from the tracking calibration. What the calibration does not hold is declared in `tracking_hardware` of the workcell manifest. These are chosen sizes of a rigid plate and of a bench camera on a post, not measurements of any device:
+
+| Declared | Value | Reason |
+|---|---|---|
+| Plate thickness | 0.02 m | The printed sheet on its rigid carrier, as thick as the base plate it is fixed to, so that no path is planned under the plate |
+| Camera body | 0.06 x 0.06 x 0.10 m, centred 0.03 m behind the optical centre | A bench camera with its lens, 100 mm long on the optical axis, with the optical centre 20 mm behind the front of the lens |
+| Camera mount | 0.04 x 0.04 m post, 0.05 m behind the optical centre, from z = -0.05 m to 0.05 m above the optical centre | A post behind the lens from the level of the table's underside, so that it stays out of the image |
+
+With the shipped manifests the plate lies beside the base plate, 1.4 mm above the table at its lowest corner, and the post stands at (0.621, 0.705) m in `base_link`, outside the table's edge and outside the camera image. A camera that looks straight down has no "behind", and the mount is then refused with `INVALID_INPUT`.
+
 ## What is checked before planning
 
 `check_planning` returns every failing condition, not just the first. Each is a structured error with an explanation and a way to recover.
@@ -175,4 +199,4 @@ They are stored in `fixtures/manifests/workcell_default.json`. They are research
 
 ## Scenarios
 
-The workcell manifest also holds cases that must fail: a target beyond reach, a phantom outside the workspace, an approach blocked by an obstacle, a standoff pose inside the table, a target outside the phantom, and a direction through the base plate. Each states whether geometry or the planner must refuse it and with which code. `build_scenario` turns one into a collision scene and a pose request.
+The workcell manifest also holds cases that must fail: a target beyond reach, a phantom outside the workspace, an approach blocked by an obstacle, a standoff pose inside the table, a target outside the phantom, and a direction through the base plate. Each states whether geometry or the planner must refuse it and with which code. `build_scenario` turns one into a collision scene and a pose request. The four cases left to the planner are run against the real planner in `tests/robot/test_planner_scenarios.py`: each is refused with `TARGET_UNREACHABLE`, the two out-of-reach cases because no joint configuration exists, the blocked approach because the pointer would be inside the obstacle, and the standoff pose under the table because the pointer would be inside the table.
