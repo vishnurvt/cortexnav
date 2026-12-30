@@ -28,11 +28,21 @@ __all__ = [
     "REPOSITORY_ROOT",
     "AcquisitionGrid",
     "BenchmarkManifest",
+    "Box",
     "DegenerateCase",
+    "FailureInjection",
+    "FullStack",
     "ImageCase",
     "ImportGrid",
+    "InvalidationCase",
+    "LiveStack",
     "LoadedManifest",
+    "Placement",
     "Pose",
+    "Reach",
+    "Refusal",
+    "Robot",
+    "Speed",
     "load_manifest",
 ]
 
@@ -267,6 +277,171 @@ class Performance(CoreModel):
     warmup_policy: str
 
 
+class LiveStack(CoreModel):
+    """Where the suites that need real processes start them, and how long they wait.
+
+    The ports and the ROS domain are the benchmarks' own, apart from those of the product
+    and of the tests, so a run does not meet a service or a robot that is already there.
+    """
+
+    service_port: int = Field(ge=1024, le=65535)
+    bridge_port: int = Field(ge=1024, le=65535)
+    ros_domain: int = Field(ge=0, le=101)
+    robot_start_timeout_s: int = Field(ge=1)
+    tracking_seed: int
+    attempts: int = Field(ge=1)
+    policy: str
+
+
+class Placement(CoreModel):
+    """Where the simulated phantom stands: a shift of the workcell's nominal pose in
+    ``base_link`` and a turn about the phantom's own z axis."""
+
+    translation_m: Triple = (0.0, 0.0, 0.0)
+    yaw_rad: float = 0.0
+
+
+class Speed(CoreModel):
+    """Shares of the joint velocity and acceleration limits a plan may use."""
+
+    velocity_scaling: float = Field(gt=0.0, le=1.0)
+    acceleration_scaling: float = Field(gt=0.0, le=1.0)
+
+
+class Box(CoreModel):
+    """A box obstacle in ``base_link``, added to the default workcell."""
+
+    id: str
+    size_m: Triple
+    center_m: Triple
+
+
+class Reach(CoreModel):
+    """A target the pointer can be brought to.
+
+    ``target_id`` names a target of the phantom design as it is annotated in the reference
+    image. ``approach_direction`` is in the phantom frame, from the target outward; without
+    it the product's default rule applies, and without ``standoff_m`` its default distance.
+    """
+
+    id: str
+    description: str
+    target_id: str
+    phantom: Placement = Placement()
+    approach_direction: Triple | None = None
+    standoff_m: float | None = Field(default=None, gt=0.0)
+
+
+class Refusal(CoreModel):
+    """A request that must not lead to a plan, with the error code it must end with.
+
+    The target is a target of the design or, for a place that is none, a position in the
+    phantom frame. ``category`` is ``unreachable`` when the planner decides and ``invalid``
+    when the request already fails the navigation rules.
+    """
+
+    id: str
+    description: str
+    category: Literal["unreachable", "invalid"]
+    expected_code: str
+    target_id: str | None = None
+    target_position_phantom_m: Triple | None = None
+    phantom: Placement = Placement()
+    approach_direction: Triple | None = None
+    standoff_m: float | None = Field(default=None, gt=0.0)
+    obstacle: Box | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        if (self.target_id is None) == (self.target_position_phantom_m is None):
+            raise ValueError("give either target_id or target_position_phantom_m")
+        return self
+
+
+class StopCase(CoreModel):
+    """Stopping a slow motion on its way from one declared target to another."""
+
+    start: str
+    towards: str
+    repetitions: int = Field(ge=1)
+    after_joint_travel_rad: float = Field(gt=0.0)
+
+
+class InvalidationCase(CoreModel):
+    """One thing that is changed between planning and execution."""
+
+    change: Literal[
+        "target",
+        "registration",
+        "calibration",
+        "scene",
+        "phantom_pose",
+        "tracking_timeout",
+    ]
+    description: str
+    expected_code: str
+
+
+class Robot(CoreModel):
+    """Scenarios run through the service, the bridge, MoveIt and the mock hardware."""
+
+    repetitions: int = Field(ge=1)
+    normal: Speed
+    slow: Speed
+    age_poll_interval_s: float = Field(gt=0.0)
+    rest_observation_s: float = Field(gt=0.0)
+    reachable: tuple[Reach, ...] = Field(min_length=5)
+    refused: tuple[Refusal, ...] = Field(min_length=5)
+    stop: StopCase
+    invalidation: tuple[InvalidationCase, ...] = Field(min_length=1)
+    invalidation_target: str
+    scale: str
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        names = [case.id for case in self.reachable] + [case.id for case in self.refused]
+        if len(set(names)) != len(names):
+            raise ValueError("robot scenario ids must be unique")
+        reachable = {case.id for case in self.reachable}
+        for name in (self.stop.start, self.stop.towards, self.invalidation_target):
+            if name not in reachable:
+                raise ValueError(f"{name!r} is not a reachable scenario")
+        return self
+
+
+class FullStack(CoreModel):
+    """The normal and the interrupted run, and what is timed on the running service."""
+
+    motion_target: str
+    no_resume_observation_s: float = Field(gt=0.0)
+    project_save: Repetitions
+    project_reopen: Repetitions
+    requests_idle: Repetitions
+    requests_during_job: Repetitions
+    request_interval_s: float = Field(gt=0.0)
+    description: str
+
+
+class FailureInjection(CoreModel):
+    """How large the injected errors of the failure scenarios are."""
+
+    swapped_fiducials: tuple[str, str]
+    displaced_fiducial: str
+    displacement_m: Triple
+    collinear_spacing_m: float = Field(gt=0.0)
+    nearly_collinear_offset_m: float = Field(gt=0.0)
+    qform_shift_m: Triple
+    slice_shift_m: float = Field(gt=0.0)
+    image_case: str
+    delivery_delay_s: float = Field(gt=0.0)
+    marker_length_change_m: float = Field(gt=0.0)
+    camera_shift_m: float = Field(gt=0.0)
+    target_shift_m: Triple
+    phantom_push_m: Triple
+    motion_target: str
+    description: str
+
+
 class BenchmarkManifest(CoreModel):
     """The contents of ``benchmark_default.json``."""
 
@@ -280,6 +455,25 @@ class BenchmarkManifest(CoreModel):
     image_registration: ImageRegistration
     tracking: Tracking
     performance: Performance
+    live_stack: LiveStack
+    robot: Robot
+    full_stack: FullStack
+    failure_scenarios: FailureInjection
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        cases = {case.id for case in self.image_registration.cases}
+        if self.failure_scenarios.image_case not in cases:
+            raise ValueError("failure_scenarios.image_case names no image registration case")
+        reachable = {case.id for case in self.robot.reachable}
+        for name in (self.full_stack.motion_target, self.failure_scenarios.motion_target):
+            if name not in reachable:
+                raise ValueError(f"{name!r} is not a reachable robot scenario")
+        return self
+
+    def reach(self, scenario_id: str) -> Reach:
+        """The reachable robot scenario with this id."""
+        return next(case for case in self.robot.reachable if case.id == scenario_id)
 
 
 class LoadedManifest(CoreModel):

@@ -41,6 +41,12 @@ Each suite is a function that receives the manifest and a work directory and ret
 | `image_registration` | `registration_results.csv` | Image registration |
 | `tracking` | `tracking_results.csv`, `tracking_validity_results.csv` | Clean translation, clean orientation, stressed validity, timeout |
 | `performance` | `performance_results.csv` | none; timings are reported, not gated |
+| `robot` | `robot_results.csv` | Endpoint position and orientation, pointing geometry, invalidation |
+| `full_stack` | `full_stack_results.csv`, `performance_results.csv` | Persistence, cancellation |
+| `failure_scenarios` | `failure_scenarios.json` | none; every scenario must end as declared for the run to pass |
+| `slicer_window` | `full_stack_results.csv` | none of its own; its checks count towards persistence and cancellation |
+
+`robot`, `full_stack` and `failure_scenarios` start real processes and run in full mode only. The section on [suites on real processes](#suites-on-real-processes) says what they need.
 
 ### Numerical correctness
 
@@ -80,16 +86,68 @@ One further case lies outside the capture range. It is not part of the gate. It 
 
 The report also sets the tracker's predicted uncertainty against the observed error, grouped by the predicted value, for every frame that gave a pose.
 
+### Suites on real processes
+
+`robot`, `full_stack` and `failure_scenarios` drive the system as it is used: the service process, the robot bridge, MoveIt 2 and the ros2_control mock hardware. Requests go through the service's HTTP interface. The robot is a kinematic simulation, and the camera is the synthetic source of the tracking package.
+
+- **Processes of their own.** The suites start the service and the robot stack themselves, on the ports and the ROS domain that the manifest sets aside (`live_stack`), with a state directory inside the work directory. They refuse to start when a port or the domain is taken, and stop what they started, also after an error. A crash in a scenario is SIGKILL to the real process.
+- **The default rules.** The project uses the default workcell and its default validity policy, so tracking may be at most 0.25 s old. The relaxed limit of the test bench in `tests/system` is not used here.
+- **Attempts are counted.** On a busy machine a camera frame can come too late, and the product then refuses a plan or stops a motion, as it should. Such a run may be tried again up to the declared number of attempts. The row says how many it took and why each earlier one ended. No other outcome is tried again, and a run that uses up its attempts is a failure. Every robot row carries the load average of the machine. Run full mode on a machine that does nothing else.
+- **Blocked is not measured.** In quick mode, or where the robot workspace is missing, these suites have no rows. The run manifest, the gates and the report give the reason.
+
+The support code is in `benchmarks/live/`.
+
 ### Robot mock behaviour
 
-Six gates concern the robot side and the system as a whole: endpoint position and orientation for reachable presets, pointing geometry, invalidation of stale plans, persistence across a restart, and cancellation. They need the real planning and execution stack and the running service, and are measured by two suites that attach to this package:
+**Robot scenarios** (`benchmarks/suites/robot.py`). The scenarios are declared in the manifest under `robot`.
 
-| Suite name | Needs | Returns |
+| Kind | What is done | What is checked |
 |---|---|---|
-| `robot` | The robot workspace built and running | `robot_results.csv` rows: reachable, unreachable, invalid, invalidation and stop scenarios, with endpoint and pointing errors computed by the suite's own forward kinematics from the reported joints |
-| `full_stack` | The application, the service and the robot stack running | `full_stack_results.csv` rows for the persistence and cancellation checks of normal and interrupted runs, and `failure_scenarios.json` |
+| Reachable, five targets, several rounds | The simulated phantom is placed, the motion planned and executed | Position and orientation error of the pointer tip below 1 mm and 1 degree; distance of the target from the pointer's ray below 1 mm |
+| Unreachable or invalid, six requests | A plan is requested that must not come about | The declared error code; no motion started; no joint moved |
+| Stop during motion, twenty times | A stop is requested once a joint has turned by 0.05 rad in a slow motion | Time from the request to the acknowledgement and to the robot at rest; joints at rest afterwards |
+| Change after planning, six cases | Target, registration, calibration, scene or phantom pose is changed, or tracking times out, between planning and execution | Execution refused with the declared code; no motion started; no joint moved |
 
-Until a suite exists its gates read "not measured" in the report and in `gates.json`. Nothing stands in for them, and a gate without a measurement is never counted as passed. The row models, the gate definitions and the report sections for both suites are already in place, so adding a suite means writing `benchmarks/suites/<name>.py` with a `run(context)` function and moving its entry from `PLANNED` to `SUITES` in `benchmarks/registry.py`. The module documentation there states the row conventions.
+One declaration was corrected after its first run. The case 15 mm outside the phantom along +x expected `TARGET_OUTSIDE_PHANTOM`, but that point is also outside the scanned image, and the documented order of checks reports `INVALID_INPUT` for that first. The request had been refused and nothing had moved. The case is kept as `target-outside-image` with the code the documentation gives, and `target-outside-phantom` now uses a point outside the phantom and inside the image.
+
+The reached pose is computed by the benchmarks from the joints the robot reports. `benchmarks/live/kinematics.py` reads the robot description itself and shares no code with the product, the bridge or MoveIt; the description is the one whose hash the running bridge reports. It is compared with the standoff pose of the stored plan. Two pointing errors are given: to the target as the plan has it, which is the gate, and to the target of the phantom's design at the pose the phantom was placed at. The second includes the errors of registration and tracking.
+
+The stored execution keeps the largest gap between two checks of the motion monitor. It does not keep the tracking ages the monitor saw, so the suite reads the age over HTTP while the robot moves and reports how often it read. Both are reported and not gated.
+
+**Full-stack runs** (`benchmarks/suites/full_stack.py`). The normal run is the demonstration described by `fixtures/manifests/demo_default.json`, from its first step to its last. The interrupted run takes the same steps up to the first motion and is interrupted four times:
+
+| Interruption | Gate | What must hold |
+|---|---|---|
+| The service is killed while an image registration computes | Persistence | The project opens, the job reads `INTERRUPTED`, nothing of it is stored, earlier results and file hashes are unchanged, a rerun with the stored inputs succeeds |
+| The service is killed while the robot moves | Persistence | The motion ends as stopped and confirmed, nothing moves after the restart, tracking stays off, the old plan is refused |
+| A registration is cancelled while it computes | Cancellation | The job reads `CANCELLED`, its worker process is gone by process id, nothing is stored |
+| A motion is stopped | Cancellation | The robot's own action state reads `STOPPED` and the joints stay at rest |
+
+The normal run adds the checks of its restart step and its stop step to the same gates. Afterwards the running service is timed: saving, starting, reopening the project, the size of each stored file, the delay from an event's commit to its receipt, and the response time while idle and while a registration computes. These rows go to the performance table.
+
+**The run through the window** (`benchmarks/suites/slicer_window.py`). The application's window cannot be driven from the benchmarks, so its run is recorded where it is made. Make the interactive form of the demonstration, copy the `demo_summary.json` it writes into the evidence directory as `slicer_window_run.json`, and take it over:
+
+```
+python -m benchmarks --only slicer_window
+```
+
+Its steps become rows of kind `slicer_window` beside the other runs, and its restart and stop checks count towards the persistence and cancellation gates. Until the file exists the report says that no run through the window was measured. A summary of a headless run is refused.
+
+### Failure scenarios
+
+`benchmarks/failures/` declares fifteen scenarios and runs them in order against the running system. Several have more than one variant, for example covering the markers, delaying the frames and corrupting the calibration.
+
+| Module | Scenarios |
+|---|---|
+| `imaging.py` | Left/right orientation error; millimetres for metres; NIfTI qform against sform; mixed DICOM series and duplicate positions; missing or irregular slice geometry; collinear fiducials; swapped fiducials and outliers; image registration outside its capture range |
+| `motion.py` | Occlusion, delayed frames and corrupted calibration; target or calibration edited after planning; phantom moved during a motion; unreachable and blocked goals |
+| `outage.py` | Service killed during a registration; robot bridge absent before planning or killed during a motion; stored file missing or corrupted when a project is reopened |
+
+The expected outcome of a variant is written down as the exact text the observation will have, so a variant passes by equality and not by judgement. Where the user can recover, the recovery is part of the expectation: the corrected input is accepted, the job is run again, the file is restored. The sizes of the injected errors are in the manifest under `failure_scenarios`.
+
+Two checks are made for every variant. Everything the project held before the injection is read again and compared, and every stored file is hashed. And nothing may read as completed that was not confirmed: a plan that reads `SUCCEEDED` needs the robot bridge's own event of its end, a job its recorded transition from `RUNNING`.
+
+`failure_scenarios.json` holds the scenarios with what was injected, expected and observed, the two checks, and the codes, messages and identifiers behind them. The report shows expected and observed side by side for every scenario and every variant, unfolded. A scenario that did not end as declared gives exit code 1.
 
 ### Performance
 
@@ -109,14 +167,14 @@ python -m benchmarks --full
 | Option | Meaning |
 |---|---|
 | `--quick` | A fixed subset: a few minutes. The default |
-| `--full` | Every declared case |
+| `--full` | Every declared case, and the suites that start the service and the robot stack. Needs ROS 2 and the built robot workspace |
 | `--only SUITE` | Run one suite; may be repeated. The rows of the other suites are kept |
 | `--out DIR` | Evidence directory. Default `artifacts/evidence` |
 | `--work-dir DIR` | Keep rendered fixtures here and reuse them. Default: a temporary directory that is removed |
 | `--manifest FILE` | Another benchmark manifest |
 | `--report-only` | Run nothing; evaluate the gates and render the reports from the files in `--out` |
 
-Quick mode takes fewer random transforms, leaves out one import grid, registers three image pairs on smaller grids, runs five of the twelve tracking sequences and one real-time replay, and uses fewer timing repetitions. It runs every point-registration seed, because those are fast. The subset is fixed in the manifest, so two quick runs measure the same cases. A report always states which mode produced each part.
+Quick mode takes fewer random transforms, leaves out one import grid, registers three image pairs on smaller grids, runs five of the twelve tracking sequences and one real-time replay, and uses fewer timing repetitions. It runs every point-registration seed, because those are fast. The subset is fixed in the manifest, so two quick runs measure the same cases. It starts no service and no robot and runs without ROS; the results of an earlier full run on the same manifest are kept, and otherwise the robot parts are shown as not measured with the reason. A report always states which mode produced each part.
 
 A run writes, into the evidence directory:
 
@@ -124,12 +182,13 @@ A run writes, into the evidence directory:
 |---|---|
 | `registration_results.csv`, `tracking_results.csv`, `robot_results.csv` | One row per case, frame or scenario. Units are in the column names. A value that does not apply is an empty cell, never zero |
 | `numerical_results.csv`, `guard_results.csv`, `tracking_validity_results.csv`, `performance_results.csv`, `full_stack_results.csv` | The other tables behind the report |
+| `failure_scenarios.json` | Every injected failure with what was expected and observed |
 | `gates.json` | Every gate with its limit, measured value, sample count, status and source table |
 | `environment_manifest.json` | Operating system, processor, memory, graphics processor, Python and library versions, ROS and 3D Slicer versions, source commit and whether the tree had uncommitted changes, clock source. A value that could not be determined is recorded as unknown with the reason. No host name, user name or home directory is recorded |
-| `run_manifest.json` | The fixture manifest as it was read, its SHA-256, and for each suite the command, mode, times, case counts and notes |
+| `run_manifest.json` | The fixture manifest as it was read, its SHA-256, and for each suite the command, mode, times, case counts and notes, or the reason it did not run |
 | `benchmark_report.html`, `benchmark_report.md` | The reports |
 
-The exit code is 0 only if every gate of the suites that ran has passed. It is 1 if one of them failed or could not be measured, and 2 if a suite ended with an error. A suite that ends with an error has its rows cleared, so its gates cannot show the result of an earlier run. If the evidence directory holds results of a different fixture manifest, the tables are started afresh.
+The exit code is 0 only if every gate of the suites that ran has passed and every robot scenario, full-stack check and injected failure ended as declared. It is 1 if one of them did not or could not be measured, and 2 if a suite ended with an error. The suites that quick mode leaves out and an absent window run do not count against a run. A suite that ends with an error or is blocked has its rows cleared, so its gates cannot show the result of an earlier run. If the evidence directory holds results of a different fixture manifest, the tables are started afresh.
 
 A failed gate is a result. The fixture and the limit are not changed to make it pass; the report lists the cases behind it.
 
@@ -164,7 +223,15 @@ The service can render the same report for the stored results of one project wit
 python -m pytest tests/unit/reporting tests/unit/benchmarks -q
 ```
 
-`tests/unit/reporting/` covers the statistics, CSV round trips and damaged files, every gate in its passed, failed and not-measured state, the environment manifest, and the reports rendered from a small hand-written result set and from an empty one. `tests/unit/benchmarks/` covers the benchmarks' own error arithmetic against hand-derived values, the manifest and its loader, the runner and its exit codes, and each suite on a reduced case list. Some of those tests put a deliberate defect into the code under test, such as an inverse that forgets to rotate the translation or an importer that mirrors left and right, and check that the suite reports it and the gate fails.
+`tests/unit/reporting/` covers the statistics, CSV round trips and damaged files, every gate in its passed, failed and not-measured state, the environment manifest, and the reports rendered from a small hand-written result set and from an empty one. `tests/unit/benchmarks/` covers the benchmarks' own error arithmetic against hand-derived values, the manifest and its loader, the runner and its exit codes, and each suite that starts no process on a reduced case list. Some of those tests put a deliberate defect into the code under test, such as an inverse that forgets to rotate the translation or an importer that mirrors left and right, and check that the suite reports it and the gate fails.
+
+The failure scenarios also run as a test:
+
+```
+python -m pytest tests/system/test_failure_scenarios.py -q
+```
+
+It injects them with the same code as full mode and needs the robot workspace. The bookkeeping around the suites on real processes, the forward kinematics, the retry rule and the event reader are covered by the unit tests, which need no process.
 
 The benchmarks are outside `src`, so the type checker is pointed at them explicitly:
 

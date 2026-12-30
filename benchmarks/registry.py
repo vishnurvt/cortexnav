@@ -1,38 +1,24 @@
-"""The registry of benchmark suites and the two places where further suites attach.
+"""The registry of benchmark suites.
 
 A suite is a function that takes a :class:`~benchmarks.context.SuiteContext` and returns a
 :class:`~benchmarks.context.SuiteOutput`: rows for the result tables, how many cases it
 ran, and notes about the run. It writes no file itself; the runner merges the rows into the
-evidence directory.
+evidence directory. The suites are in :data:`SUITES`, in run order.
 
-Available suites, in run order, are in :data:`SUITES`.
+Suites on real processes
+------------------------
+``robot``, ``full_stack`` and ``failure_scenarios`` start the service and the robot stack
+and drive them. They run in full mode only and need the robot workspace. In quick mode, and
+where something they need is missing, they are recorded as not run with the reason
+(:class:`~benchmarks.context.SuiteBlockedError`), and their gates read as not measured.
+Nothing stands in for them.
 
-Extension points
-----------------
-Two suites need parts of the system that are built separately. They are declared in
-:data:`PLANNED` so the command line can name them, and the report shows their gates as not
-measured until they exist. Nothing stands in for them.
+``slicer_window`` runs nothing. It takes over the record of a run made through the
+application's window (``slicer_window_run.json`` in the evidence directory) and is recorded
+as not run until that file exists.
 
-``robot``
-    Robot scenarios through the real planning and execution stack: at least five reachable
-    targets and five unreachable or invalid ones, plus stale-plan and stop scenarios. The
-    suite returns ``robot_results.csv`` rows
-    (:class:`mri_robot_core.reporting.RobotRow`). ``category`` is ``reachable``,
-    ``unreachable``, ``invalid``, ``invalidation`` or ``stop``; endpoint and pointing
-    errors are computed by the suite's own forward kinematics from the reported joints;
-    ``invalidation_outcome`` is ``execution_prevented`` or ``stale_plan_executed``.
-
-``full_stack``
-    Normal and interrupted runs through the application, the service and the robot stack.
-    The suite returns ``full_stack_results.csv`` rows
-    (:class:`mri_robot_core.reporting.StackCheckRow`) whose ``gate`` is ``persistence`` or
-    ``cancellation``, and writes ``failure_scenarios.json`` with
-    :func:`mri_robot_core.reporting.write_failure_scenarios`.
-
-To add one: write ``benchmarks/suites/<name>.py`` with a ``run(context)`` function, move
-its entry from :data:`PLANNED` to :data:`SUITES` with the tables it owns, and add its cases
-to the benchmark manifest. The gates for both are already declared in
-:mod:`mri_robot_core.reporting.gates` and need no change.
+To add a suite: write ``benchmarks/suites/<name>.py`` with a ``run(context)`` function, add
+an entry here with the rows it owns, and add its cases to the benchmark manifest.
 """
 
 from __future__ import annotations
@@ -44,24 +30,35 @@ from typing import Any, Final
 from benchmarks.context import SuiteContext, SuiteOutput
 from benchmarks.suites import (
     coordinates,
+    failure_scenarios,
+    full_stack,
     guards,
     image_import,
     image_registration,
     performance,
     point_registration,
+    robot,
+    slicer_window,
     tracking,
 )
 from mri_robot_core.models import CoreModel
 from mri_robot_core.reporting import (
+    FULL_STACK_FILE,
     GUARD_FILE,
     NUMERICAL_FILE,
     PERFORMANCE_FILE,
     REGISTRATION_FILE,
+    ROBOT_FILE,
     TRACKING_FILE,
     VALIDITY_FILE,
 )
 
-__all__ = ["PLANNED", "SUITES", "Suite", "suite_names"]
+__all__ = ["SUITES", "Suite", "suite_names"]
+
+_NEEDS_PROCESSES: Final = (
+    "quick mode starts no processes. This suite starts the service and the robot stack; run "
+    "it with --full."
+)
 
 
 @dataclass(frozen=True)
@@ -70,12 +67,15 @@ class Suite:
 
     ``owns`` maps a table file to the test that picks this suite's rows out of it. When the
     suite runs again, exactly those rows are replaced and the rest of the file is kept.
+    ``full_only`` is empty for a suite that also runs in quick mode; otherwise it says why
+    the suite does not.
     """
 
     name: str
     title: str
     run: Callable[[SuiteContext], SuiteOutput]
     owns: Mapping[str, Callable[[Any], bool]] = field(default_factory=dict)
+    full_only: str = ""
 
 
 def _all(_row: CoreModel) -> bool:
@@ -122,27 +122,49 @@ def _load() -> dict[str, Suite]:
             {REGISTRATION_FILE: _kind_is("image")},
         ),
         Suite("tracking", "Tracking", tracking.run, {TRACKING_FILE: _all, VALIDITY_FILE: _all}),
-        Suite("performance", "Performance", performance.run, {PERFORMANCE_FILE: _all}),
+        Suite(
+            "performance",
+            "Performance",
+            performance.run,
+            {PERFORMANCE_FILE: lambda row: row.metric not in full_stack.METRICS},
+        ),
+        Suite(
+            "robot",
+            "Robot scenarios",
+            robot.run,
+            {ROBOT_FILE: _all},
+            full_only=_NEEDS_PROCESSES,
+        ),
+        Suite(
+            "full_stack",
+            "Runs through the whole stack",
+            full_stack.run,
+            {
+                FULL_STACK_FILE: lambda row: row.run_kind != slicer_window.RUN_KIND,
+                PERFORMANCE_FILE: lambda row: row.metric in full_stack.METRICS,
+            },
+            full_only=_NEEDS_PROCESSES,
+        ),
+        Suite(
+            "failure_scenarios",
+            "Failure scenarios",
+            failure_scenarios.run,
+            full_only=_NEEDS_PROCESSES,
+        ),
+        Suite(
+            "slicer_window",
+            "Run through the application's window",
+            slicer_window.run,
+            {FULL_STACK_FILE: lambda row: row.run_kind == slicer_window.RUN_KIND},
+        ),
     )
     return {suite.name: suite for suite in suites}
 
 
 SUITES: Final[Mapping[str, Suite]] = _load()
-"""Every available suite, in the order a full run takes them."""
-
-PLANNED: Final[Mapping[str, str]] = {
-    "robot": (
-        "robot scenarios through the planning and execution stack; needs the robot "
-        "workspace to be built and running"
-    ),
-    "full_stack": (
-        "normal and interrupted runs through the application, the service and the robot "
-        "stack; needs all three to be running"
-    ),
-}
-"""Suites that are declared but not yet available, with what each still needs."""
+"""Every suite, in the order a full run takes them."""
 
 
 def suite_names() -> tuple[str, ...]:
-    """Names of the available suites, in run order."""
+    """Names of the suites, in run order."""
     return tuple(SUITES)

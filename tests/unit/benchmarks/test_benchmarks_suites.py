@@ -20,7 +20,7 @@ import pytest
 from benchmarks import metrics
 from benchmarks.context import SuiteContext, SuiteOutput
 from benchmarks.manifest import BenchmarkManifest
-from benchmarks.registry import PLANNED, SUITES, suite_names
+from benchmarks.registry import SUITES, suite_names
 from benchmarks.suites import coordinates, image_import, image_registration, point_registration
 
 from mri_robot_core import coordinates as coordinate_library
@@ -44,7 +44,7 @@ def gate(tables: ResultTables, identifier: str) -> Any:
     return next(item for item in evaluate_gates(tables) if item.id == identifier)
 
 
-def test_the_registry_lists_the_suites_in_run_order_and_the_two_still_to_come() -> None:
+def test_the_registry_lists_the_suites_in_run_order() -> None:
     assert suite_names() == (
         "coordinates",
         "import",
@@ -53,9 +53,18 @@ def test_the_registry_lists_the_suites_in_run_order_and_the_two_still_to_come() 
         "image_registration",
         "tracking",
         "performance",
+        "robot",
+        "full_stack",
+        "failure_scenarios",
+        "slicer_window",
     )
-    assert set(PLANNED) == {"robot", "full_stack"}
-    assert not set(PLANNED) & set(SUITES)
+
+
+def test_the_suites_that_start_processes_need_full_mode_and_say_so() -> None:
+    needing = {name for name, suite in SUITES.items() if suite.full_only}
+
+    assert needing == {"robot", "full_stack", "failure_scenarios"}
+    assert all("--full" in SUITES[name].full_only for name in needing)
 
 
 def test_every_table_row_belongs_to_exactly_one_suite(suite_output: Run) -> None:

@@ -52,6 +52,7 @@ __all__ = [
     "RUN_MANIFEST_SCHEMA",
     "Evidence",
     "FailureScenario",
+    "FailureVariant",
     "RunManifest",
     "SuiteRun",
     "load_evidence",
@@ -85,6 +86,9 @@ class SuiteRun(CoreModel):
     ``commit`` and ``dirty`` describe the source tree at that time and are empty when Git
     could not say. ``cases`` counts what the suite ran, by kind. ``files`` are the tables it
     wrote. ``notes`` are plain statements about the run, such as the warm-up policy.
+
+    ``blocked`` is empty for a suite that ran. Otherwise it says why the suite did not run;
+    the suite then has no rows and its gates are not measured.
     """
 
     suite: str
@@ -98,6 +102,7 @@ class SuiteRun(CoreModel):
     cases: dict[str, int] = Field(default_factory=dict)
     files: tuple[str, ...] = ()
     notes: tuple[str, ...] = ()
+    blocked: str = ""
 
 
 class RunManifest(CoreModel):
@@ -118,8 +123,38 @@ class RunManifest(CoreModel):
     suites: dict[str, SuiteRun] = Field(default_factory=dict)
 
 
+class FailureVariant(CoreModel):
+    """One way in which the failure of a scenario was injected, and what was seen.
+
+    ``injected`` says what was done to the running system. ``preserved`` is whether the
+    results that had to survive did, and ``preserved_check`` how that was found out.
+    ``completed_without_acknowledgement`` is true when anything was shown as completed that
+    the worker or the robot bridge had not confirmed. ``evidence`` holds the codes, messages
+    and identifiers behind the observation. ``attempts`` counts how often the variant was
+    tried; more than one means that earlier attempts ended for old tracking data.
+    """
+
+    id: str
+    injected: str
+    expected: str
+    observed: str
+    preserved: bool
+    preserved_check: str
+    completed_without_acknowledgement: bool
+    passed: bool
+    attempts: int = 1
+    duration_s: float | None = None
+    evidence: dict[str, JsonValue] = Field(default_factory=dict)
+
+
 class FailureScenario(CoreModel):
-    """One injected failure run through the whole stack: what was expected and what happened."""
+    """One injected failure run through the whole stack: what was expected and what happened.
+
+    A scenario that covers several ways to cause the same failure lists each in
+    ``variants``; it passes only when all of them do, and ``expected`` and ``observed`` then
+    sum them up. ``recoverable_preserved`` and ``completed_without_acknowledgement`` are
+    empty when they were not checked.
+    """
 
     id: str
     title: str
@@ -127,6 +162,10 @@ class FailureScenario(CoreModel):
     observed: str
     passed: bool
     detail: str = ""
+    injected: str = ""
+    recoverable_preserved: bool | None = None
+    completed_without_acknowledgement: bool | None = None
+    variants: tuple[FailureVariant, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -143,6 +182,11 @@ class Evidence:
     failure_scenarios: Sequence[FailureScenario] | None = None
     problems: Mapping[str, str] = field(default_factory=dict)
     files: tuple[str, ...] = ()
+
+    def blocked_suites(self) -> dict[str, str]:
+        """The suites that did not run, each with the reason, from the run manifest."""
+        suites = {} if self.run is None else self.run.suites
+        return {name: item.blocked for name, item in suites.items() if item.blocked}
 
 
 def _write_json(path: Path, document: Mapping[str, Any]) -> Path:

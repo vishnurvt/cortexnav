@@ -59,6 +59,10 @@ def reduce(manifest: BenchmarkManifest) -> BenchmarkManifest:
             "image_registration": images.model_copy(
                 update={"cases": tuple(case for case in images.cases if case.id == "same-rot05")}
             ),
+            # The manifest must name a case it holds; the scenario itself does not run here.
+            "failure_scenarios": manifest.failure_scenarios.model_copy(
+                update={"image_case": "same-rot05"}
+            ),
             "tracking": manifest.tracking.model_copy(
                 update={
                     "quick_sequences": ("clean-static", "occlusion"),

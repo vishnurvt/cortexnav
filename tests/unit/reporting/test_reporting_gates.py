@@ -530,3 +530,53 @@ def test_gate_values_are_written_with_their_unit(
 def test_an_unknown_display_unit_is_refused() -> None:
     with pytest.raises(ValueError, match="furlong"):
         format_gate_value(1.0, "furlong")
+
+
+def test_the_reason_a_suite_did_not_run_is_given_only_where_nothing_was_measured() -> None:
+    gates = {
+        gate.id: gate
+        for gate in evaluate_gates(
+            ResultTables(robot=[reachable("preset-a")]), {"robot": "MoveIt 2 is not installed."}
+        )
+    }
+
+    assert gates["robot_endpoint_position"].status is GateStatus.PASSED
+    assert "did not run" not in gates["robot_endpoint_position"].detail
+    assert gates["invalidation"].status is GateStatus.NOT_MEASURED
+    assert "The robot suite did not run: MoveIt 2 is not installed." in gates["invalidation"].detail
+    assert "did not run" not in gates["persistence"].detail
+
+
+def test_an_invalidation_that_could_not_be_tried_is_not_counted_as_prevented() -> None:
+    robot = [
+        RobotRow(
+            scenario_id=name,
+            category="invalidation",
+            expected_outcome="refused",
+            observed_outcome=observed,
+            invalidation_outcome=outcome,
+        )
+        for name, observed, outcome in (
+            ("target-moved", "refused", "execution_prevented"),
+            ("scene-changed", "not_planned", "not_tested"),
+        )
+    ]
+
+    gate = by_id(ResultTables(robot=robot))["invalidation"]
+
+    assert (gate.status, gate.measured, gate.failures) == (GateStatus.FAILED, 0.5, 1)
+    assert "Not tested, because no plan was made: scene-changed." in gate.detail
+    assert "Not prevented" not in gate.detail
+
+
+def test_repeated_runs_are_counted_as_runs_of_their_scenario() -> None:
+    robot = [
+        reachable(f"preset-a#{number}", case_id="preset-a", endpoint_position_error_m=error)
+        for number, error in ((1, 0.0002), (2, 0.0006), (3, 0.0001))
+    ]
+
+    gate = by_id(ResultTables(robot=robot))["robot_endpoint_position"]
+
+    assert (gate.measured, gate.sample_count) == (0.0006, 3)
+    assert "3 runs of 1 reachable scenarios" in gate.detail
+    assert "preset-a#2" in gate.detail

@@ -178,7 +178,29 @@ class RobotRow(CoreModel):
     target to the pointer's ray. The two stop times run from the stop request to the
     bridge's acknowledgement and to the first state report with the joints at rest.
     ``invalidation_outcome`` is ``execution_prevented`` or ``stale_plan_executed`` for a
-    scenario that changes an input after planning.
+    scenario that changes an input after planning, or ``not_tested`` when no plan came about
+    that could have been invalidated; that counts as not prevented.
+
+    ``case_id`` is the declared scenario and ``repetition`` the run of it, so that
+    ``scenario_id`` is unique in the table. ``attempts`` counts how often the run was tried:
+    more than one means that earlier attempts were refused or stopped for old tracking data,
+    and ``detail`` says so. ``design_target_error_m`` is the distance from the pointer's ray
+    to the target of the phantom's design at the pose the phantom was placed at; it includes
+    the errors of registration and tracking, which ``pointing_error_m`` does not.
+    ``repeat_distance_m`` is the distance between the pointer tip after this run and after the
+    first completed run of the same scenario.
+
+    ``max_tick_gap_s`` and ``ticks`` are the longest time between two checks of the motion
+    monitor and their number, from the stored execution. The ``tracking_age_*`` columns
+    summarise the age of the newest accepted camera frame, read ``tracking_age_samples``
+    times during the motion, against the limit ``tracking_age_limit_s``.
+    ``tracking_unusable_samples`` counts the readings that found tracking not usable.
+
+    ``joint_change_rad`` is the largest change of a joint while the robot had to stay where
+    it was (after the end of a motion, or during a refused request) and ``motions_started``
+    how many motions the bridge started during the scenario. ``load_average_1m`` is the
+    operating system's one-minute load average at the end of the scenario, everything else on
+    the machine included; it is empty where the system has none.
     """
 
     scenario_id: str
@@ -195,6 +217,22 @@ class RobotRow(CoreModel):
     stop_request_to_rest_s: float | None = None
     invalidation_outcome: str = ""
     detail: str = ""
+    case_id: str = ""
+    repetition: int = 1
+    attempts: int = 1
+    expected_error_code: str = ""
+    design_target_error_m: float | None = None
+    repeat_distance_m: float | None = None
+    max_tick_gap_s: float | None = None
+    ticks: int | None = None
+    tracking_age_samples: int | None = None
+    tracking_age_median_s: float | None = None
+    tracking_age_max_s: float | None = None
+    tracking_age_limit_s: float | None = None
+    tracking_unusable_samples: int | None = None
+    joint_change_rad: float | None = None
+    motions_started: int | None = None
+    load_average_1m: float | None = None
 
 
 class NumericalRow(CoreModel):
@@ -280,8 +318,9 @@ class StackCheckRow(CoreModel):
     """One check made during a run through the whole stack (application, service, robot).
 
     ``gate`` names the acceptance gate the check belongs to: ``persistence``,
-    ``cancellation``, or another gate identifier. ``run_kind`` is ``normal`` or
-    ``interrupted``.
+    ``cancellation``, or another name for a check that belongs to no gate. ``run_kind`` is
+    ``normal``, ``interrupted`` or ``slicer_window`` for a run made through the application's
+    window, whose steps were recorded by that run.
     """
 
     run_id: str

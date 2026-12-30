@@ -9,6 +9,7 @@ import pytest
 from mri_robot_core.errors import CortexNavError, ErrorCode
 from mri_robot_core.reporting import (
     FailureScenario,
+    FailureVariant,
     NumericalRow,
     ResultTables,
     RunManifest,
@@ -71,6 +72,24 @@ def test_failure_scenarios_round_trip(tmp_path: Path) -> None:
             observed="The motion ran to its end.",
             passed=False,
             detail="Acknowledged after the last trajectory point.",
+            injected="A stop is requested.",
+            recoverable_preserved=True,
+            completed_without_acknowledgement=True,
+            variants=(
+                FailureVariant(
+                    id="slow-motion",
+                    injected="A stop is requested during a slow motion.",
+                    expected="STOPPED",
+                    observed="SUCCEEDED",
+                    preserved=True,
+                    preserved_check="12 objects were read again.",
+                    completed_without_acknowledgement=True,
+                    passed=False,
+                    attempts=2,
+                    duration_s=4.25,
+                    evidence={"code": "INVALID_STATE", "ids": ["plan_1"]},
+                ),
+            ),
         ),
     ]
 
@@ -159,3 +178,27 @@ def test_the_report_states_the_commands_and_fixtures_of_the_run(tmp_path: Path) 
     assert "3 seeds, 101 to 103" in markdown
     assert "unit-fixture" in html
     assert "ab" * 32 in html
+
+
+def test_a_blocked_suite_is_kept_with_its_reason(tmp_path: Path) -> None:
+    ran, blocked = (
+        SuiteRun(
+            suite=name,
+            mode="full",
+            command="c",
+            started_utc="2026-12-30T10:00:00Z",
+            finished_utc="2026-12-30T10:00:01Z",
+            duration_s=1.0,
+            blocked=reason,
+        )
+        for name, reason in (("tracking", ""), ("robot", "MoveIt 2: not installed."))
+    )
+    manifest = RunManifest(
+        fixture_manifest_id="m",
+        fixture_manifest_sha256="0" * 64,
+        fixture_manifest={},
+        suites={"tracking": ran, "robot": blocked},
+    )
+    write_run_manifest(tmp_path / "run_manifest.json", manifest)
+
+    assert load_evidence(tmp_path).blocked_suites() == {"robot": "MoveIt 2: not installed."}

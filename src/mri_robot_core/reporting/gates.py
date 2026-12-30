@@ -672,7 +672,9 @@ def _robot_endpoint(
             if row.observed_outcome == "succeeded" and (value := value_of(row)) is not None
         ]
         failed = [row.scenario_id for row in rows if row.scenario_id not in dict(pairs)]
-        detail = f"{len(rows)} reachable scenarios."
+        cases = {row.case_id or row.scenario_id for row in rows}
+        runs = f"{len(rows)} runs of " if len(cases) < len(rows) else ""
+        detail = f"{runs}{len(cases)} reachable scenarios."
         if pairs:
             worst_id, worst = max(pairs, key=lambda pair: pair[1])
             shown = _mm(worst) if unit == "m" else f"{math.degrees(worst):.3f} deg"
@@ -699,20 +701,22 @@ def _pointing(tables: ResultTables) -> _Measurement:
     if not pairs:
         return _missing("No pointing error is in the table.")
     worst_id, worst = max(pairs, key=lambda pair: pair[1])
-    return _Measurement(worst, len(pairs), detail=f"{len(pairs)} scenarios; largest in {worst_id}.")
+    return _Measurement(worst, len(pairs), detail=f"{len(pairs)} motions; largest in {worst_id}.")
 
 
 def _invalidation(tables: ResultTables) -> _Measurement:
     rows = [row for row in tables.robot or () if row.invalidation_outcome]
     if not rows:
         return _missing("No invalidation scenario is in the table.")
-    executed = [
-        row.scenario_id for row in rows if row.invalidation_outcome != "execution_prevented"
-    ]
-    detail = f"Execution prevented in {len(rows) - len(executed)} of {len(rows)} scenarios."
+    open_rows = [row for row in rows if row.invalidation_outcome != "execution_prevented"]
+    untested = [row.scenario_id for row in open_rows if row.invalidation_outcome == "not_tested"]
+    executed = [row.scenario_id for row in open_rows if row.scenario_id not in untested]
+    detail = f"Execution prevented in {len(rows) - len(open_rows)} of {len(rows)} scenarios."
     if executed:
         detail += " Not prevented: " + ", ".join(executed) + "."
-    return _Measurement((len(rows) - len(executed)) / len(rows), len(rows), len(executed), detail)
+    if untested:
+        detail += " Not tested, because no plan was made: " + ", ".join(untested) + "."
+    return _Measurement((len(rows) - len(open_rows)) / len(rows), len(rows), len(open_rows), detail)
 
 
 def _stack_checks(gate: str) -> Callable[[ResultTables], _Measurement]:
@@ -761,7 +765,7 @@ def _meets(value: float, comparison: str, threshold: float) -> bool:
     return value >= threshold
 
 
-def _result(definition: GateDefinition, measurement: _Measurement) -> GateResult:
+def _result(definition: GateDefinition, measurement: _Measurement, blocked: str = "") -> GateResult:
     value = measurement.value
     if measurement.samples == 0:
         status = GateStatus.NOT_MEASURED
@@ -774,6 +778,8 @@ def _result(definition: GateDefinition, measurement: _Measurement) -> GateResult
     else:
         status = GateStatus.PASSED
     detail = measurement.detail
+    if status is GateStatus.NOT_MEASURED and blocked:
+        detail = f"{detail} The {definition.suite} suite did not run: {blocked}".strip()
     if value is not None and not math.isfinite(value):
         detail = (detail + " The median falls on a case without a value.").strip()
     return GateResult(
@@ -796,10 +802,18 @@ def _result(definition: GateDefinition, measurement: _Measurement) -> GateResult
     )
 
 
-def evaluate_gates(tables: ResultTables) -> tuple[GateResult, ...]:
-    """Evaluate every declared gate from ``tables``, in the order of the declaration."""
+def evaluate_gates(
+    tables: ResultTables, blocked: Mapping[str, str] | None = None
+) -> tuple[GateResult, ...]:
+    """Evaluate every declared gate from ``tables``, in the order of the declaration.
+
+    ``blocked`` maps a suite that did not run to the reason. It is added to the detail of
+    the suite's gates that are not measured and changes no status.
+    """
+    reasons = blocked or {}
     return tuple(
-        _result(definition, _MEASURES[definition.id](tables)) for definition in GATE_DEFINITIONS
+        _result(definition, _MEASURES[definition.id](tables), reasons.get(definition.suite, ""))
+        for definition in GATE_DEFINITIONS
     )
 
 

@@ -26,7 +26,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Final, Literal
 
-from mri_robot_core.reporting.evidence import Evidence
+from mri_robot_core.reporting.evidence import Evidence, FailureScenario
 from mri_robot_core.reporting.gates import (
     GateResult,
     GateStatus,
@@ -57,6 +57,8 @@ from mri_robot_core.reporting.tables import (
     VALIDITY_FILE,
     PerformanceRow,
     RegistrationRow,
+    RobotRow,
+    StackCheckRow,
     TrackingRow,
 )
 
@@ -382,9 +384,14 @@ def _conditions(evidence: Evidence, subject: ReportSubject) -> Section:
                         item.command,
                     )
                     for item in run.suites.values()
+                    if not item.blocked
                 ),
                 summary=True,
             )
+        )
+        blocks.extend(
+            Paragraph(f"The {name} suite did not run: {reason}", "absent")
+            for name, reason in evidence.blocked_suites().items()
         )
         notes = [note for item in run.suites.values() for note in item.notes]
         blocks.extend(Paragraph(note) for note in dict.fromkeys(notes))
@@ -465,8 +472,9 @@ def _gate_section(gates: Sequence[GateResult]) -> Section:
 # --------------------------------------------------------------------------------------
 
 
-def _absent(what: str, file_name: str) -> Paragraph:
-    return Paragraph(f"Not measured. {what} ({file_name} is not in this evidence set.)", "absent")
+def _absent(what: str, file_name: str, reason: str = "") -> Paragraph:
+    text = f"Not measured. {what} ({file_name} is not in this evidence set.)"
+    return Paragraph(f"{text} {reason}" if reason else text, "absent")
 
 
 def _numerical_section(evidence: Evidence) -> Section:
@@ -1187,19 +1195,330 @@ def _tracking_section(evidence: Evidence, gates: Mapping[str, GateResult]) -> Se
 # --------------------------------------------------------------------------------------
 
 
+def _load(value: float | None) -> str:
+    return DASH if value is None else f"{value:.1f}"
+
+
+_MOTION_STATISTICS: Final[
+    tuple[tuple[str, str, Callable[[RobotRow], float | None], Callable[[float | None], str]], ...]
+] = (
+    ("Planning time", "ms", lambda row: row.planning_time_s, _ms),
+    ("Execution duration", "s", lambda row: row.execution_duration_s, _seconds),
+    ("Endpoint position error", "mm", lambda row: row.endpoint_position_error_m, _mm),
+    ("Endpoint orientation error", "deg", lambda row: row.endpoint_orientation_error_rad, _deg),
+    ("Pointing error to the planned target", "mm", lambda row: row.pointing_error_m, _mm),
+    ("Pointing error to the design target", "mm", lambda row: row.design_target_error_m, _mm),
+    (
+        "Stop request to acknowledged",
+        "ms",
+        lambda row: row.stop_request_to_acknowledge_s,
+        _ms,
+    ),
+    ("Stop request to at rest", "ms", lambda row: row.stop_request_to_rest_s, _ms),
+    ("Largest gap between monitor checks", "ms", lambda row: row.max_tick_gap_s, _ms),
+    ("Median tracking age during the motion", "ms", lambda row: row.tracking_age_median_s, _ms),
+    ("Largest tracking age during the motion", "ms", lambda row: row.tracking_age_max_s, _ms),
+    ("Load average of the machine", "1", lambda row: row.load_average_1m, _load),
+)
+"""Quantities summarised over the robot runs: name, unit, value of a row and its format."""
+
+
+def _robot_unexpected(rows: Sequence[RobotRow]) -> list[Block]:
+    """One paragraph for each run that did not end as declared."""
+    found: list[Block] = []
+    for row in rows:
+        wrong_code = row.expected_error_code and row.expected_error_code != row.error_code
+        if row.observed_outcome != row.expected_outcome or wrong_code:
+            expected = row.expected_outcome + (
+                f" ({row.expected_error_code})" if row.expected_error_code else ""
+            )
+            observed = row.observed_outcome + (f" ({row.error_code})" if row.error_code else "")
+            found.append(
+                Paragraph(
+                    f"Unexpected outcome: {row.scenario_id} was expected to end as {expected} "
+                    f"and ended as {observed}." + (f" {row.detail}" if row.detail else ""),
+                    "failure",
+                )
+            )
+        if row.invalidation_outcome == "stale_plan_executed":
+            found.append(Paragraph(f"A stale plan was executed in {row.scenario_id}.", "failure"))
+    return found
+
+
+def _robot_reachable(rows: Sequence[RobotRow]) -> list[Block]:
+    """Endpoint errors of the reachable scenarios, grouped by scenario."""
+    groups: dict[str, list[RobotRow]] = {}
+    for row in rows:
+        if row.category == "reachable" and row.case_id:
+            groups.setdefault(row.case_id, []).append(row)
+    if not groups:
+        return []
+
+    def largest(
+        items: Sequence[RobotRow],
+        get: Callable[[RobotRow], float | None],
+        fmt: Callable[[float | None], str],
+    ) -> str:
+        return fmt(max(_values(items, get), default=None))
+
+    return [
+        Table(
+            f"Reachable targets, repeated runs of each: largest error over the runs; "
+            f"n = {sum(map(len, groups.values()))} runs ({ROBOT_FILE})",
+            (
+                Column("Scenario"),
+                Column("Completed runs", "number"),
+                Column("Attempts", "number"),
+                Column("Endpoint (mm)", "number"),
+                Column("Endpoint (deg)", "number"),
+                Column("Pointing (mm)", "number"),
+                Column("To design target (mm)", "number"),
+                Column("Tip apart from first run (mm)", "number"),
+            ),
+            tuple(
+                (
+                    case_id,
+                    f"{sum(row.observed_outcome == 'succeeded' for row in items)} of {len(items)}",
+                    str(sum(row.attempts for row in items)),
+                    largest(items, lambda row: row.endpoint_position_error_m, _mm),
+                    largest(items, lambda row: row.endpoint_orientation_error_rad, _deg),
+                    largest(items, lambda row: row.pointing_error_m, _mm),
+                    largest(items, lambda row: row.design_target_error_m, _mm),
+                    largest(items, lambda row: row.repeat_distance_m, _mm),
+                )
+                for case_id, items in groups.items()
+            ),
+            summary=True,
+        )
+    ]
+
+
+def _robot_statistics(rows: Sequence[RobotRow]) -> list[Block]:
+    """Distributions over every run that has the quantity, and a chart of the times."""
+    lines: list[tuple[str, ...]] = []
+    charted: list[TimingSamples] = []
+    for name, unit, get, fmt in _MOTION_STATISTICS:
+        having = [row for row in rows if get(row) is not None]
+        values = _values(having, get)
+        if len(values) < 2:
+            continue
+        summary = summarize(values, [row.scenario_id for row in having], worst=1)
+        lines.append((f"{name} ({unit})", str(summary.count), *_stat_cells(summary, fmt)))
+        lines[-1] += (_worst(summary, fmt),)
+        if fmt is _ms:
+            charted.append(TimingSamples(name, values, summary.p95))
+    if not lines:
+        return []
+    blocks: list[Block] = [
+        Paragraph(
+            "Distributions over all runs that have the quantity. A motion is checked by a "
+            "monitor at a fixed interval; the largest gap between two checks and the age of "
+            "the newest accepted camera frame show how the system behaved in time on this "
+            "machine. " + _P95_NOTE
+        ),
+        Table(
+            f"Robot motions: distribution of errors and times ({ROBOT_FILE})",
+            (
+                Column("Quantity"),
+                Column("Runs", "number"),
+                Column("Median", "number"),
+                Column("p95", "number"),
+                Column("Min", "number"),
+                Column("Max", "number"),
+                Column("Largest in"),
+            ),
+            tuple(lines),
+            summary=True,
+        ),
+    ]
+    if charted:
+        blocks.append(
+            Figure(
+                timing_chart(charted, description="Distribution of the times of robot motions"),
+                "Times measured on robot motions, in milliseconds on a logarithmic axis. Each "
+                "tick is one run.",
+            )
+        )
+    limits = sorted({row.tracking_age_limit_s for row in rows if row.tracking_age_limit_s})
+    samples = sum(row.tracking_age_samples or 0 for row in rows)
+    if limits and samples:
+        unusable = sum(row.tracking_unusable_samples or 0 for row in rows)
+        blocks.append(
+            Paragraph(
+                f"The tracking age was read {samples} times during the motions; the limit was "
+                f"{', '.join(_fixed(limit, 1000.0, 0) for limit in limits)} ms, and {unusable} "
+                "readings found tracking not usable."
+            )
+        )
+    return blocks
+
+
+def _robot_refused(rows: Sequence[RobotRow]) -> list[Block]:
+    """Requests that must not move the robot: what was expected and what happened."""
+    selected = [row for row in rows if row.category in ("unreachable", "invalid", "invalidation")]
+    if not selected:
+        return []
+
+    def met(row: RobotRow) -> bool:
+        return (
+            row.observed_outcome == row.expected_outcome
+            and row.error_code == (row.expected_error_code or row.error_code)
+            and row.invalidation_outcome != "stale_plan_executed"
+            and not row.motions_started
+        )
+
+    return [
+        Table(
+            "Requests that must not move the robot: expected and observed outcome, and how far "
+            f"any joint moved; n = {len(selected)} ({ROBOT_FILE})",
+            (
+                Column("Scenario"),
+                Column("Kind"),
+                Column("Expected"),
+                Column("Observed"),
+                Column("Motions started", "number"),
+                Column("Joint change (rad)", "number"),
+                Column("Attempts", "number"),
+                Column("Result", "status"),
+            ),
+            tuple(
+                (
+                    f"{row.scenario_id}\n{row.detail}" if row.detail else row.scenario_id,
+                    row.category,
+                    row.expected_outcome
+                    + (f"\n{row.expected_error_code}" if row.expected_error_code else ""),
+                    row.observed_outcome + (f"\n{row.error_code}" if row.error_code else ""),
+                    _count(row.motions_started),
+                    _sci(row.joint_change_rad),
+                    str(row.attempts),
+                    "ok|as expected" if met(row) else "bad|not as expected",
+                )
+                for row in selected
+            ),
+            summary=True,
+        )
+    ]
+
+
+def _robot_rows(rows: Sequence[RobotRow]) -> Table:
+    """Every robot run, one row each."""
+    return Table(
+        f"Robot scenarios, one row each; n = {len(rows)} ({ROBOT_FILE})",
+        (
+            Column("Scenario"),
+            Column("Kind"),
+            Column("Expected"),
+            Column("Observed"),
+            Column("Error code"),
+            Column("Attempts", "number"),
+            Column("Planning (ms)", "number"),
+            Column("Execution (s)", "number"),
+            Column("Endpoint (mm)", "number"),
+            Column("Endpoint (deg)", "number"),
+            Column("Pointing (mm)", "number"),
+            Column("Stop to acknowledge (ms)", "number"),
+            Column("Stop to rest (ms)", "number"),
+            Column("Largest monitor gap (ms)", "number"),
+            Column("Largest tracking age (ms)", "number"),
+            Column("Invalidation"),
+        ),
+        tuple(
+            (
+                f"{row.scenario_id}\n{row.detail}" if row.detail else row.scenario_id,
+                row.category,
+                row.expected_outcome,
+                row.observed_outcome,
+                _text(row.error_code),
+                str(row.attempts),
+                _ms(row.planning_time_s),
+                _seconds(row.execution_duration_s),
+                _mm(row.endpoint_position_error_m),
+                _deg(row.endpoint_orientation_error_rad),
+                _mm(row.pointing_error_m),
+                _ms(row.stop_request_to_acknowledge_s),
+                _ms(row.stop_request_to_rest_s),
+                _ms(row.max_tick_gap_s),
+                _ms(row.tracking_age_max_s),
+                _text(row.invalidation_outcome.replace("_", " ")),
+            )
+            for row in rows
+        ),
+        summary=not any(row.case_id for row in rows),
+    )
+
+
+def _stack_blocks(checks: Sequence[StackCheckRow], slicer_reason: str) -> list[Block]:
+    """The checks of the full-stack runs, and whether a run through the window is there."""
+    blocks: list[Block] = [
+        Paragraph(
+            f"Not met: {row.run_id}, {row.check_id}. Expected: {row.expected}. Observed: "
+            f"{row.observed}." + (f" {row.detail}" if row.detail else ""),
+            "failure",
+        )
+        for row in checks
+        if not row.passed
+    ]
+    blocks.append(
+        Table(
+            f"Checks made during full-stack runs; n = {len(checks)} ({FULL_STACK_FILE})",
+            (
+                Column("Run"),
+                Column("Kind"),
+                Column("Gate"),
+                Column("Check"),
+                Column("Expected"),
+                Column("Observed"),
+                Column("Result", "status"),
+            ),
+            tuple(
+                (
+                    row.run_id,
+                    row.run_kind.replace("_", " "),
+                    row.gate,
+                    row.check_id,
+                    row.expected,
+                    row.observed + (f"\n{row.detail}" if row.detail else ""),
+                    "ok|met" if row.passed else "bad|not met",
+                )
+                for row in checks
+            ),
+            summary=True,
+        )
+    )
+    if not any(row.run_kind == "slicer_window" for row in checks):
+        blocks.append(
+            Paragraph(
+                "Not measured. No run made through the application's window is in this table; "
+                "the runs above were driven through the service." + slicer_reason,
+                "absent",
+            )
+        )
+    return blocks
+
+
 def _robot_section(evidence: Evidence) -> Section:
     rows = evidence.tables.robot
     checks = evidence.tables.full_stack
+    blocked = {
+        name: f"The {name} suite did not run: {reason}"
+        for name, reason in evidence.blocked_suites().items()
+    }
     blocks: list[Block] = []
     if rows is None:
         blocks.append(
             _absent(
                 "No robot scenario run through the planning and execution stack has been recorded.",
                 ROBOT_FILE,
+                blocked.get("robot", ""),
             )
         )
     elif not rows:
-        blocks.append(Paragraph("Not measured. The robot table holds no scenario.", "absent"))
+        blocks.append(
+            Paragraph(
+                "Not measured. The robot table holds no scenario. " + blocked.get("robot", ""),
+                "absent",
+            )
+        )
     else:
         blocks.append(
             Paragraph(
@@ -1208,55 +1527,11 @@ def _robot_section(evidence: Evidence) -> Section:
                 "standoff pose."
             )
         )
-        for row in rows:
-            if row.observed_outcome != row.expected_outcome:
-                blocks.append(
-                    Paragraph(
-                        f"Unexpected outcome: {row.scenario_id} was expected to end as "
-                        f"{row.expected_outcome} and ended as {row.observed_outcome}"
-                        + (f" ({row.error_code})." if row.error_code else "."),
-                        "failure",
-                    )
-                )
-        blocks.append(
-            Table(
-                f"Robot scenarios, one row each; n = {len(rows)} ({ROBOT_FILE})",
-                (
-                    Column("Scenario"),
-                    Column("Kind"),
-                    Column("Expected"),
-                    Column("Observed"),
-                    Column("Error code"),
-                    Column("Planning (ms)", "number"),
-                    Column("Execution (s)", "number"),
-                    Column("Endpoint (mm)", "number"),
-                    Column("Endpoint (deg)", "number"),
-                    Column("Pointing (mm)", "number"),
-                    Column("Stop to acknowledge (ms)", "number"),
-                    Column("Stop to rest (ms)", "number"),
-                    Column("Invalidation"),
-                ),
-                tuple(
-                    (
-                        row.scenario_id,
-                        row.category,
-                        row.expected_outcome,
-                        row.observed_outcome,
-                        _text(row.error_code),
-                        _ms(row.planning_time_s),
-                        _seconds(row.execution_duration_s),
-                        _mm(row.endpoint_position_error_m),
-                        _deg(row.endpoint_orientation_error_rad),
-                        _mm(row.pointing_error_m),
-                        _ms(row.stop_request_to_acknowledge_s),
-                        _ms(row.stop_request_to_rest_s),
-                        _text(row.invalidation_outcome.replace("_", " ")),
-                    )
-                    for row in rows
-                ),
-                summary=True,
-            )
-        )
+        blocks.extend(_robot_unexpected(rows))
+        blocks.extend(_robot_reachable(rows))
+        blocks.extend(_robot_statistics(rows))
+        blocks.extend(_robot_refused(rows))
+        blocks.append(_robot_rows(rows))
     blocks.append(Subheading("Runs through the whole stack"))
     if checks is None:
         blocks.append(
@@ -1264,38 +1539,20 @@ def _robot_section(evidence: Evidence) -> Section:
                 "No normal or interrupted run through the application, the service and the "
                 "robot stack has been recorded.",
                 FULL_STACK_FILE,
+                blocked.get("full_stack", ""),
             )
         )
     elif not checks:
-        blocks.append(Paragraph("Not measured. The full-stack table holds no check.", "absent"))
-    else:
         blocks.append(
-            Table(
-                f"Checks made during full-stack runs; n = {len(checks)} ({FULL_STACK_FILE})",
-                (
-                    Column("Run"),
-                    Column("Kind"),
-                    Column("Gate"),
-                    Column("Check"),
-                    Column("Expected"),
-                    Column("Observed"),
-                    Column("Result", "status"),
-                ),
-                tuple(
-                    (
-                        row.run_id,
-                        row.run_kind,
-                        row.gate,
-                        row.check_id,
-                        row.expected,
-                        row.observed,
-                        "ok|met" if row.passed else "bad|not met",
-                    )
-                    for row in checks
-                ),
-                summary=True,
+            Paragraph(
+                "Not measured. The full-stack table holds no check. "
+                + blocked.get("full_stack", ""),
+                "absent",
             )
         )
+    else:
+        reason = blocked.get("slicer_window", "")
+        blocks.extend(_stack_blocks(checks, f" {reason}" if reason else ""))
     return Section("robot", "Robot mock behaviour", tuple(blocks))
 
 
@@ -1443,6 +1700,95 @@ def _performance_section(evidence: Evidence) -> Section:
 # --------------------------------------------------------------------------------------
 
 
+def _scenario_blocks(scenarios: Sequence[FailureScenario]) -> list[Block]:
+    """The injected failures: a table of all, then every variant of each, nothing folded."""
+    blocks: list[Block] = []
+    variants = [(scenario, item) for scenario in scenarios for item in scenario.variants]
+    passed = sum(scenario.passed for scenario in scenarios)
+    blocks.append(
+        Paragraph(
+            f"{passed} of {len(scenarios)} scenarios ended as expected"
+            + (f", with {len(variants)} ways of injecting them" if variants else "")
+            + ". Each failure was caused in the running system and the outcome read from its "
+            "interfaces.",
+            "lead",
+        )
+    )
+    for scenario in scenarios:
+        if not scenario.passed:
+            blocks.append(
+                Paragraph(
+                    f"Not as expected: {scenario.title}. Expected: {scenario.expected} "
+                    f"Observed: {scenario.observed}",
+                    "failure",
+                )
+            )
+    kept = {True: "yes", False: "no", None: DASH}
+    blocks.append(
+        Table(
+            f"Injected failures, expected and observed behaviour; n = {len(scenarios)}",
+            (
+                Column("Scenario"),
+                Column("Expected"),
+                Column("Observed"),
+                Column("Results kept"),
+                Column("Shown as done without confirmation"),
+                Column("Result", "status"),
+            ),
+            tuple(
+                (
+                    f"{scenario.title}\n{scenario.id}",
+                    scenario.expected,
+                    scenario.observed + (f"\n{scenario.detail}" if scenario.detail else ""),
+                    kept[scenario.recoverable_preserved],
+                    kept[scenario.completed_without_acknowledgement],
+                    "ok|as expected" if scenario.passed else "bad|not as expected",
+                )
+                for scenario in scenarios
+            ),
+            summary=True,
+        )
+    )
+    if variants:
+        blocks.append(
+            Table(
+                "Every way in which a failure was injected: what was done, what had to happen, "
+                f"what happened, and how the surviving results were checked; n = {len(variants)}",
+                (
+                    Column("Injected"),
+                    Column("Expected"),
+                    Column("Observed"),
+                    Column("Results kept"),
+                    Column("Evidence"),
+                    Column("Result", "status"),
+                ),
+                tuple(
+                    (
+                        f"{item.injected}\n{scenario.id}: {item.id}"
+                        + (f", {item.attempts} attempts" if item.attempts > 1 else ""),
+                        item.expected,
+                        item.observed,
+                        f"{kept[item.preserved]}\n{item.preserved_check}",
+                        "; ".join(f"{name}: {_plain(v)}" for name, v in item.evidence.items())
+                        or DASH,
+                        "ok|as expected" if item.passed else "bad|not as expected",
+                    )
+                    for scenario, item in variants
+                ),
+            )
+        )
+    return blocks
+
+
+def _plain(value: Any) -> str:
+    """A JSON value as short text for a table cell."""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, float):
+        return f"{value:.4g}"
+    return json.dumps(value)
+
+
 def _failure_section(evidence: Evidence) -> Section:
     guards = evidence.tables.guards
     registration = evidence.tables.registration or ()
@@ -1533,46 +1879,19 @@ def _failure_section(evidence: Evidence) -> Section:
         )
     blocks.append(Subheading("Failures injected into the whole stack"))
     if scenarios is None:
+        reason = evidence.blocked_suites().get("failure_scenarios", "")
         blocks.append(
             Paragraph(
                 "Not measured. No failure scenario run through the application, the service "
-                "and the robot stack is in this evidence set.",
+                "and the robot stack is in this evidence set."
+                + (f" The failure_scenarios suite did not run: {reason}" if reason else ""),
                 "absent",
             )
         )
     elif not scenarios:
         blocks.append(Paragraph("Not measured. The failure scenario file is empty.", "absent"))
     else:
-        for scenario in scenarios:
-            if not scenario.passed:
-                blocks.append(
-                    Paragraph(
-                        f"Not as expected: {scenario.title}. Expected: {scenario.expected} "
-                        f"Observed: {scenario.observed}",
-                        "failure",
-                    )
-                )
-        blocks.append(
-            Table(
-                f"Injected failures, expected and observed behaviour; n = {len(scenarios)}",
-                (
-                    Column("Scenario"),
-                    Column("Expected"),
-                    Column("Observed"),
-                    Column("Result", "status"),
-                ),
-                tuple(
-                    (
-                        f"{scenario.title}\n{scenario.id}",
-                        scenario.expected,
-                        scenario.observed + (f"\n{scenario.detail}" if scenario.detail else ""),
-                        "ok|as expected" if scenario.passed else "bad|not as expected",
-                    )
-                    for scenario in scenarios
-                ),
-                summary=True,
-            )
-        )
+        blocks.extend(_scenario_blocks(scenarios))
     return Section("failures", "Failure scenarios", tuple(blocks))
 
 
@@ -1739,7 +2058,7 @@ def build_document(evidence: Evidence, subject: ReportSubject | None = None) -> 
     agrees with the tables it is printed beside.
     """
     subject = subject or ReportSubject()
-    gates = evaluate_gates(evidence.tables)
+    gates = evaluate_gates(evidence.tables, evidence.blocked_suites())
     by_id = {gate.id: gate for gate in gates}
     environment = evidence.environment or {}
     parts = [

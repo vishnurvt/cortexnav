@@ -254,10 +254,10 @@ def test_a_suite_that_ends_with_an_error_gives_exit_code_two_and_clears_its_rows
     assert any(line.startswith("import: ended with an error") for line in lines)
 
 
-def test_planned_suites_are_refused_by_name_and_unknown_ones_too(
+def test_unknown_suites_and_those_that_need_full_mode_are_refused_by_name(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    for name, message in (("robot", "not available yet"), ("nonsense", "invalid choice")):
+    for name, message in (("robot", "add --full"), ("nonsense", "invalid choice")):
         with pytest.raises(SystemExit) as raised:
             main(["--only", name, "--out", str(tmp_path / "evidence")])
         assert raised.value.code == 2

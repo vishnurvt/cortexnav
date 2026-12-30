@@ -47,9 +47,10 @@ def test_floats_keep_every_digit() -> None:
 
 def test_columns_carry_their_units() -> None:
     suffixes = ("_m", "_rad", "_s", "_px", "_hz", "_bytes")
+    plain_numbers = ("quality", "load_average_1m")
     for model in (RegistrationRow, TrackingRow, RobotRow, PerformanceRow):
         for name, field in model.model_fields.items():
-            if "float" in str(field.annotation) and name != "quality":
+            if "float" in str(field.annotation) and name not in plain_numbers:
                 assert name.endswith(suffixes), f"{model.__name__}.{name} states no unit"
 
 

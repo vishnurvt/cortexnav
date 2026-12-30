@@ -18,6 +18,7 @@ from mri_robot_core.errors import CortexNavError, ErrorCode
 from mri_robot_core.reporting import (
     TABLE_FILES,
     FailureScenario,
+    FailureVariant,
     GateStatus,
     RegistrationRow,
     ResultTables,
@@ -282,6 +283,135 @@ def test_robot_and_full_stack_results_appear_once_their_tables_exist(
     assert "interrupted-1" in page.section_text("robot")
     assert "Tracking lost before execution" in page.section_text("failures")
     assert "Failed: Persistence." in page.section_text("gates")
+
+
+def test_robot_runs_show_errors_times_and_what_must_not_move(
+    evidence_dir: Path, page_check: Callable[[str], Any]
+) -> None:
+    runs = [
+        RobotRow(
+            scenario_id=f"near#{number}",
+            case_id="near",
+            repetition=number,
+            category="reachable",
+            expected_outcome="succeeded",
+            observed_outcome="succeeded",
+            attempts=attempts,
+            endpoint_position_error_m=error,
+            endpoint_orientation_error_rad=0.001,
+            pointing_error_m=0.0001,
+            repeat_distance_m=0.0,
+            max_tick_gap_s=gap,
+            tracking_age_samples=40,
+            tracking_age_median_s=0.061,
+            tracking_age_max_s=0.137,
+            tracking_age_limit_s=0.25,
+            tracking_unusable_samples=0,
+        )
+        for number, error, gap, attempts in ((1, 0.00012, 0.031, 1), (2, 0.00019, 0.058, 2))
+    ]
+    refused = RobotRow(
+        scenario_id="behind",
+        case_id="behind",
+        category="unreachable",
+        expected_outcome="refused",
+        expected_error_code="TARGET_UNREACHABLE",
+        observed_outcome="refused",
+        error_code="INVALID_INPUT",
+        joint_change_rad=0.0,
+        motions_started=0,
+    )
+    write_rows(evidence_dir / "robot_results.csv", [*runs, refused], RobotRow)
+
+    text = page_check(write_reports(evidence_dir).html.read_text(encoding="utf-8")).section_text(
+        "robot"
+    )
+
+    assert "2 of 2" in text
+    assert "0.190" in text
+    assert "read 80 times" in text
+    assert "the limit was 250 ms" in text
+    # A wrong error code is an unexpected outcome although the request was refused.
+    assert "expected to end as refused (TARGET_UNREACHABLE)" in text
+    assert "ended as refused (INVALID_INPUT)" in text
+    assert "not as expected" in text
+
+
+def test_a_window_run_is_shown_as_not_measured_until_it_is_recorded(
+    evidence_dir: Path, page_check: Callable[[str], Any]
+) -> None:
+    def text_with(*kinds: str) -> str:
+        rows = [
+            StackCheckRow(
+                run_id=kind,
+                run_kind=kind,
+                gate="steps",
+                check_id="tracking",
+                expected="succeeded",
+                observed="succeeded",
+                passed=True,
+            )
+            for kind in kinds
+        ]
+        write_rows(evidence_dir / "full_stack_results.csv", rows, StackCheckRow)
+        html = write_reports(evidence_dir).html.read_text(encoding="utf-8")
+        return page_check(html).section_text("robot")
+
+    assert "No run made through the application's window" in text_with("normal", "interrupted")
+    assert "No run made through the application's window" not in text_with("slicer_window")
+
+
+def test_every_variant_of_a_failure_is_shown_with_its_evidence_and_nothing_is_folded(
+    evidence_dir: Path, page_check: Callable[[str], Any]
+) -> None:
+    variants = tuple(
+        FailureVariant(
+            id=name,
+            injected=f"The {name} is taken away.",
+            expected="refused, BRIDGE_UNAVAILABLE",
+            observed=observed,
+            preserved=True,
+            preserved_check=f"{count} objects were read again.",
+            completed_without_acknowledgement=False,
+            passed=observed == "refused, BRIDGE_UNAVAILABLE",
+            evidence={"code": observed.split(", ")[-1], "affected": "robot"},
+        )
+        for name, observed, count in (
+            ("bridge", "refused, BRIDGE_UNAVAILABLE", 11),
+            ("camera", "accepted, NOTHING", 12),
+        )
+    )
+    write_failure_scenarios(
+        evidence_dir / "failure_scenarios.json",
+        [
+            FailureScenario(
+                id="loss",
+                title="Something goes away",
+                expected="refused",
+                observed="one was accepted",
+                passed=False,
+                recoverable_preserved=True,
+                completed_without_acknowledgement=False,
+                variants=variants,
+            )
+        ],
+    )
+
+    html = write_reports(evidence_dir).html.read_text(encoding="utf-8")
+
+    text = page_check(html).section_text("failures")
+    assert "0 of 1 scenarios ended as expected" in text
+    for words in (
+        "The bridge is taken away.",
+        "refused, BRIDGE_UNAVAILABLE",
+        "accepted, NOTHING",
+        "11 objects were read again.",
+        "12 objects were read again.",
+        "Not as expected: Something goes away.",
+    ):
+        assert words in text
+    failures = html[html.index('id="failures"') :]
+    assert "<details" not in failures[: failures.index("</section>")]
 
 
 def test_an_unreadable_table_is_reported_and_its_part_is_not_measured(
