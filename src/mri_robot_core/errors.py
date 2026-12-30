@@ -53,6 +53,8 @@ class ErrorCode(str, Enum):
     UNSUPPORTED_IMAGE = "UNSUPPORTED_IMAGE"
     UNSUPPORTED_DICOM = "UNSUPPORTED_DICOM"
     UNSUPPORTED_TRANSFER_SYNTAX = "UNSUPPORTED_TRANSFER_SYNTAX"
+    AMBIGUOUS_SERIES = "AMBIGUOUS_SERIES"
+    SAMPLE_UNAVAILABLE = "SAMPLE_UNAVAILABLE"
     INVALID_TRANSFORM = "INVALID_TRANSFORM"
     NON_FINITE_VALUE = "NON_FINITE_VALUE"
     UNIT_MISMATCH = "UNIT_MISMATCH"
@@ -62,6 +64,7 @@ class ErrorCode(str, Enum):
     FRAME_CYCLE_INCONSISTENT = "FRAME_CYCLE_INCONSISTENT"
     INSUFFICIENT_FIDUCIALS = "INSUFFICIENT_FIDUCIALS"
     DEGENERATE_FIDUCIALS = "DEGENERATE_FIDUCIALS"
+    FIDUCIAL_NOT_FOUND = "FIDUCIAL_NOT_FOUND"
     REGISTRATION_QUALITY_FAILED = "REGISTRATION_QUALITY_FAILED"
     REGISTRATION_FAILED = "REGISTRATION_FAILED"
     CALIBRATION_MISSING = "CALIBRATION_MISSING"
@@ -72,6 +75,7 @@ class ErrorCode(str, Enum):
     TARGET_OUTSIDE_PHANTOM = "TARGET_OUTSIDE_PHANTOM"
     TARGET_UNREACHABLE = "TARGET_UNREACHABLE"
     PLAN_INVALIDATED = "PLAN_INVALIDATED"
+    SCENE_NOT_LOADED = "SCENE_NOT_LOADED"
     ROBOT_NOT_READY = "ROBOT_NOT_READY"
     BRIDGE_UNAVAILABLE = "BRIDGE_UNAVAILABLE"
     REVISION_CONFLICT = "REVISION_CONFLICT"
@@ -80,6 +84,7 @@ class ErrorCode(str, Enum):
     ARTIFACT_MISSING = "ARTIFACT_MISSING"
     ARTIFACT_CORRUPTED = "ARTIFACT_CORRUPTED"
     JOB_CANCELLED = "JOB_CANCELLED"
+    INVALID_STATE = "INVALID_STATE"
     INVALID_INPUT = "INVALID_INPUT"
     INTERNAL = "INTERNAL"
 
@@ -127,6 +132,16 @@ _SPECS: dict[ErrorCode, ErrorSpec] = {
         False,
         "Convert the series to an uncompressed transfer syntax and import it again.",
     ),
+    ErrorCode.AMBIGUOUS_SERIES: ErrorSpec(
+        422,
+        True,
+        "Choose one of the listed series and import it again.",
+    ),
+    ErrorCode.SAMPLE_UNAVAILABLE: ErrorSpec(
+        503,
+        True,
+        "Check the network connection and try again; the phantom fixtures work offline.",
+    ),
     ErrorCode.INVALID_TRANSFORM: ErrorSpec(
         422,
         True,
@@ -171,6 +186,11 @@ _SPECS: dict[ErrorCode, ErrorSpec] = {
         422,
         True,
         "Add or move fiducials so that they are distinct, well spread and not coplanar.",
+    ),
+    ErrorCode.FIDUCIAL_NOT_FOUND: ErrorSpec(
+        422,
+        True,
+        "Click on the marker itself, or enlarge the search radius, then localise it again.",
     ),
     ErrorCode.REGISTRATION_QUALITY_FAILED: ErrorSpec(
         422,
@@ -222,6 +242,11 @@ _SPECS: dict[ErrorCode, ErrorSpec] = {
         True,
         "Request a new plan; the inputs changed after this plan was made.",
     ),
+    ErrorCode.SCENE_NOT_LOADED: ErrorSpec(
+        409,
+        True,
+        "Send the current collision scene to the robot bridge, then plan again.",
+    ),
     ErrorCode.ROBOT_NOT_READY: ErrorSpec(
         503,
         True,
@@ -261,6 +286,11 @@ _SPECS: dict[ErrorCode, ErrorSpec] = {
         409,
         True,
         "Run the job again when ready; no partial output was kept.",
+    ),
+    ErrorCode.INVALID_STATE: ErrorSpec(
+        409,
+        True,
+        "Wait until the object reaches a state that allows this operation, or start a new one.",
     ),
     ErrorCode.INVALID_INPUT: ErrorSpec(
         422,

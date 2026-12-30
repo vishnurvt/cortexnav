@@ -1717,6 +1717,12 @@ class PlanSnapshot(CoreModel):
     A target placed in a moving image (``target_frame`` is ``image_moving:<volume_id>``)
     must record the image registration that carried it into the fixed image; a fixed-image
     target must not.
+
+    ``chain_transform_versions`` maps the id of every versioned transform in the frame chain
+    to its version, so a replaced link is noticed even when its calibration record kept its
+    own version. ``standoff_m`` and ``approach_direction_phantom`` (a unit vector in
+    ``phantom``) are the approach the plan was made for. These three are optional; what is
+    absent is not compared.
     """
 
     target_id: Identifier
@@ -1740,6 +1746,9 @@ class PlanSnapshot(CoreModel):
     tracking_sequence: Count
     tracking_acquisition_utc: UtcTimestamp
     captured_utc: UtcTimestamp
+    chain_transform_versions: dict[str, Revision] = Field(default_factory=dict)
+    standoff_m: PositiveFloat | None = None
+    approach_direction_phantom: UnitVector3 | None = None
 
     @model_validator(mode="after")
     def _check(self) -> Self:
