@@ -40,7 +40,6 @@
 #include <controller_manager_msgs/srv/list_hardware_components.hpp>
 #include <geometry_msgs/msg/pose.hpp>
 #include <moveit/move_group_interface/move_group_interface.h>
-#include <moveit/planning_scene_interface/planning_scene_interface.h>
 #include <moveit/robot_model/robot_model.h>
 #include <moveit/robot_model_loader/robot_model_loader.h>
 #include <moveit/robot_state/conversions.h>
@@ -50,9 +49,11 @@
 #include <moveit_msgs/msg/planner_interface_description.hpp>
 #include <moveit_msgs/msg/planning_scene.hpp>
 #include <moveit_msgs/msg/planning_scene_components.hpp>
+#include <moveit_msgs/srv/apply_planning_scene.hpp>
 #include <moveit_msgs/srv/get_planning_scene.hpp>
 #include <moveit_msgs/srv/get_position_ik.hpp>
 #include <moveit_msgs/srv/get_state_validity.hpp>
+#include <moveit_msgs/srv/query_planner_interfaces.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <rclcpp_action/rclcpp_action.hpp>
 #include <sensor_msgs/msg/joint_state.hpp>
@@ -79,7 +80,6 @@ namespace mri_robot_bridge
 using ExecutePlan = mri_robot_msgs::action::ExecutePlan;
 using ExecuteGoalHandle = rclcpp_action::ServerGoalHandle<ExecutePlan>;
 using moveit::planning_interface::MoveGroupInterface;
-using moveit::planning_interface::PlanningSceneInterface;
 using mri_robot_msgs::msg::BridgeEvent;
 using mri_robot_msgs::msg::BridgeStatus;
 using mri_robot_msgs::msg::ExecutionTiming;
@@ -421,6 +421,10 @@ private:
       "/check_state_validity", rmw_qos_profile_services_default, clients_group_);
     scene_client_ = node_->create_client<moveit_msgs::srv::GetPlanningScene>(
       "/get_planning_scene", rmw_qos_profile_services_default, clients_group_);
+    apply_scene_client_ = node_->create_client<moveit_msgs::srv::ApplyPlanningScene>(
+      "apply_planning_scene", rmw_qos_profile_services_default, clients_group_);
+    planners_client_ = node_->create_client<moveit_msgs::srv::QueryPlannerInterfaces>(
+      "query_planner_interface", rmw_qos_profile_services_default, clients_group_);
     hardware_client_ = node_->create_client<controller_manager_msgs::srv::ListHardwareComponents>(
       controller_manager_ + "/list_hardware_components", rmw_qos_profile_services_default,
       clients_group_);
@@ -502,8 +506,7 @@ private:
       }
       move_group->setPoseReferenceFrame(base_frame_);
       move_group->setEndEffectorLink(tip_frame_);
-      auto scene_interface = std::make_shared<PlanningSceneInterface>("", true);
-      const std::vector<std::string> planner_ids = queryPlannerIds(*move_group);
+      const std::vector<std::string> planner_ids = queryPlannerIds();
       {
         std::lock_guard<std::mutex> lock(mutex_);
         planner_ids_ = planner_ids;
@@ -512,7 +515,6 @@ private:
           return;
         }
         move_group_ = move_group;
-        scene_interface_ = scene_interface;
       }
     } catch (const std::exception & error) {
       RCLCPP_ERROR(logger_, "could not connect to move_group: %s", error.what());
@@ -525,13 +527,25 @@ private:
   }
 
   /// Names of the planner configurations move_group offers for the planning group.
-  std::vector<std::string> queryPlannerIds(const MoveGroupInterface & move_group) const
+  ///
+  /// The first answer of a service can be lost while the two processes are still finding
+  /// each other. MoveIt's own interface classes wait for an answer without a time limit, so
+  /// the bridge asks through its own clients, which give up and ask again.
+  std::vector<std::string> queryPlannerIds()
   {
     std::vector<std::string> ids;
     std::vector<moveit_msgs::msg::PlannerInterfaceDescription> descriptions;
     for (int attempt = 0; attempt < 20 && rclcpp::ok() && !shutting_down_.load(); ++attempt) {
-      if (move_group.getInterfaceDescriptions(descriptions) && !descriptions.empty()) {
+      std::string error;
+      const auto response = callService<moveit_msgs::srv::QueryPlannerInterfaces>(
+        planners_client_, std::make_shared<moveit_msgs::srv::QueryPlannerInterfaces::Request>(), 2.0,
+        error);
+      if (response && !response->planner_interfaces.empty()) {
+        descriptions = response->planner_interfaces;
         break;
+      }
+      if (!error.empty()) {
+        RCLCPP_WARN(logger_, "asking move_group for its planners again: %s", error.c_str());
       }
       std::this_thread::sleep_for(std::chrono::milliseconds(250));
     }
@@ -2022,17 +2036,32 @@ private:
     return true;
   }
 
+  /// Names of the world objects move_group holds.
+  bool knownObjects(std::vector<std::string> & names, std::string & error)
+  {
+    auto request = std::make_shared<moveit_msgs::srv::GetPlanningScene::Request>();
+    request->components.components = moveit_msgs::msg::PlanningSceneComponents::WORLD_OBJECT_NAMES;
+    const auto response =
+      callService<moveit_msgs::srv::GetPlanningScene>(scene_client_, request, 5.0, error);
+    if (!response) {
+      return false;
+    }
+    names.clear();
+    for (const auto & object : response->scene.world.collision_objects) {
+      names.push_back(object.id);
+    }
+    return true;
+  }
+
   /// Replace the world objects held by move_group with `objects`, in one scene update.
   bool applyScene(const std::vector<SceneObject> & objects, std::string & error)
   {
-    std::shared_ptr<PlanningSceneInterface> scene_interface;
     {
       std::lock_guard<std::mutex> lock(mutex_);
-      scene_interface = scene_interface_;
-    }
-    if (!scene_interface) {
-      error = "move_group is not available";
-      return false;
+      if (!move_group_) {
+        error = "move_group is not available";
+        return false;
+      }
     }
     std::lock_guard<std::mutex> scene_lock(scene_mutex_);
 
@@ -2041,7 +2070,11 @@ private:
     diff.robot_state.is_diff = true;
 
     const std::vector<std::string> wanted = idsOf(objects);
-    for (const std::string & known : scene_interface->getKnownObjectNames()) {
+    std::vector<std::string> present;
+    if (!knownObjects(present, error)) {
+      return false;
+    }
+    for (const std::string & known : present) {
       if (std::find(wanted.begin(), wanted.end(), known) == wanted.end()) {
         moveit_msgs::msg::CollisionObject removal;
         removal.header.frame_id = base_frame_;
@@ -2070,12 +2103,22 @@ private:
     if (!buildAllowedCollisions(objects, diff.allowed_collision_matrix, error)) {
       return false;
     }
-    if (!scene_interface->applyPlanningScene(diff)) {
+    auto request = std::make_shared<moveit_msgs::srv::ApplyPlanningScene::Request>();
+    request->scene = diff;
+    const auto applied =
+      callService<moveit_msgs::srv::ApplyPlanningScene>(apply_scene_client_, request, 10.0, error);
+    if (!applied) {
+      return false;
+    }
+    if (!applied->success) {
       error = "move_group rejected the planning scene update";
       return false;
     }
 
-    std::vector<std::string> now_known = scene_interface->getKnownObjectNames();
+    std::vector<std::string> now_known;
+    if (!knownObjects(now_known, error)) {
+      return false;
+    }
     std::vector<std::string> expected = wanted;
     std::sort(now_known.begin(), now_known.end());
     std::sort(expected.begin(), expected.end());
@@ -2240,6 +2283,8 @@ private:
   rclcpp::Client<moveit_msgs::srv::GetPositionIK>::SharedPtr ik_client_;
   rclcpp::Client<moveit_msgs::srv::GetStateValidity>::SharedPtr validity_client_;
   rclcpp::Client<moveit_msgs::srv::GetPlanningScene>::SharedPtr scene_client_;
+  rclcpp::Client<moveit_msgs::srv::ApplyPlanningScene>::SharedPtr apply_scene_client_;
+  rclcpp::Client<moveit_msgs::srv::QueryPlannerInterfaces>::SharedPtr planners_client_;
   rclcpp::Client<controller_manager_msgs::srv::ListHardwareComponents>::SharedPtr hardware_client_;
   rclcpp::Client<controller_manager_msgs::srv::ListControllers>::SharedPtr controllers_client_;
   std::shared_ptr<rclcpp::AsyncParametersClient> description_client_;
@@ -2270,7 +2315,6 @@ private:
   // Guards everything below.
   std::mutex mutex_;
   std::shared_ptr<MoveGroupInterface> move_group_;
-  std::shared_ptr<PlanningSceneInterface> scene_interface_;
   std::string init_error_;
   std::vector<std::string> planner_ids_;
   BackendVerdict backend_;

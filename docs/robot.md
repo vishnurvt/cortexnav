@@ -20,7 +20,7 @@ says how a physical robot would behave.
 | `joint_state_broadcaster`, `joint_trajectory_controller` | `ros2_controllers` | Joint states out, trajectories in |
 | `robot_state_publisher` | `robot_state_publisher` | TF from the joint states |
 | `move_group` | `moveit_ros_move_group` | Planning scene, OMPL planning, trajectory execution |
-| `bridge_node` | `mri_robot_bridge` | C++ node using `MoveGroupInterface` and `PlanningSceneInterface` |
+| `bridge_node` | `mri_robot_bridge` | C++ node using `MoveGroupInterface` and move_group's planning scene services |
 | `http_adapter` | `mri_robot_bridge` | Python `rclpy` node serving HTTP on `127.0.0.1:8766` |
 | `rviz2` (optional) | `rviz2` | Robot, planning scene, planned path, pointer ray |
 
