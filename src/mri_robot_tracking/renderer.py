@@ -12,7 +12,7 @@ Image coordinates follow OpenCV: the centre of the top-left pixel is ``(0, 0)``.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Final
+from typing import Final, TypeAlias
 
 import cv2
 import numpy as np
@@ -87,6 +87,9 @@ class ImageConditions(CoreModel):
     brightness: float = Field(default=1.0, gt=0.0, le=2.0)
 
 
+_SceneKey: TypeAlias = "tuple[tuple[bytes, ...], ImageConditions, OccluderRegion | None]"
+
+
 class BoardRenderer:
     """Renders 8-bit grey images of the calibrated board for given camera-frame poses."""
 
@@ -106,6 +109,7 @@ class BoardRenderer:
         self._texel_m, self._texture = self._build_texture()
         self._rays = self._build_rays()
         self._background = self._build_background(background_seed)
+        self._last_scene: tuple[_SceneKey, FloatImage] | None = None
 
     # ------------------------------------------------------------------ preparation
 
@@ -267,9 +271,38 @@ class BoardRenderer:
             raise CortexNavError(
                 ErrorCode.INVALID_INPUT, "Rendering a frame needs at least one pose.", "poses"
             )
+        image = self._scene_image(
+            [require_rigid(pose, name="T_camera_from_marker_board") for pose in poses],
+            conditions,
+            occluder,
+        )
+        if conditions.noise_sigma > 0.0:
+            image = image + conditions.noise_sigma * rng.standard_normal(
+                image.shape, dtype=np.float32
+            )
+        return np.clip(np.rint(image), 0, 255).astype(np.uint8)
+
+    def _scene_image(
+        self, poses: Sequence[Matrix], conditions: ImageConditions, occluder: OccluderRegion | None
+    ) -> FloatImage:
+        """Return what reaches the sensor before its noise; the caller must not change it.
+
+        The newest scene is kept. A board that stands still is drawn once, and each further
+        frame costs only its noise, so that a live camera has time to spare on a busy
+        machine. The pixels are the same either way.
+        """
+        key = (tuple(T.tobytes() for T in poses), conditions, occluder)
+        if self._last_scene is not None and self._last_scene[0] == key:
+            return self._last_scene[1]
+        image = self._draw_scene(poses, conditions, occluder)
+        self._last_scene = (key, image)
+        return image
+
+    def _draw_scene(
+        self, poses: Sequence[Matrix], conditions: ImageConditions, occluder: OccluderRegion | None
+    ) -> FloatImage:
         total = np.zeros_like(self._background)
-        for pose in poses:
-            T = require_rigid(pose, name="T_camera_from_marker_board")
+        for T in poses:
             total += self._composite(self._background, T, occluder)
         image: FloatImage = total / np.float32(len(poses))
         if conditions.defocus_sigma_px > 0.0:
@@ -281,9 +314,4 @@ class BoardRenderer:
         light = conditions.brightness * (
             1.0 + conditions.illumination_gradient * (across[None, :] + down[:, None])
         )
-        image = image * light.astype(np.float32)
-        if conditions.noise_sigma > 0.0:
-            image = image + conditions.noise_sigma * rng.standard_normal(
-                image.shape, dtype=np.float32
-            )
-        return np.clip(np.rint(image), 0, 255).astype(np.uint8)
+        return np.asarray(image * light.astype(np.float32), dtype=np.float32)

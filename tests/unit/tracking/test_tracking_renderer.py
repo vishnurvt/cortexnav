@@ -33,7 +33,7 @@ from mri_robot_tracking.renderer import (
     ImageConditions,
     OccluderRegion,
 )
-from mri_robot_tracking.synthetic import SyntheticScene
+from mri_robot_tracking.synthetic import SyntheticScene, make_renderer
 
 SHARP = ImageConditions(defocus_sigma_px=0.5, noise_sigma=0.0, illumination_gradient=0.0)
 
@@ -119,6 +119,27 @@ def test_blur_noise_and_light_do_what_they_say(renderer: BoardRenderer) -> None:
     lit = render(illumination_gradient=0.3) / np.maximum(sharp, 1)
     assert lit[360, 950] > 1.25
     assert lit[360, 5] < 0.75
+
+
+def test_a_kept_scene_never_changes_a_frame(manifest: TrackingManifest) -> None:
+    """Whatever was drawn before, a frame equals the one a new renderer draws."""
+    cover = OccluderRegion(u_min=0.1, v_min=0.1, u_max=0.6, v_max=0.6)
+    noisy, dim = SHARP.updated(noise_sigma=4.0), SHARP.updated(noise_sigma=4.0, brightness=0.6)
+    frames = [
+        (POSES[0], noisy, None),
+        (POSES[0], noisy, None),
+        (POSES[0], dim, None),
+        (POSES[0], dim, cover),
+        (POSES[1], dim, cover),
+        (POSES[0], noisy, None),
+    ]
+    used = make_renderer(manifest)
+    for index, (pose, conditions, occluder) in enumerate(frames):
+        kept, fresh = (
+            renderer.render([pose], conditions, np.random.default_rng(index), occluder=occluder)
+            for renderer in (used, make_renderer(manifest))
+        )
+        np.testing.assert_array_equal(kept, fresh)
 
 
 def test_motion_blur_averages_the_exposure(renderer: BoardRenderer) -> None:
