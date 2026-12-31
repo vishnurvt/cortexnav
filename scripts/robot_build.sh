@@ -30,6 +30,7 @@ if [ "$clean" -eq 1 ]; then
   rm -rf "$CORTEXNAV_ROS_PREFIX/build" "$CORTEXNAV_ROS_PREFIX/install" "$CORTEXNAV_ROS_PREFIX/log"
 fi
 mkdir -p "$CORTEXNAV_ROS_PREFIX"
+cx_drop_foreign_builds "$CORTEXNAV_ROS_PREFIX/build"
 
 echo "robot_build: source  $CX_REPO_ROOT/ros2_ws/src"
 echo "robot_build: prefix  $CORTEXNAV_ROS_PREFIX"

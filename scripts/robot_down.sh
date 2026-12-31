@@ -59,7 +59,7 @@ fi
 
 if [ -n "$pgid" ] && cx_group_alive "$pgid" && cx_group_owned "$pgid" "${ROBOT_STACK_START_TICKS:-}"; then
   echo "robot_down: FAILED. These processes of the stack are still running:" >&2
-  ps -eo pid=,pgid=,args= | awk -v g="$pgid" '$2 == g' >&2
+  cx_group_members "$pgid" >&2
   exit 1
 fi
 

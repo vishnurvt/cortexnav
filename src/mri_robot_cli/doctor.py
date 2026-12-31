@@ -92,6 +92,7 @@ class DoctorContext:
     python_version: tuple[int, int, int] = field(default_factory=lambda: sys.version_info[:3])
     python_prefix: Path = field(default_factory=lambda: Path(sys.prefix))
     python_base_prefix: Path = field(default_factory=lambda: Path(sys.base_prefix))
+    source_dir: Path = field(default_factory=lambda: Path(__file__).resolve().parents[1])
     port_in_use: Callable[[int], bool] | None = None
 
     def location(self, name: str) -> Location:
@@ -193,6 +194,18 @@ def _check_packages(context: DoctorContext) -> Check:
             MISSING,
             f"{len(absent) + len(different)} of {len(pins)} locked packages differ; "
             + "; ".join(problems),
+            _BOOTSTRAP_FIX,
+        )
+    # An editable install keeps running the folder it was installed from, also after the
+    # checkout was moved or reached through another path; its commands then use other code
+    # or stop working once that folder is gone.
+    source = context.source_dir.resolve()
+    if context.checkout is not None and source != (context.checkout / "src").resolve():
+        return Check(
+            "python_packages",
+            title,
+            MISSING,
+            f"the environment runs the project from {source}, not from this checkout",
             _BOOTSTRAP_FIX,
         )
     return Check(

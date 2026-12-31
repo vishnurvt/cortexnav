@@ -213,6 +213,16 @@ def test_locked_packages_are_compared_with_what_is_installed(tmp_path: Path) -> 
     assert real.status == "present", real.detail
 
 
+def test_an_environment_that_runs_another_checkout_is_not_accepted(tmp_path: Path) -> None:
+    context = _bare_context(tmp_path, checkout=REPOSITORY, source_dir=tmp_path / "other" / "src")
+
+    check = _by_id(run_checks(context))["python_packages"]
+
+    assert check.status == "missing"
+    assert str(tmp_path / "other" / "src") in check.detail
+    assert "make bootstrap" in check.fix
+
+
 def test_a_port_held_by_another_program_is_left_alone(tmp_path: Path) -> None:
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))

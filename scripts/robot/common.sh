@@ -72,14 +72,23 @@ cx_source_ros_workspace() {
   export RMW_IMPLEMENTATION="${RMW_IMPLEMENTATION:-rmw_cyclonedds_cpp}"
 }
 
-# True when the process with this PID exists.
+# A process that has exited but was not collected by its parent keeps an entry in state Z.
+# In a container without an init process that entry can stay for good. It runs nothing and
+# no signal removes it, so none of the checks below counts it as alive.
+
+# True when the process with this PID exists and has not exited.
 cx_pid_alive() {
-  [ -n "${1:-}" ] && kill -0 "$1" 2>/dev/null
+  [ -n "${1:-}" ] && [ -n "$(ps -o stat= -p "$1" 2>/dev/null | awk '$1 !~ /^Z/')" ]
 }
 
-# True when any process is left in this process group.
+# The running processes of a process group: PID, group, state and command line.
+cx_group_members() {
+  ps -eo pid=,pgid=,stat=,args= | awk -v g="$1" '$2 == g && $3 !~ /^Z/'
+}
+
+# True when any running process is left in this process group.
 cx_group_alive() {
-  [ -n "${1:-}" ] && [ -n "$(ps -eo pgid= | awk -v g="$1" '$1 == g' | head -n 1)" ]
+  [ -n "${1:-}" ] && [ -n "$(cx_group_members "$1")" ]
 }
 
 # Start time of a process in clock ticks since boot (field 22 of /proc/<pid>/stat), which
@@ -100,7 +109,7 @@ cx_group_owned() {
     return
   fi
   # Leader gone: the remaining members must all be in the session the leader created.
-  [ -z "$(ps -eo pgid=,sid= | awk -v g="$pgid" '$1 == g && $2 != g' | head -n 1)" ]
+  [ -z "$(ps -eo pgid=,sid=,stat= | awk -v g="$pgid" '$1 == g && $2 != g && $3 !~ /^Z/')" ]
 }
 
 # True when the recorded stack is still running.
@@ -148,4 +157,22 @@ elif isinstance(value, list):
 else:
     print(value)
 ' "$1"
+}
+
+# Remove build folders that CMake configured for the sources of another checkout. CMake
+# refuses to use them once that folder is gone, and would otherwise build its sources.
+cx_drop_foreign_builds() {
+  local cache home sources
+  sources="$(realpath -m "$CX_REPO_ROOT/ros2_ws/src")"
+  for cache in "$1"/*/CMakeCache.txt; do
+    [ -f "$cache" ] || continue
+    home="$(sed -n 's/^CMAKE_HOME_DIRECTORY:INTERNAL=//p' "$cache")"
+    case "$(realpath -m "${home:-/}")/" in
+      "$sources"/*) ;;
+      *)
+        echo "robot_build: $(basename "$(dirname "$cache")") was configured from ${home:-an unknown folder}; building it afresh"
+        rm -rf "$(dirname "$cache")"
+        ;;
+    esac
+  done
 }
