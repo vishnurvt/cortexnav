@@ -486,6 +486,5 @@ Without `--rviz` or `--headless-display` the stack needs no display at all.
 ## Container
 
 `docker/robot/` holds a Dockerfile for the stack on `ros:humble-ros-base` with the apt
-packages pinned to the versions used here. It has not been built: the Docker engine would
-not start on the development machine. `docker/robot/README.md` gives the build, test and
-run commands and says the same.
+packages pinned to the versions used here. `docker/robot/README.md` gives the build,
+test and run commands and says what was tested.

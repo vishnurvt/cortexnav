@@ -6,11 +6,10 @@ display. `docs/robot.md` describes the stack itself.
 
 ## Status
 
-This image has not been built or run. The Docker engine would not start on the machine the
-stack was developed on (a fault of that Docker installation, not of this image). Everything
-below is therefore the intended use, not a tested procedure. The stack itself was built and
-tested directly on Ubuntu 22.04 under WSL 2, with the same package versions the Dockerfile
-pins.
+Built and run on 2026-12-30 with Docker Engine 27.4.0 (linux/amd64, Docker Desktop on
+Windows). The C++ tests and `tests/unit/robot_adapter` pass during the build, all 96 tests of
+`tests/robot` pass in the container, and the stack becomes ready with the `up` command. The
+image takes about 4.1 GB. Host networking on a Linux host has not been tried.
 
 ## Build
 

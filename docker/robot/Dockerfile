@@ -95,5 +95,7 @@ RUN bash scripts/robot_build.sh && bash scripts/robot/unit_tests.sh \
 # The adapter listens on 127.0.0.1 inside the container. It is not published; reach it
 # from the container itself (the "test" command does) or share the host's network
 # namespace explicitly (see README.md).
+# `ros2 launch` ends its processes in order on SIGINT, which is what Ctrl+C sends.
+STOPSIGNAL SIGINT
 ENTRYPOINT ["/usr/local/bin/cortexnav-robot"]
 CMD ["up"]

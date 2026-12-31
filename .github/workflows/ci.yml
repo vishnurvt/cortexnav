@@ -99,7 +99,8 @@ jobs:
       CORTEXNAV_HOME: /var/lib/cortexnav
     steps:
       # The package set of docker/robot/Dockerfile, at the versions the ROS repository
-      # serves today.
+      # serves today, and the virtual display and capture tools the demonstration uses to
+      # take its picture of RViz.
       - name: Install the system packages of the robot stack
         run: |
           apt-get update
@@ -116,7 +117,8 @@ jobs:
             ros-humble-moveit-simple-controller-manager ros-humble-random-numbers \
             ros-humble-rmw-cyclonedds-cpp ros-humble-robot-state-publisher \
             ros-humble-rosgraph-msgs ros-humble-rviz2 ros-humble-srdfdom ros-humble-tf2-eigen \
-            ros-humble-tinyxml2-vendor ros-humble-ur-description ros-humble-urdf ros-humble-xacro
+            ros-humble-tinyxml2-vendor ros-humble-ur-description ros-humble-urdf ros-humble-xacro \
+            xvfb x11-utils xdotool imagemagick ffmpeg libgl1-mesa-dri
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -126,8 +128,10 @@ jobs:
         run: bash scripts/robot_build.sh
       - name: C++ unit tests of the bridge
         run: bash scripts/robot/unit_tests.sh
+      # test_demo_interactive.py needs 3D Slicer and the robot stack on one machine; this
+      # container has no Slicer. `make verify` runs it on a workstation.
       - name: Robot and system tests (tests/robot, tests/system)
-        run: make test-robot PYTEST_ARGS="--junitxml=artifacts/ci/robot.xml"
+        run: make test-robot PYTEST_ARGS="--junitxml=artifacts/ci/robot.xml --ignore=tests/system/test_demo_interactive.py"
       - name: Stop what the tests left running
         if: always()
         run: make down

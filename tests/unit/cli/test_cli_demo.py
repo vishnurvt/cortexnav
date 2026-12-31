@@ -146,8 +146,10 @@ def test_a_missing_robot_workspace_blocks_the_demo_before_anything_starts(
 
     assert outcome.code == EXIT_BLOCKED == 69
     blocked = [line for line in outcome.stderr.splitlines() if line.startswith("blocked: ")]
-    assert len(blocked) == 1
-    assert "workspace" in blocked[0]
+    # A host without ROS 2 lists more than this one; the workspace is missing on every host.
+    workspace = [line for line in blocked if "not built" in line]
+    assert len(workspace) == 1
+    assert "robot_build.sh" in workspace[0]
     summary = _read_summary(out)
     assert (summary.status, summary.failed_step) == (StepStatus.BLOCKED, "prerequisites")
     assert {step.status for step in summary.steps[1:]} == {StepStatus.NOT_RUN}

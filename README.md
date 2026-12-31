@@ -29,7 +29,7 @@ The user works in 3D Slicer. A local service holds the projects and runs the com
 
 ## Run it
 
-Reference host: Ubuntu 22.04 (native, or WSL2 on Windows), Python 3.10, ROS 2 Humble, 3D Slicer 5.12.4. It was built and measured under WSL2; a native installation has not been exercised.
+Reference host: Ubuntu 22.04 (native, or WSL2 on Windows), Python 3.10, ROS 2 Humble, 3D Slicer 5.12.4. It was built and measured under WSL2. The automated checks also run on GitHub's Ubuntu 22.04 machines.
 
 ```bash
 sudo scripts/install_system_deps.sh   # ROS 2 Humble, MoveIt 2, UR packages, Xvfb
