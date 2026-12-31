@@ -116,6 +116,9 @@ setsid bash -c '
     Xvfb "$CX_UP_XVFB" -screen 0 1600x1000x24 -nolisten tcp &
     export DISPLAY="$CX_UP_XVFB"
     export LIBGL_ALWAYS_SOFTWARE=1
+    # One drawing thread: software rendering otherwise takes the processors that tracking
+    # and planning need on a small machine.
+    export LP_NUM_THREADS="${LP_NUM_THREADS:-1}"
     export QT_QPA_PLATFORM=xcb
     unset WAYLAND_DISPLAY
     for _ in $(seq 1 50); do
