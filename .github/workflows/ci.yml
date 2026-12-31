@@ -128,10 +128,13 @@ jobs:
         run: bash scripts/robot_build.sh
       - name: C++ unit tests of the bridge
         run: bash scripts/robot/unit_tests.sh
+      - name: Robot stack tests (tests/robot)
+        run: make test-robot PYTEST_ARGS="--junitxml=artifacts/ci/robot.xml"
       # test_demo_interactive.py needs 3D Slicer and the robot stack on one machine; this
       # container has no Slicer. `make verify` runs it on a workstation.
-      - name: Robot and system tests (tests/robot, tests/system)
-        run: make test-robot PYTEST_ARGS="--junitxml=artifacts/ci/robot.xml --ignore=tests/system/test_demo_interactive.py"
+      - name: System tests (tests/system)
+        if: ${{ !cancelled() }}
+        run: make test-system PYTEST_ARGS="--junitxml=artifacts/ci/system.xml --ignore=tests/system/test_demo_interactive.py"
       - name: Stop what the tests left running
         if: always()
         run: make down

@@ -26,7 +26,7 @@ VERIFY_ARGS ?=
 # quick (a few minutes) or full (every declared case)
 BENCHMARK_MODE ?= quick
 
-.PHONY: help bootstrap fixtures lint typecheck test test-integration robot-up test-robot \
+.PHONY: help bootstrap fixtures lint typecheck test test-integration robot-up test-robot test-system \
 	slicer-up test-slicer demo benchmark report verify down
 
 help:
@@ -39,7 +39,8 @@ help:
 	@echo "  make test              unit tests (tests/unit)"
 	@echo "  make test-integration  service integration tests in the real service process (tests/integration)"
 	@echo "  make robot-up          start the robot stack: mock hardware, MoveIt 2, bridge (needs ROS 2 Humble)"
-	@echo "  make test-robot        robot and system tests (tests/robot, tests/system; need ROS 2 Humble)"
+	@echo "  make test-robot        robot stack tests (tests/robot; need ROS 2 Humble)"
+	@echo "  make test-system       service, robot stack and demo together (tests/system)"
 	@echo "  make slicer-up         start 3D Slicer with the CortexNav module (needs a Slicer binary)"
 	@echo "  make test-slicer       tests inside the real 3D Slicer (tests/slicer; need Slicer and Xvfb)"
 	@echo "  make demo              the end-to-end demonstration, with Slicer and RViz when a display exists"
@@ -75,7 +76,10 @@ robot-up:
 	$(IN_ENV) --no-venv bash scripts/robot_up.sh $(ROBOT_ARGS)
 
 test-robot:
-	$(IN_ENV) python -m pytest tests/robot tests/system $(PYTEST_ARGS)
+	$(IN_ENV) python -m pytest tests/robot $(PYTEST_ARGS)
+
+test-system:
+	$(IN_ENV) python -m pytest tests/system $(PYTEST_ARGS)
 
 slicer-up:
 	$(IN_ENV) --no-venv bash scripts/slicer_up.sh --module-path slicer/MRIRobotWorkbench --module MRIRobotWorkbench $(SLICER_ARGS)

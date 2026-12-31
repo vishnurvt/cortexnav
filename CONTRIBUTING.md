@@ -24,7 +24,7 @@ make test
 make test-integration
 ```
 
-Run `make test-robot` for changes to the robot stack or the service's robot routes, `make test-slicer` for changes to the Slicer module, and `make benchmark` for changes to numerics, registration or tracking. `make verify` runs every level and writes `artifacts/evidence/verification.log`. `make down` stops what the project started.
+Run `make test-robot` and `make test-system` for changes to the robot stack or the service's robot routes, `make test-slicer` for changes to the Slicer module, and `make benchmark` for changes to numerics, registration or tracking. `make verify` runs every level and writes `artifacts/evidence/verification.log`. `make down` stops what the project started.
 
 ## Rules of the code base
 

@@ -124,7 +124,8 @@ In code, `mri_robot_cli.demo.runner.STEPS` is the list of steps (`WINDOW_STEPS` 
 | `make test` | `python -m pytest tests/unit` | Python environment |
 | `make test-integration` | `python -m pytest tests/integration` | Python environment |
 | `make robot-up` | `scripts/robot_up.sh` | ROS 2 Humble, built workspace |
-| `make test-robot` | `python -m pytest tests/robot tests/system` | ROS 2 Humble, built workspace |
+| `make test-robot` | `python -m pytest tests/robot` | ROS 2 Humble, built workspace |
+| `make test-system` | `python -m pytest tests/system` | The same, and 3D Slicer with the capture tools for the interactive demonstration |
 | `make slicer-up` | `scripts/slicer_up.sh` with the CortexNav module | Slicer binary, a display |
 | `make test-slicer` | `python -m pytest tests/slicer` | Slicer binary, Xvfb |
 | `make demo` | `cortexnav demo --interactive` when `DISPLAY` is set, `--headless` otherwise; `DEMO_ARGS` comes after it | ROS 2 Humble, built workspace; Slicer for the interactive form; Xvfb and the capture tools for the RViz picture |
@@ -145,7 +146,7 @@ Extra arguments go through variables: `PYTEST_ARGS`, `FIXTURES_ARGS`, `ROBOT_ARG
 | Types | `make typecheck` | mypy on `src/` with the settings in `pyproject.toml` |
 | Unit | `make test` | Numerics, coordinate frames, importers, registration, tracking, navigation, project storage, reporting, the command line, the benchmark code |
 | Integration | `make test-integration` | The HTTP API against the real service process |
-| Robot | `make test-robot` | The robot stack through its HTTP bridge (`tests/robot`) and service plus stack together (`tests/system`). The tests start the stack on ROS domain 78 themselves and use one that is already running there; the demonstration test runs the installed command on domain 79 |
+| Robot, system | `make test-robot`, `make test-system` | The robot stack through its HTTP bridge (`tests/robot`) and service plus stack together (`tests/system`). The tests start the stack on ROS domain 78 themselves and use one that is already running there; the demonstration test runs the installed command on domain 79 |
 | Slicer | `make test-slicer` | Module load, markup interaction and rendering inside the real Slicer under Xvfb |
 | Benchmark | `make benchmark` | The quick benchmark subset with its gates |
 | Demonstration | `make demo` | The whole workflow in one run, with its checks |
