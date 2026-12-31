@@ -43,8 +43,10 @@ def wait_until_tracking_is_shown() -> None:
     this call belongs to a moment in which tracking was shown as current.
     """
     harness.wait_until(
-        lambda: words()["tracking"] == "current"
-        and all(row[3] == "valid" for row in driver.table_texts(track.chain)),
+        lambda: (
+            words()["tracking"] == "current"
+            and all(row[3] == "valid" for row in driver.table_texts(track.chain))
+        ),
         30,
         "current tracking to be shown",
     )
