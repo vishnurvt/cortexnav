@@ -36,7 +36,7 @@ CortexNav is built around that problem:
 
 - **Every transform is explicit.** Each one names its two frames, its units, its source and its age. A chain with a missing, invalid or outdated link does not resolve.
 - **Error is measured where it matters.** Accuracy is reported at points that took no part in the fit, never as the residual of the fit itself.
-- **Validity is enforced, not displayed.** Change a target, a registration, a calibration or the scene, or move the phantom, and the plan made from it can no longer be executed. If it happens during a motion, the robot stops.
+- **Validity is enforced, not just displayed.** Change a target, a registration, a calibration or the scene, or move the phantom, and the plan made from it can no longer be executed. If it happens during a motion, the robot stops.
 
 <table>
 <tr>
@@ -104,16 +104,16 @@ From the full benchmark. The limits were declared before the run, and the truth 
 <!-- results:start -->
 | Quantity | Measured | Limit | Cases |
 | --- | ---: | ---: | --- |
-| Coordinate algebra, largest error | 2.5e-15 m | 1e-9 m | 170 checks |
-| NIfTI against DICOM, largest landmark disagreement | 1.4e-08 m | 1e-6 m | 12 checks |
+| Coordinate algebra, largest error | 2.5e-15 m | 1e-9&nbsp;m | 170 checks |
+| NIfTI against DICOM, largest landmark disagreement | 1.4e-08 m | 1e-6&nbsp;m | 12 checks |
 | Injected flips, unit and calibration errors handled as expected | 19 of 19 | all | 14 errors, 5 controls |
-| Point registration with 0.25 mm noise, median target error | 0.149 mm | 1.5 mm | 20 seeds |
+| Point registration with 0.25 mm noise, median target error | 0.149 mm | 1.5&nbsp;mm | 20 seeds |
 | Same with 20 % outliers, robust fit better than ordinary | 20 of 20 (median 0.201 against 4.370 mm) | all | 20 seeds |
-| Image registration inside the capture range, median landmark error | 0.196 mm (max 0.402 mm) | 2 mm | 10 pairs |
-| Tracking on clean sequences, median error | 0.023 mm, 0.004° | 2 mm, 1° | 230 frames |
-| Oldest tracking still accepted | 250 ms | 250 ms | 129 frames, 7 losses in real time |
-| Robot endpoint against the plan, largest error | 0.001 mm, 0.0001° | 1 mm, 1° | 15 motions |
-| Pointer ray to target, largest distance | 0.001 mm | 1 mm | 15 motions |
+| Image registration inside the capture range, median landmark error | 0.196 mm (max 0.402 mm) | 2&nbsp;mm | 10 pairs |
+| Tracking on clean sequences, median error | 0.023 mm, 0.004° | 2&nbsp;mm,&nbsp;1° | 230 frames |
+| Oldest tracking still accepted | 250 ms | 250&nbsp;ms | 129 frames, 7 losses in real time |
+| Robot endpoint against the plan, largest error | 0.001 mm, 0.0001° | 1&nbsp;mm,&nbsp;1° | 15 motions |
+| Pointer ray to target, largest distance | 0.001 mm | 1&nbsp;mm | 15 motions |
 | Stale plans refused | 6 of 6 | all | changed target, registration, calibration, scene |
 | Persistence and cancellation checks met | 29 of 29, 13 of 13 | all | service killed during a registration and during a motion |
 
