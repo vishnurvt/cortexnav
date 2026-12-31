@@ -6,9 +6,9 @@
   "status": "succeeded",
   "failed_step": null,
   "message": "18 of 18 steps succeeded.",
-  "started_utc": "2026-12-31T01:11:29.253Z",
-  "finished_utc": "2026-12-31T01:12:44.784Z",
-  "duration_s": 75.002671794,
+  "started_utc": "2026-12-31T05:11:16.812Z",
+  "finished_utc": "2026-12-31T05:12:34.447Z",
+  "duration_s": 77.190393776,
   "demo_manifest": {
     "id": "demo-default",
     "revision": 1,
@@ -79,18 +79,18 @@
     },
     "slicer": "5.12.4",
     "source": {
-      "commit": "6446f79e758aa9e3219f6ae3ef5a1eb06f06faf5",
+      "commit": "010946c4a730bde4d4f19868c8482ca70fc2198a",
       "dirty": true,
-      "changed_paths": 1
+      "changed_paths": 22
     },
     "clock": {
       "monotonic_source": "CLOCK_MONOTONIC_RAW",
       "discipline": {
         "source": "CLOCK_MONOTONIC_RAW",
-        "tick_us": 9811,
-        "tick_offset_ppm": -18900.0,
-        "frequency_ppm": 130.54820251464844,
-        "disciplined_rate_error_ppm": -18769.45179748535,
+        "tick_us": 9707,
+        "tick_offset_ppm": -29300.0,
+        "frequency_ppm": 3.1788787841796875,
+        "disciplined_rate_error_ppm": -29296.82112121582,
         "nominal": false
       }
     },
@@ -120,7 +120,7 @@
     {
       "name": "service",
       "started_by_demo": true,
-      "pid": 662371,
+      "pid": 118144,
       "port": 8765,
       "ros_domain_id": null,
       "display": null,
@@ -130,7 +130,7 @@
     {
       "name": "robot_stack",
       "started_by_demo": true,
-      "pid": 661514,
+      "pid": 117275,
       "port": 8766,
       "ros_domain_id": 77,
       "display": ":97",
@@ -139,10 +139,10 @@
     }
   ],
   "project": {
-    "id": "prj_274744ad8c2a",
-    "location": "$CORTEXNAV_HOME/projects/prj_274744ad8c2a",
+    "id": "prj_4e1439266294",
+    "location": "$CORTEXNAV_HOME/projects/prj_4e1439266294",
     "manifest_file": "demo_project/manifest.json",
-    "manifest_sha256": "033a739a6a979af4dacfa955210ff2869cfd58e14f9bfcb0c3f6c23749e58610",
+    "manifest_sha256": "80ce060000f403d7b468963577b96bf932a16f62825593b4a48cce851acfe983",
     "shortened_paths": [
       "/lineage/artifact:art_991c49a6e518dc81/parameters/path",
       "/lineage/artifact:art_991c49a6e518dc81/parameters/data_roots/0",
@@ -166,9 +166,9 @@
       "title": "Check the prerequisites",
       "status": "succeeded",
       "message": "8 prerequisites present",
-      "started_utc": "2026-12-31T01:11:29.254Z",
-      "finished_utc": "2026-12-31T01:11:30.589Z",
-      "duration_s": 1.36100789,
+      "started_utc": "2026-12-31T05:11:16.814Z",
+      "finished_utc": "2026-12-31T05:11:18.336Z",
+      "duration_s": 1.566991749,
       "numbers": {},
       "facts": {
         "python": "present",
@@ -189,9 +189,9 @@
       "title": "Start the service",
       "status": "succeeded",
       "message": "service started on port 8765",
-      "started_utc": "2026-12-31T01:11:30.589Z",
-      "finished_utc": "2026-12-31T01:11:32.106Z",
-      "duration_s": 1.546120127,
+      "started_utc": "2026-12-31T05:11:18.336Z",
+      "finished_utc": "2026-12-31T05:11:20.011Z",
+      "duration_s": 1.725359411,
       "numbers": {},
       "facts": {
         "service_version": "0.1.0"
@@ -214,9 +214,9 @@
       "title": "Start the simulated robot",
       "status": "succeeded",
       "message": "robot stack started on port 8766, ROS domain 77, simulated hardware",
-      "started_utc": "2026-12-31T01:11:32.106Z",
-      "finished_utc": "2026-12-31T01:11:40.604Z",
-      "duration_s": 8.006195067,
+      "started_utc": "2026-12-31T05:11:20.011Z",
+      "finished_utc": "2026-12-31T05:11:27.971Z",
+      "duration_s": 8.199268658,
       "numbers": {
         "moving_joints": {
           "value": 6,
@@ -256,9 +256,9 @@
       "title": "Prepare the phantom images",
       "status": "succeeded",
       "message": "phantom images verified, 166 files",
-      "started_utc": "2026-12-31T01:11:40.605Z",
-      "finished_utc": "2026-12-31T01:11:42.106Z",
-      "duration_s": 1.52959061,
+      "started_utc": "2026-12-31T05:11:27.972Z",
+      "finished_utc": "2026-12-31T05:11:30.399Z",
+      "duration_s": 1.58298267,
       "numbers": {
         "observation_files": {
           "value": 166,
@@ -281,9 +281,9 @@
       "title": "Import both volumes",
       "status": "succeeded",
       "message": "phantom_t1 from DICOM and phantom_t2 from NIFTI, corners within 1.4e-11 mm",
-      "started_utc": "2026-12-31T01:11:42.107Z",
-      "finished_utc": "2026-12-31T01:11:44.878Z",
-      "duration_s": 2.841509988,
+      "started_utc": "2026-12-31T05:11:30.400Z",
+      "finished_utc": "2026-12-31T05:11:33.238Z",
+      "duration_s": 2.921951749,
       "numbers": {
         "fixed_corner_error": {
           "value": 1.369956984046002e-14,
@@ -313,9 +313,9 @@
         "moving_content_hash": "419dd98f8edbeb520ceada42c635ac2c9dec120a24bcab8a928614ae121dc9cb"
       },
       "references": {
-        "project_id": "prj_274744ad8c2a",
-        "fixed_job_id": "job_c2cc0fb3b8ee",
-        "moving_job_id": "job_fb9236ae9e8d"
+        "project_id": "prj_4e1439266294",
+        "fixed_job_id": "job_fefe476ecf69",
+        "moving_job_id": "job_a6d322001257"
       },
       "checks": [
         {
@@ -346,9 +346,9 @@
       "title": "Refine and pair the fiducials",
       "status": "succeeded",
       "message": "12 pairs, 3 held out, clicks moved by up to 1.026 mm",
-      "started_utc": "2026-12-31T01:11:44.878Z",
-      "finished_utc": "2026-12-31T01:11:45.079Z",
-      "duration_s": 0.206216276,
+      "started_utc": "2026-12-31T05:11:33.238Z",
+      "finished_utc": "2026-12-31T05:11:33.445Z",
+      "duration_s": 0.213498496,
       "numbers": {
         "pairs": {
           "value": 12,
@@ -403,9 +403,9 @@
       "title": "Register image to phantom",
       "status": "succeeded",
       "message": "FRE 0.073 mm RMS over 9 pairs; 3 held-out points 0.127 mm RMS, 0.187 mm max",
-      "started_utc": "2026-12-31T01:11:45.079Z",
-      "finished_utc": "2026-12-31T01:11:45.909Z",
-      "duration_s": 0.850488525,
+      "started_utc": "2026-12-31T05:11:33.445Z",
+      "finished_utc": "2026-12-31T05:11:34.329Z",
+      "duration_s": 0.90936996,
       "numbers": {
         "fiducial_registration_error_rms": {
           "value": 7.349344365970909e-05,
@@ -468,9 +468,9 @@
       "title": "Register the second image",
       "status": "succeeded",
       "message": "status valid, 363 iterations; 12 fiducials found in both images agree to 0.507 mm RMS",
-      "started_utc": "2026-12-31T01:11:45.909Z",
-      "finished_utc": "2026-12-31T01:12:06.947Z",
-      "duration_s": 20.546593927,
+      "started_utc": "2026-12-31T05:11:34.329Z",
+      "finished_utc": "2026-12-31T05:11:55.284Z",
+      "duration_s": 21.577047073,
       "numbers": {
         "iterations": {
           "value": 363,
@@ -498,7 +498,7 @@
           "repeat_tolerance": 1e-06
         },
         "elapsed": {
-          "value": 19.226667892,
+          "value": 20.215356614,
           "unit": "s",
           "repeat_tolerance": null
         }
@@ -528,9 +528,9 @@
       "title": "Place the targets",
       "status": "succeeded",
       "message": "T03 in phantom_t1, T07 in phantom_t2",
-      "started_utc": "2026-12-31T01:12:06.947Z",
-      "finished_utc": "2026-12-31T01:12:07.008Z",
-      "duration_s": 0.061540265,
+      "started_utc": "2026-12-31T05:11:55.284Z",
+      "finished_utc": "2026-12-31T05:11:55.358Z",
+      "duration_s": 0.075698365,
       "numbers": {},
       "facts": {
         "reference_target": {
@@ -550,28 +550,28 @@
       "id": "tracking",
       "title": "Track the phantom",
       "status": "succeeded",
-      "message": "pose within 0.044 mm and 0.003 deg of the declared one, quality 0.79, age 25 ms, 20.0 Hz",
-      "started_utc": "2026-12-31T01:12:07.008Z",
-      "finished_utc": "2026-12-31T01:12:12.478Z",
-      "duration_s": 5.478638716,
+      "message": "pose within 0.053 mm and 0.002 deg of the declared one, quality 0.79, age 20 ms, 20.0 Hz",
+      "started_utc": "2026-12-31T05:11:55.358Z",
+      "finished_utc": "2026-12-31T05:12:01.665Z",
+      "duration_s": 5.578122865,
       "numbers": {
         "pose_translation_error": {
-          "value": 4.413346344785368e-05,
+          "value": 5.321109208796991e-05,
           "unit": "m",
           "repeat_tolerance": 0.0003
         },
         "pose_rotation_error": {
-          "value": 4.5351685993386465e-05,
+          "value": 3.0530724916638e-05,
           "unit": "rad",
           "repeat_tolerance": 0.0015
         },
         "quality": {
-          "value": 0.7948656203247451,
+          "value": 0.7948762101923679,
           "unit": "1",
           "repeat_tolerance": null
         },
         "reprojection_error": {
-          "value": 0.03490896280303174,
+          "value": 0.033688009701252936,
           "unit": "px",
           "repeat_tolerance": null
         },
@@ -581,7 +581,7 @@
           "repeat_tolerance": null
         },
         "sample_age": {
-          "value": 0.024890878,
+          "value": 0.020138263,
           "unit": "s",
           "repeat_tolerance": null
         },
@@ -591,7 +591,7 @@
           "repeat_tolerance": 0.0
         },
         "frames_accepted": {
-          "value": 59,
+          "value": 60,
           "unit": "count",
           "repeat_tolerance": null
         },
@@ -609,12 +609,12 @@
         {
           "name": "pose_translation_error",
           "passed": true,
-          "detail": "4.41e-05 m, limit 0.002 m"
+          "detail": "5.32e-05 m, limit 0.002 m"
         },
         {
           "name": "pose_rotation_error",
           "passed": true,
-          "detail": "4.54e-05 rad, limit 0.0175 rad"
+          "detail": "3.05e-05 rad, limit 0.0175 rad"
         }
       ],
       "error": null
@@ -623,18 +623,18 @@
       "id": "navigation",
       "title": "Read the frame chain",
       "status": "succeeded",
-      "message": "T03 within 0.359 mm and T07, through the image registration, within 0.647 mm of the design in base_link",
-      "started_utc": "2026-12-31T01:12:12.478Z",
-      "finished_utc": "2026-12-31T01:12:12.522Z",
-      "duration_s": 0.044126464,
+      "message": "T03 within 0.354 mm and T07, through the image registration, within 0.643 mm of the design in base_link",
+      "started_utc": "2026-12-31T05:12:01.665Z",
+      "finished_utc": "2026-12-31T05:12:01.698Z",
+      "duration_s": 0.034236582,
       "numbers": {
         "reference_chain_closure": {
-          "value": 6.208759259556274e-17,
+          "value": 3.469446951953614e-18,
           "unit": "m",
           "repeat_tolerance": 1e-06
         },
         "reference_target_error_to_design": {
-          "value": 0.00035922965627066376,
+          "value": 0.00035351462680362786,
           "unit": "m",
           "repeat_tolerance": 0.0003
         },
@@ -644,42 +644,42 @@
           "repeat_tolerance": 0.0
         },
         "reference_target_x": {
-          "value": 0.4968606515743621,
+          "value": 0.49687307971877176,
           "unit": "m",
           "repeat_tolerance": 0.0003
         },
         "reference_target_y": {
-          "value": -0.009303249198478365,
+          "value": -0.009294491138748324,
           "unit": "m",
           "repeat_tolerance": 0.0003
         },
         "reference_target_z": {
-          "value": 0.1486637350555121,
+          "value": 0.14866577937427217,
           "unit": "m",
           "repeat_tolerance": 0.0003
         },
         "reference_standoff_tip_x": {
-          "value": 0.545387846147813,
+          "value": 0.5454011845803807,
           "unit": "m",
           "repeat_tolerance": 0.0003
         },
         "reference_standoff_tip_y": {
-          "value": 0.013219214102088261,
+          "value": 0.013226660002559905,
           "unit": "m",
           "repeat_tolerance": 0.0003
         },
         "reference_standoff_tip_z": {
-          "value": 0.20216215889152556,
+          "value": 0.20216392989411444,
           "unit": "m",
           "repeat_tolerance": 0.0003
         },
         "moving_chain_closure": {
-          "value": 5.561946577567963e-17,
+          "value": 2.8609792490763984e-17,
           "unit": "m",
           "repeat_tolerance": 1e-06
         },
         "moving_target_error_to_design": {
-          "value": 0.0006474879242031497,
+          "value": 0.0006431165039411597,
           "unit": "m",
           "repeat_tolerance": 0.0003
         },
@@ -689,32 +689,32 @@
           "repeat_tolerance": 0.0
         },
         "moving_target_x": {
-          "value": 0.4288287282467147,
+          "value": 0.4288406989650788,
           "unit": "m",
           "repeat_tolerance": 0.0003
         },
         "moving_target_y": {
-          "value": -0.016385301866854492,
+          "value": -0.01637701877446899,
           "unit": "m",
           "repeat_tolerance": 0.0003
         },
         "moving_target_z": {
-          "value": 0.12535852678104584,
+          "value": 0.1253620507960682,
           "unit": "m",
           "repeat_tolerance": 0.0003
         },
         "moving_standoff_tip_x": {
-          "value": 0.3678241623876496,
+          "value": 0.36783776886315017,
           "unit": "m",
           "repeat_tolerance": 0.0003
         },
         "moving_standoff_tip_y": {
-          "value": -0.017472970750860226,
+          "value": -0.017468780851864197,
           "unit": "m",
           "repeat_tolerance": 0.0003
         },
         "moving_standoff_tip_z": {
-          "value": 0.18637213161343485,
+          "value": 0.18637721799605816,
           "unit": "m",
           "repeat_tolerance": 0.0003
         }
@@ -738,14 +738,14 @@
       },
       "references": {
         "reference_ray_direction": [
-          -0.6413965168021247,
-          -0.2976852389214848,
-          -0.7071025433148721
+          -0.6414085483168044,
+          -0.297667895772242,
+          -0.7070989308241495
         ],
         "moving_ray_direction": [
-          0.7069982222383929,
-          0.012605285465887926,
-          -0.7071029773166533
+          0.7069792650116478,
+          0.01265272257832181,
+          -0.7071210840124529
         ]
       },
       "checks": [
@@ -757,12 +757,12 @@
         {
           "name": "reference_chain_closure",
           "passed": true,
-          "detail": "6.21e-17 m, limit 1e-09 m"
+          "detail": "3.47e-18 m, limit 1e-09 m"
         },
         {
           "name": "reference_target_error_to_design",
           "passed": true,
-          "detail": "0.000359 m, limit 0.002 m"
+          "detail": "0.000354 m, limit 0.002 m"
         },
         {
           "name": "moving chain reaches the target's image",
@@ -772,12 +772,12 @@
         {
           "name": "moving_chain_closure",
           "passed": true,
-          "detail": "5.56e-17 m, limit 1e-09 m"
+          "detail": "2.86e-17 m, limit 1e-09 m"
         },
         {
           "name": "moving_target_error_to_design",
           "passed": true,
-          "detail": "0.000647 m, limit 0.002 m"
+          "detail": "0.000643 m, limit 0.002 m"
         }
       ],
       "error": null
@@ -786,10 +786,10 @@
       "id": "first_motion",
       "title": "Plan and execute",
       "status": "succeeded",
-      "message": "pointer at T07's standoff: 0.000 mm and 0.0001 deg from the plan, pointing error 0.000 mm (0.510 mm from the design's target), motion 4.8 s",
-      "started_utc": "2026-12-31T01:12:12.522Z",
-      "finished_utc": "2026-12-31T01:12:19.795Z",
-      "duration_s": 7.420608513,
+      "message": "pointer at T07's standoff: 0.000 mm and 0.0001 deg from the plan, pointing error 0.000 mm (0.501 mm from the design's target), motion 4.8 s",
+      "started_utc": "2026-12-31T05:12:01.699Z",
+      "finished_utc": "2026-12-31T05:12:08.823Z",
+      "duration_s": 7.334841586,
       "numbers": {
         "motion_attempts": {
           "value": 1,
@@ -797,37 +797,37 @@
           "repeat_tolerance": null
         },
         "planning_time": {
-          "value": 0.031573292,
+          "value": 0.034211416,
           "unit": "s",
           "repeat_tolerance": null
         },
         "execution_time": {
-          "value": 4.765428529,
+          "value": 4.765276642,
           "unit": "s",
           "repeat_tolerance": null
         },
         "largest_joint_travel": {
-          "value": 2.589933457424768,
+          "value": 2.589858429116952,
           "unit": "rad",
           "repeat_tolerance": null
         },
         "endpoint_translation_error": {
-          "value": 2.8559213080299465e-07,
+          "value": 4.4375653971579937e-07,
           "unit": "m",
           "repeat_tolerance": 0.0002
         },
         "endpoint_rotation_error": {
-          "value": 1.2224332000205807e-06,
+          "value": 1.7672940334585617e-06,
           "unit": "rad",
           "repeat_tolerance": 0.002
         },
         "pointing_error": {
-          "value": 2.0894961575093386e-07,
+          "value": 3.7963484593769376e-07,
           "unit": "m",
           "repeat_tolerance": 0.0003
         },
         "pointing_error_to_design_target": {
-          "value": 0.0005100965187323027,
+          "value": 0.0005010075932333005,
           "unit": "m",
           "repeat_tolerance": 0.0003
         },
@@ -842,7 +842,7 @@
         "end_state": "SUCCEEDED"
       },
       "references": {
-        "plan_id": "plan_90a124da6972"
+        "plan_id": "plan_12ccb3bd094f"
       },
       "checks": [
         {
@@ -858,22 +858,22 @@
         {
           "name": "endpoint_translation_error",
           "passed": true,
-          "detail": "2.86e-07 m, limit 0.001 m"
+          "detail": "4.44e-07 m, limit 0.001 m"
         },
         {
           "name": "endpoint_rotation_error",
           "passed": true,
-          "detail": "1.22e-06 rad, limit 0.0175 rad"
+          "detail": "1.77e-06 rad, limit 0.0175 rad"
         },
         {
           "name": "pointing_error",
           "passed": true,
-          "detail": "2.09e-07 m, limit 0.001 m"
+          "detail": "3.8e-07 m, limit 0.001 m"
         },
         {
           "name": "pointing_error_to_design_target",
           "passed": true,
-          "detail": "0.00051 m, limit 0.002 m"
+          "detail": "0.000501 m, limit 0.002 m"
         },
         {
           "name": "joint_change_at_rest",
@@ -888,9 +888,9 @@
       "title": "Refuse a stale plan",
       "status": "succeeded",
       "message": "phantom moved 27.2 mm; execution refused with PLAN_INVALIDATED, no motion; a new plan is ready",
-      "started_utc": "2026-12-31T01:12:19.795Z",
-      "finished_utc": "2026-12-31T01:12:24.248Z",
-      "duration_s": 4.649993997,
+      "started_utc": "2026-12-31T05:12:08.823Z",
+      "finished_utc": "2026-12-31T05:12:13.360Z",
+      "duration_s": 4.672068715,
       "numbers": {
         "plan_attempts": {
           "value": 1,
@@ -923,22 +923,22 @@
         "new_plan_state": "READY"
       },
       "references": {
-        "stale_plan_id": "plan_5f5aa941fc47",
-        "refusal": "Plan plan_5f5aa941fc47 can no longer be executed: The phantom pose changed after planning: from as tracked in sample 235 to moved 26.44 mm and 5.01 degrees (limits 2.00 mm, 1.00 degrees).",
+        "stale_plan_id": "plan_5ec896b3977e",
+        "refusal": "Plan plan_5ec896b3977e can no longer be executed: The phantom pose changed after planning: from as tracked in sample 236 to moved 26.44 mm and 5.01 degrees (limits 2.00 mm, 1.00 degrees).",
         "reasons": [
-          "The phantom pose changed after planning: from as tracked in sample 235 to moved 26.44 mm and 5.01 degrees (limits 2.00 mm, 1.00 degrees)."
+          "The phantom pose changed after planning: from as tracked in sample 236 to moved 26.44 mm and 5.01 degrees (limits 2.00 mm, 1.00 degrees)."
         ]
       },
       "checks": [
         {
           "name": "the stale plan was refused",
           "passed": true,
-          "detail": "[PLAN_INVALIDATED] Plan plan_5f5aa941fc47 can no longer be executed: The phantom pose changed after planning: from as tracked in sample 235 to moved 26.44 mm and 5.01 degrees (limits 2.00 mm, 1.00 degrees)."
+          "detail": "[PLAN_INVALIDATED] Plan plan_5ec896b3977e can no longer be executed: The phantom pose changed after planning: from as tracked in sample 236 to moved 26.44 mm and 5.01 degrees (limits 2.00 mm, 1.00 degrees)."
         },
         {
           "name": "the plan is stored as invalid",
           "passed": true,
-          "detail": "The phantom pose changed after planning: from as tracked in sample 235 to moved 26.44 mm and 5.01 degrees (limits 2.00 mm, 1.00 degrees)."
+          "detail": "The phantom pose changed after planning: from as tracked in sample 236 to moved 26.44 mm and 5.01 degrees (limits 2.00 mm, 1.00 degrees)."
         },
         {
           "name": "the robot started no motion",
@@ -957,13 +957,13 @@
       "id": "stop_motion",
       "title": "Stop a motion",
       "status": "succeeded",
-      "message": "stop acknowledged after 19 ms, at rest after 25 ms, 158.979 mm before the goal",
-      "started_utc": "2026-12-31T01:12:24.248Z",
-      "finished_utc": "2026-12-31T01:12:25.682Z",
-      "duration_s": 1.580044602,
+      "message": "stop acknowledged after 9 ms, at rest after 14 ms, 159.381 mm before the goal",
+      "started_utc": "2026-12-31T05:12:13.361Z",
+      "finished_utc": "2026-12-31T05:12:14.811Z",
+      "duration_s": 1.493951599,
       "numbers": {
         "joint_travel_at_rest": {
-          "value": 0.06288724011571656,
+          "value": 0.05786288847155596,
           "unit": "rad",
           "repeat_tolerance": null
         },
@@ -973,12 +973,12 @@
           "repeat_tolerance": null
         },
         "request_to_acknowledge": {
-          "value": 0.01921596,
+          "value": 0.009047711,
           "unit": "s",
           "repeat_tolerance": null
         },
         "request_to_rest": {
-          "value": 0.025322772,
+          "value": 0.013945028,
           "unit": "s",
           "repeat_tolerance": null
         },
@@ -988,7 +988,7 @@
           "repeat_tolerance": 1e-06
         },
         "distance_left_to_goal": {
-          "value": 0.15897941782457645,
+          "value": 0.15938086221411435,
           "unit": "m",
           "repeat_tolerance": null
         }
@@ -998,13 +998,13 @@
         "stop_cause": "user_request"
       },
       "references": {
-        "plan_id": "plan_49d6449a2dcc"
+        "plan_id": "plan_9d00a4254b8b"
       },
       "checks": [
         {
           "name": "the stop was requested, acknowledged and at rest, in this order",
           "passed": true,
-          "detail": "36251433637484, 36251452853444, 36251458960256"
+          "detail": "11822838627076, 11822847674787, 11822852572104"
         },
         {
           "name": "joint_change_at_rest",
@@ -1014,7 +1014,7 @@
         {
           "name": "the robot stopped before the goal",
           "passed": true,
-          "detail": "158.979 mm"
+          "detail": "159.381 mm"
         }
       ],
       "error": null
@@ -1023,10 +1023,10 @@
       "id": "final_motion",
       "title": "Plan again and finish",
       "status": "succeeded",
-      "message": "pointer at T03's standoff: 0.001 mm and 0.0001 deg from the plan, pointing error 0.000 mm (0.180 mm from the design's target), motion 3.3 s",
-      "started_utc": "2026-12-31T01:12:25.682Z",
-      "finished_utc": "2026-12-31T01:12:31.425Z",
-      "duration_s": 6.053089816,
+      "message": "pointer at T03's standoff: 0.001 mm and 0.0001 deg from the plan, pointing error 0.000 mm (0.175 mm from the design's target), motion 3.3 s",
+      "started_utc": "2026-12-31T05:12:14.811Z",
+      "finished_utc": "2026-12-31T05:12:20.663Z",
+      "duration_s": 6.028014055,
       "numbers": {
         "motion_attempts": {
           "value": 1,
@@ -1034,37 +1034,37 @@
           "repeat_tolerance": null
         },
         "planning_time": {
-          "value": 0.026844365000000002,
+          "value": 0.030095532,
           "unit": "s",
           "repeat_tolerance": null
         },
         "execution_time": {
-          "value": 3.306384265,
+          "value": 3.3048047840000003,
           "unit": "s",
           "repeat_tolerance": null
         },
         "largest_joint_travel": {
-          "value": 1.6672366674520631,
+          "value": 1.672260071024239,
           "unit": "rad",
           "repeat_tolerance": null
         },
         "endpoint_translation_error": {
-          "value": 7.887203176307939e-07,
+          "value": 7.539142494031968e-07,
           "unit": "m",
           "repeat_tolerance": 0.0002
         },
         "endpoint_rotation_error": {
-          "value": 2.362268689212365e-06,
+          "value": 2.063730356106352e-06,
           "unit": "rad",
           "repeat_tolerance": 0.002
         },
         "pointing_error": {
-          "value": 2.7373621632405056e-07,
+          "value": 2.5751837787561923e-07,
           "unit": "m",
           "repeat_tolerance": 0.0003
         },
         "pointing_error_to_design_target": {
-          "value": 0.00017961850641698532,
+          "value": 0.00017492816398034629,
           "unit": "m",
           "repeat_tolerance": 0.0003
         },
@@ -1079,7 +1079,7 @@
         "end_state": "SUCCEEDED"
       },
       "references": {
-        "plan_id": "plan_e2316b50ce00"
+        "plan_id": "plan_4963b1453bb4"
       },
       "checks": [
         {
@@ -1090,27 +1090,27 @@
         {
           "name": "the robot moved",
           "passed": true,
-          "detail": "1.667 rad"
+          "detail": "1.672 rad"
         },
         {
           "name": "endpoint_translation_error",
           "passed": true,
-          "detail": "7.89e-07 m, limit 0.001 m"
+          "detail": "7.54e-07 m, limit 0.001 m"
         },
         {
           "name": "endpoint_rotation_error",
           "passed": true,
-          "detail": "2.36e-06 rad, limit 0.0175 rad"
+          "detail": "2.06e-06 rad, limit 0.0175 rad"
         },
         {
           "name": "pointing_error",
           "passed": true,
-          "detail": "2.74e-07 m, limit 0.001 m"
+          "detail": "2.58e-07 m, limit 0.001 m"
         },
         {
           "name": "pointing_error_to_design_target",
           "passed": true,
-          "detail": "0.00018 m, limit 0.002 m"
+          "detail": "0.000175 m, limit 0.002 m"
         },
         {
           "name": "joint_change_at_rest",
@@ -1125,9 +1125,9 @@
       "title": "Capture RViz",
       "status": "succeeded",
       "message": "demo_rviz.png, 1440 x 900 pixels",
-      "started_utc": "2026-12-31T01:12:31.425Z",
-      "finished_utc": "2026-12-31T01:12:35.767Z",
-      "duration_s": 4.425582864,
+      "started_utc": "2026-12-31T05:12:20.664Z",
+      "finished_utc": "2026-12-31T05:12:24.986Z",
+      "duration_s": 4.451923543,
       "numbers": {
         "width": {
           "value": 1440,
@@ -1142,13 +1142,13 @@
       },
       "facts": {},
       "references": {
-        "sha256": "6fd0a8400799f742da6e4efc621d55083ba6d495a50f73eb60fffe48330a643d"
+        "sha256": "28ad89cd21b1160d09531fcc78537ef961af986b1f0a1f29a1ece1e8f8f96603"
       },
       "checks": [
         {
           "name": "the file is a PNG",
           "passed": true,
-          "detail": "199354 bytes"
+          "detail": "199182 bytes"
         }
       ],
       "error": null
@@ -1158,12 +1158,12 @@
       "title": "Restart and reopen",
       "status": "succeeded",
       "message": "29 objects and 8 lineages unchanged, 23 files intact, no motion resumed",
-      "started_utc": "2026-12-31T01:12:35.767Z",
-      "finished_utc": "2026-12-31T01:12:41.218Z",
-      "duration_s": 4.794456831,
+      "started_utc": "2026-12-31T05:12:24.986Z",
+      "finished_utc": "2026-12-31T05:12:29.851Z",
+      "duration_s": 5.010118688,
       "numbers": {
         "save_time": {
-          "value": 0.016008128,
+          "value": 0.011471584,
           "unit": "s",
           "repeat_tolerance": null
         },
@@ -1208,7 +1208,7 @@
         {
           "name": "the same project opened",
           "passed": true,
-          "detail": "prj_274744ad8c2a"
+          "detail": "prj_4e1439266294"
         },
         {
           "name": "every file has its recorded hash",
@@ -1243,12 +1243,12 @@
       "title": "Render the report",
       "status": "succeeded",
       "message": "report with 5 files, 48 KiB page",
-      "started_utc": "2026-12-31T01:12:41.218Z",
-      "finished_utc": "2026-12-31T01:12:43.084Z",
-      "duration_s": 1.885557854,
+      "started_utc": "2026-12-31T05:12:29.851Z",
+      "finished_utc": "2026-12-31T05:12:32.690Z",
+      "duration_s": 2.003268942,
       "numbers": {
         "html_size": {
-          "value": 49746,
+          "value": 49745,
           "unit": "byte",
           "repeat_tolerance": null
         }
@@ -1276,11 +1276,11 @@
             "failed": 0,
             "not_measured": 18
           },
-          "html_bytes": 49746,
+          "html_bytes": 49745,
           "markdown_bytes": 12227,
-          "elapsed_s": 0.146333463
+          "elapsed_s": 0.147243682
         },
-        "html_file": "artifacts/44/44474d2b4e4e1f054f8f8fa45de081eb537cac560abfb3c2196cf0248d24125c.html"
+        "html_file": "artifacts/5b/5b553b1ce2563c1b4a9e58611f5080cf04e0785a78633b285d6649cbe61bf311.html"
       },
       "checks": [
         {
@@ -1291,27 +1291,27 @@
         {
           "name": "environment file is intact",
           "passed": true,
-          "detail": "SHA-256 9674e77266f5"
+          "detail": "SHA-256 b84877f6cb5a"
         },
         {
           "name": "gates file is intact",
           "passed": true,
-          "detail": "SHA-256 42e50ca82e97"
+          "detail": "SHA-256 734f4f3f3690"
         },
         {
           "name": "html file is intact",
           "passed": true,
-          "detail": "SHA-256 44474d2b4e4e"
+          "detail": "SHA-256 5b553b1ce256"
         },
         {
           "name": "markdown file is intact",
           "passed": true,
-          "detail": "SHA-256 90590a4c5b69"
+          "detail": "SHA-256 e9b238aadd0c"
         },
         {
           "name": "registration_table file is intact",
           "passed": true,
-          "detail": "SHA-256 7e5dd3e51fe5"
+          "detail": "SHA-256 cb8a5f0c9d15"
         },
         {
           "name": "the report names both registrations",

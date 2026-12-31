@@ -37,22 +37,22 @@ tests/integration/test_live_robot.py::test_the_declared_stop_limit_is_the_one_th
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 ============================= service measurements =============================
-cancel_cooperative_s: 0.065
-cancel_killed_s: 2.036
-cancel_terminated_s: 1.028
-event_delivery_latency_s: {"max": 0.00524, "median": 0.00368, "p95": 0.00435, "samples": 100, "what": "commit in the service to receipt by an SSE client on loopback, raw clock"}
-event_history_replay: {"events": 4508, "megabytes": 9.9, "seconds": 0.18, "what": "full replay to a second client while a first client was not reading"}
-fiducial refinement, request to response, worst of 3 (s): 0.0112
-image registration, cancel request to CANCELLED (s): 0.48
-image registration, default settings, request to SUCCEEDED (s): 17.27
-image registration, optimiser and checks alone (s): 16.12
+cancel_cooperative_s: 0.114
+cancel_killed_s: 2.018
+cancel_terminated_s: 1.035
+event_delivery_latency_s: {"max": 0.0046, "median": 0.00335, "p95": 0.00401, "samples": 100, "what": "commit in the service to receipt by an SSE client on loopback, raw clock"}
+event_history_replay: {"events": 4508, "megabytes": 9.9, "seconds": 0.26, "what": "full replay to a second client while a first client was not reading"}
+fiducial refinement, request to response, worst of 3 (s): 0.0117
+image registration, cancel request to CANCELLED (s): 0.457
+image registration, default settings, request to SUCCEEDED (s): 16.0
+image registration, optimiser and checks alone (s): 14.89
 job_progress_events_for_5_steps: 6
-job_start_latency_s: {"max": 0.3794, "median": 0.3706, "min": 0.3645, "samples": 12, "what": "idle engine; submit accepted to handler entered, raw monotonic clock"}
-live shutdown with tracking and an execution active: {"live_stop_limit_s": 10.0, "live_stop_s": 0.229823476, "service_stop_s": 0.5648894109981484}
-point registration, 9 pairs + 300 bootstrap, request to SUCCEEDED (s): 0.647
-project report, 3 registrations, request to SUCCEEDED (s): 1.51
-project_save_and_reopen_s: {"artifact_megabytes": 13.1, "checkpoint_save_median": 0.0103, "edit_save_median": 0.0114, "first_open_with_hash_check": 0.0341, "project": "2 volumes, 5 fiducial pairs, 12 targets", "read_when_already_open": 0.0024, "reopen_with_hash_check": 0.0309, "what": "HTTP round trips on loopback, raw monotonic clock"}
-volume import, DICOM 72 slices, request to SUCCEEDED (s): 0.873
-volume import, NIfTI 108x116x88, request to SUCCEEDED (s): 0.828
-worker_spawn_s: {"max": 0.3743, "median": 0.3659, "samples": 12}
-================== 422 passed, 1 warning in 388.07s (0:06:28) ==================
+job_start_latency_s: {"max": 0.3636, "median": 0.3514, "min": 0.3342, "samples": 12, "what": "idle engine; submit accepted to handler entered, raw monotonic clock"}
+live shutdown with tracking and an execution active: {"live_stop_limit_s": 10.0, "live_stop_s": 0.219262102, "service_stop_s": 0.5145991389999836}
+point registration, 9 pairs + 300 bootstrap, request to SUCCEEDED (s): 0.64
+project report, 3 registrations, request to SUCCEEDED (s): 1.45
+project_save_and_reopen_s: {"artifact_megabytes": 13.1, "checkpoint_save_median": 0.0108, "edit_save_median": 0.0119, "first_open_with_hash_check": 0.0333, "project": "2 volumes, 5 fiducial pairs, 12 targets", "read_when_already_open": 0.0021, "reopen_with_hash_check": 0.0298, "what": "HTTP round trips on loopback, raw monotonic clock"}
+volume import, DICOM 72 slices, request to SUCCEEDED (s): 0.861
+volume import, NIfTI 108x116x88, request to SUCCEEDED (s): 0.793
+worker_spawn_s: {"max": 0.3589, "median": 0.3465, "samples": 12}
+================== 422 passed, 1 warning in 362.99s (0:06:02) ==================

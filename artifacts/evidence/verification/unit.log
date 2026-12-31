@@ -6,7 +6,7 @@ plugins: anyio-4.16.0, timeout-2.4.0, hypothesis-6.168.5, cov-7.1.0
 timeout: 300.0s
 timeout method: signal
 timeout func_only: False
-collected 2618 items
+collected 2625 items
 
 tests/unit/benchmarks/test_benchmarks_live_support.py .................. [  0%]
                                                                          [  0%]
@@ -18,7 +18,7 @@ tests/unit/benchmarks/test_benchmarks_suites.py ......................   [  3%]
 tests/unit/cli/test_cli_benchmark.py ..........                          [  4%]
 tests/unit/cli/test_cli_console.py ...........................           [  5%]
 tests/unit/cli/test_cli_demo.py .............................            [  6%]
-tests/unit/cli/test_cli_doctor.py ...............                        [  6%]
+tests/unit/cli/test_cli_doctor.py ................                       [  7%]
 tests/unit/cli/test_cli_down_script.py ....                              [  7%]
 tests/unit/cli/test_cli_entry_point.py ..........                        [  7%]
 tests/unit/cli/test_cli_fixtures.py ...............                      [  8%]
@@ -60,14 +60,14 @@ tests/unit/project/test_project_artifacts.py .......................     [ 30%]
 tests/unit/project/test_project_atomic_save.py ...................       [ 30%]
 tests/unit/project/test_project_integrity.py ..........                  [ 31%]
 tests/unit/project/test_project_lineage.py ....................          [ 31%]
-tests/unit/project/test_project_manifest.py ............................ [ 33%]
+tests/unit/project/test_project_manifest.py ............................ [ 32%]
 ..                                                                       [ 33%]
 tests/unit/project/test_project_revisions.py ........................... [ 34%]
 ..                                                                       [ 34%]
 tests/unit/project/test_report_rows.py ..............                    [ 34%]
 tests/unit/registration/test_registration_common.py ...............      [ 35%]
 tests/unit/registration/test_registration_evaluation.py ................ [ 35%]
-...                                                                      [ 36%]
+...                                                                      [ 35%]
 tests/unit/registration/test_registration_field_of_view.py ............. [ 36%]
 .........                                                                [ 36%]
 tests/unit/registration/test_registration_images.py .................... [ 37%]
@@ -96,7 +96,7 @@ tests/unit/reporting/test_reporting_tables.py .............              [ 49%]
 tests/unit/robot_adapter/test_adapter_backend_identity.py .............. [ 49%]
 .....                                                                    [ 50%]
 tests/unit/robot_adapter/test_adapter_default_scene.py ................. [ 50%]
-.......                                                                  [ 51%]
+.......                                                                  [ 50%]
 tests/unit/robot_adapter/test_adapter_errors.py .................        [ 51%]
 tests/unit/robot_adapter/test_adapter_payload.py .....................   [ 52%]
 tests/unit/robot_adapter/test_adapter_robot_model.py ........            [ 52%]
@@ -107,6 +107,7 @@ tests/unit/robot_adapter/test_adapter_validation.py .................... [ 54%]
 tests/unit/robot_adapter/test_core_scene_contract.py ................... [ 59%]
 ......                                                                   [ 59%]
 tests/unit/robot_adapter/test_interface_document.py ........             [ 59%]
+tests/unit/robot_adapter/test_robot_script_helpers.py .....              [ 59%]
 tests/unit/slicer_lib/test_slicer_lib_api_client.py .................... [ 60%]
 ......                                                                   [ 60%]
 tests/unit/slicer_lib/test_slicer_lib_camera.py .........                [ 61%]
@@ -137,7 +138,7 @@ tests/unit/tracking/test_tracking_calibration.py ....................... [ 95%]
 .....                                                                    [ 95%]
 tests/unit/tracking/test_tracking_detector.py .......................... [ 96%]
 ...........                                                              [ 97%]
-tests/unit/tracking/test_tracking_renderer.py ................           [ 97%]
+tests/unit/tracking/test_tracking_renderer.py .................          [ 97%]
 tests/unit/tracking/test_tracking_runner.py .............                [ 98%]
 tests/unit/tracking/test_tracking_sequences.py ............              [ 98%]
 tests/unit/tracking/test_tracking_state.py ....................          [ 99%]
@@ -149,4 +150,4 @@ tests/unit/cli/test_cli_sample_serve.py::test_serve_check_prints_the_settings_wi
     from opentelemetry._logs import Logger, LoggerProvider, SeverityNumber
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-================= 2618 passed, 1 warning in 412.47s (0:06:52) ==================
+================= 2625 passed, 1 warning in 411.30s (0:06:51) ==================

@@ -15,4 +15,4 @@ tests/slicer/module/test_slicer_module_slow_views.py .                   [ 17%]
 tests/slicer/module/test_slicer_module_workflow.py .                     [ 21%]
 tests/slicer/test_slicer_runtime.py ......................               [100%]
 
-======================== 28 passed in 396.84s (0:06:36) ========================
+======================== 28 passed in 405.09s (0:06:45) ========================

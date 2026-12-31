@@ -1,7 +1,7 @@
 {
   "schema": "cortexnav.gates",
   "schema_version": 1,
-  "evaluated_utc": "2026-12-31T01:47:12.981Z",
+  "evaluated_utc": "2026-12-31T05:36:31.293Z",
   "counts": {
     "passed": 18,
     "failed": 0,
@@ -216,13 +216,13 @@
       "threshold": 0.25,
       "unit": "s",
       "display": "ms",
-      "measured": 0.249950056,
+      "measured": 0.249930544,
       "sample_count": 7,
       "failures": 0,
       "status": "passed",
       "source_file": "tracking_validity_results.csv",
       "suite": "tracking",
-      "detail": "7 losses of validity through age; earliest observed at 250.0 ms. Asking for the pose raised TRACKING_STALE in 7 of 7."
+      "detail": "7 losses of validity through age; earliest observed at 250.9 ms. Asking for the pose raised TRACKING_STALE in 7 of 7."
     },
     {
       "id": "robot_endpoint_position",
@@ -234,13 +234,13 @@
       "threshold": 0.001,
       "unit": "m",
       "display": "mm",
-      "measured": 8.198755481770479e-07,
+      "measured": 9.635956566814495e-07,
       "sample_count": 15,
       "failures": 0,
       "status": "passed",
       "source_file": "robot_results.csv",
       "suite": "robot",
-      "detail": "15 runs of 5 reachable scenarios. Largest 0.001 mm in reach-oblique-x-t06#2."
+      "detail": "15 runs of 5 reachable scenarios. Largest 0.001 mm in reach-default-t01#1."
     },
     {
       "id": "robot_endpoint_orientation",
@@ -252,13 +252,13 @@
       "threshold": 0.017453292519943295,
       "unit": "rad",
       "display": "deg",
-      "measured": 2.389122098250825e-06,
+      "measured": 2.2175101232351778e-06,
       "sample_count": 15,
       "failures": 0,
       "status": "passed",
       "source_file": "robot_results.csv",
       "suite": "robot",
-      "detail": "15 runs of 5 reachable scenarios. Largest 0.000 deg in reach-default-t12#2."
+      "detail": "15 runs of 5 reachable scenarios. Largest 0.000 deg in reach-oblique-x-t06#2."
     },
     {
       "id": "pointing_geometry",
@@ -270,13 +270,13 @@
       "threshold": 0.001,
       "unit": "m",
       "display": "mm",
-      "measured": 6.830650709435957e-07,
+      "measured": 9.584492245844469e-07,
       "sample_count": 15,
       "failures": 0,
       "status": "passed",
       "source_file": "robot_results.csv",
       "suite": "robot",
-      "detail": "15 motions; largest in reach-moved-t07#2."
+      "detail": "15 motions; largest in reach-default-t01#1."
     },
     {
       "id": "invalidation",

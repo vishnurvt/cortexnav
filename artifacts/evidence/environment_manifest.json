@@ -1,7 +1,7 @@
 {
   "schema": "cortexnav.environment_manifest",
   "schema_version": 1,
-  "collected_utc": "2026-12-31T01:47:11.172Z",
+  "collected_utc": "2026-12-31T05:36:29.162Z",
   "os": {
     "system": "Linux",
     "kernel_release": "5.15.153.1-microsoft-standard-WSL2",
@@ -75,29 +75,39 @@
     "binary_configured_by": ".env.local"
   },
   "source": {
-    "commit": "9c968722799445e37a567cba5cd9be80aa65dedb",
+    "commit": "010946c4a730bde4d4f19868c8482ca70fc2198a",
     "dirty": true,
-    "changed_paths": 2
+    "changed_paths": 29
   },
   "clock": {
     "monotonic_source": "CLOCK_MONOTONIC_RAW",
     "discipline": {
       "source": "CLOCK_MONOTONIC_RAW",
-      "tick_us": 9714,
-      "tick_offset_ppm": -28600.0,
-      "frequency_ppm": 1.3190155029296875,
-      "disciplined_rate_error_ppm": -28598.68098449707,
+      "tick_us": 9711,
+      "tick_offset_ppm": -28900.0,
+      "frequency_ppm": -125.03868103027344,
+      "disciplined_rate_error_ppm": -29025.038681030273,
       "nominal": false
     }
   },
   "test_configuration": {
     "mode": "full",
     "suites": [
+      "coordinates",
+      "import",
+      "guards",
+      "point_registration",
+      "image_registration",
+      "tracking",
+      "performance",
+      "robot",
+      "full_stack",
+      "failure_scenarios",
       "slicer_window"
     ],
     "fixture_manifest_id": "benchmark-default",
     "fixture_manifest_sha256": "eb36eac8e563c35533485f9a29cbd8357df6f7a1c7d5241d51491e24500ece77",
-    "command": "python -m benchmarks --full --only slicer_window --out artifacts/evidence"
+    "command": "python -m benchmarks --full --out artifacts/evidence"
   },
   "unknown": {}
 }

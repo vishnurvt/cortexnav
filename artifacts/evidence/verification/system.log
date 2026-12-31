@@ -16,8 +16,8 @@ tests/system/test_system_invalidation.py ....                            [ 91%]
 tests/system/test_system_outage.py ...                                   [100%]
 ============================= system measurements ==============================
 
-system phantom moved: {"max_tick_gap_s": 0.112264714, "monitoring_interval_s": 0.05, "stop_reaction_s": 0.015864856, "stop_request_to_acknowledge_s": 0.01462607, "stop_request_to_rest_s": 0.021300203, "within_monitoring_interval": true}
-system reachable target: {"execution_duration_s": 6.303518129, "max_tick_gap_s": 0.101773365, "observed_duration_s": 6.353858723, "planning_time_s": 0.031584445, "pointing_error_m": 9.760754601212842e-05, "standoff_m": 0.050012777593999455, "tcp_rotation_error_rad": 1.1736185117664824e-06, "tcp_translation_error_m": 5.063466516642609e-07}
-system service restart: {"bridge_stop_latency_s": 0.0014944880000000002, "bridge_stop_to_rest_s": 0.012380486000000001}
-system user stop: {"bridge_stop_latency_s": 0.014982502000000002, "bridge_stop_to_rest_s": 0.023358752, "execution_duration_s": 0.36338047900000003, "planning_time_s": 0.042318893, "stop_request_to_acknowledge_s": 0.015897993, "stop_request_to_rest_s": 0.024274243}
-======================== 34 passed in 901.64s (0:15:01) ========================
+system phantom moved: {"max_tick_gap_s": 0.109989286, "monitoring_interval_s": 0.05, "stop_reaction_s": 0.005756453, "stop_request_to_acknowledge_s": 0.005978241, "stop_request_to_rest_s": 0.014567325, "within_monitoring_interval": true}
+system reachable target: {"execution_duration_s": 6.304820457000001, "max_tick_gap_s": 0.056538341, "observed_duration_s": 6.353457646, "planning_time_s": 0.029315694000000003, "pointing_error_m": 9.594588272633501e-05, "standoff_m": 0.05000835316063405, "tcp_rotation_error_rad": 1.5847187498824861e-06, "tcp_translation_error_m": 3.187259051012582e-07}
+system service restart: {"bridge_stop_latency_s": 0.02070216, "bridge_stop_to_rest_s": 0.027552388}
+system user stop: {"bridge_stop_latency_s": 0.017551624000000002, "bridge_stop_to_rest_s": 0.021904659, "execution_duration_s": 0.383829968, "planning_time_s": 0.03975948, "stop_request_to_acknowledge_s": 0.018391615, "stop_request_to_rest_s": 0.02274465}
+======================== 34 passed in 841.45s (0:14:01) ========================

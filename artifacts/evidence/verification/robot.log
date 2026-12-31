@@ -48,4 +48,4 @@ tests/robot/test_refused_goals.py ..........                             [ 73%]
 tests/robot/test_robot_measurement.py ..............                     [ 88%]
 tests/robot/test_scene.py ...........                                    [100%]
 
-======================== 96 passed in 116.32s (0:01:56) ========================
+======================== 96 passed in 115.60s (0:01:55) ========================

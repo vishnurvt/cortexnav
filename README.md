@@ -62,9 +62,9 @@ From the full benchmark on the reference host, against declared limits. Truth is
 | Stale plans refused | 6 of 6 | all | changed target, registration, calibration, scene |
 | Persistence and cancellation checks met | 29 of 29, 13 of 13 | all | service killed during a registration and during a motion |
 
-All 18 acceptance gates passed. The fifteen failure scenarios of the specification, injected in 30 variants into the running system, each ended as declared beforehand. A stop request during motion was acknowledged in a median of 9 ms (at most 22 ms) and the arm was at rest after a median of 15 ms (at most 30 ms), over 20 stops.
+All 18 acceptance gates passed. The fifteen failure scenarios of the specification, injected in 30 variants into the running system, each ended as declared beforehand. A stop request during motion was acknowledged in a median of 11 ms (at most 21 ms) and the arm was at rest after a median of 17 ms (at most 28 ms), over 20 stops.
 
-The endpoint and pointer rows compare the simulated arm with its own plan. The whole chain, from the image to the pointer, carries the registration and tracking errors above; in the recorded demonstration the pointer ray passed 0.69 mm and 0.42 mm from the designed position of the two targets.
+The endpoint and pointer rows compare the simulated arm with its own plan. The whole chain, from the image to the pointer, carries the registration and tracking errors above; in the recorded demonstration the pointer ray passed 0.70 mm and 0.42 mm from the designed position of the two targets.
 <!-- results:end -->
 
 The complete report, with every case, failure and test condition, is [benchmark_report.md](artifacts/evidence/benchmark_report.md) (and `benchmark_report.html` beside it). [docs/evaluation.md](docs/evaluation.md) explains how each number is obtained. The robot figures describe planning and mock hardware, which has no dynamics, friction or calibration error; a real arm would do worse.

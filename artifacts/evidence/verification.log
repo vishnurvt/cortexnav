@@ -1,5 +1,5 @@
 CortexNav verification
-started_utc: 2026-12-31T00:32:07Z
+started_utc: 2026-12-31T04:32:42Z
 host: Linux 5.15.153.1-microsoft-standard-WSL2 x86_64
 level_definition: <repository>/scripts/verify/levels.sh
 levels: lint types unit integration robot system slicer benchmark demo
@@ -9,55 +9,55 @@ durations: seconds on the raw monotonic clock; start and end are UTC wall time
 == level: lint (Lint and format (ruff))
 prerequisite: venv: met
 command: bash scripts/verify/in_env.sh ruff check .
-start_utc: 2026-12-31T00:32:07Z
-end_utc: 2026-12-31T00:32:08Z
-duration_s: 0.6
+start_utc: 2026-12-31T04:32:42Z
+end_utc: 2026-12-31T04:32:42Z
+duration_s: 0.2
 exit_code: 0
 status: passed
 command: bash scripts/verify/in_env.sh ruff format --check .
-start_utc: 2026-12-31T00:32:08Z
-end_utc: 2026-12-31T00:32:08Z
+start_utc: 2026-12-31T04:32:42Z
+end_utc: 2026-12-31T04:32:42Z
 duration_s: 0.2
 exit_code: 0
 status: passed
 level_status: passed
-level_duration_s: 0.9
+level_duration_s: 0.4
 output: verification/lint.log
 
 == level: types (Static types (mypy))
 prerequisite: venv: met
 command: bash scripts/verify/in_env.sh mypy
-start_utc: 2026-12-31T00:32:08Z
-end_utc: 2026-12-31T00:32:11Z
-duration_s: 2.5
+start_utc: 2026-12-31T04:32:43Z
+end_utc: 2026-12-31T04:32:43Z
+duration_s: 0.4
 exit_code: 0
 status: passed
 level_status: passed
-level_duration_s: 2.5
+level_duration_s: 0.5
 output: verification/types.log
 
 == level: unit (Unit tests (tests/unit))
 prerequisite: venv: met
 command: bash scripts/verify/in_env.sh python -m pytest tests/unit
-start_utc: 2026-12-31T00:32:11Z
-end_utc: 2026-12-31T00:39:15Z
-duration_s: 424.2
+start_utc: 2026-12-31T04:32:43Z
+end_utc: 2026-12-31T04:39:48Z
+duration_s: 424.7
 exit_code: 0
 status: passed
 level_status: passed
-level_duration_s: 424.2
+level_duration_s: 424.8
 output: verification/unit.log
 
 == level: integration (Service integration tests (tests/integration))
 prerequisite: venv: met
 command: bash scripts/verify/in_env.sh python -m pytest tests/integration
-start_utc: 2026-12-31T00:39:15Z
-end_utc: 2026-12-31T00:45:50Z
-duration_s: 394.3
+start_utc: 2026-12-31T04:39:48Z
+end_utc: 2026-12-31T04:46:03Z
+duration_s: 374.6
 exit_code: 0
 status: passed
 level_status: passed
-level_duration_s: 394.4
+level_duration_s: 374.7
 output: verification/integration.log
 
 == level: robot (Robot stack tests (tests/robot))
@@ -65,19 +65,19 @@ prerequisite: venv: met
 prerequisite: ros: met
 prerequisite: workspace: met
 command: bash scripts/robot/unit_tests.sh
-start_utc: 2026-12-31T00:45:50Z
-end_utc: 2026-12-31T00:45:50Z
+start_utc: 2026-12-31T04:46:03Z
+end_utc: 2026-12-31T04:46:03Z
 duration_s: 0.3
 exit_code: 0
 status: passed
 command: bash scripts/verify/in_env.sh python -m pytest tests/robot
-start_utc: 2026-12-31T00:45:50Z
-end_utc: 2026-12-31T00:47:49Z
-duration_s: 119.3
+start_utc: 2026-12-31T04:46:03Z
+end_utc: 2026-12-31T04:48:03Z
+duration_s: 119.9
 exit_code: 0
 status: passed
 level_status: passed
-level_duration_s: 119.6
+level_duration_s: 120.3
 output: verification/robot.log
 
 == level: system (System tests (tests/system))
@@ -85,13 +85,13 @@ prerequisite: venv: met
 prerequisite: ros: met
 prerequisite: workspace: met
 command: bash scripts/verify/in_env.sh python -m pytest tests/system
-start_utc: 2026-12-31T00:47:49Z
-end_utc: 2026-12-31T01:03:10Z
-duration_s: 920.4
+start_utc: 2026-12-31T04:48:03Z
+end_utc: 2026-12-31T05:02:31Z
+duration_s: 867.7
 exit_code: 0
 status: passed
 level_status: passed
-level_duration_s: 920.4
+level_duration_s: 867.7
 output: verification/system.log
 
 == level: slicer (3D Slicer tests (tests/slicer))
@@ -99,53 +99,53 @@ prerequisite: venv: met
 prerequisite: slicer: met
 prerequisite: program Xvfb: met
 command: bash scripts/verify/in_env.sh python -m pytest tests/slicer
-start_utc: 2026-12-31T01:03:10Z
-end_utc: 2026-12-31T01:09:55Z
-duration_s: 404.7
+start_utc: 2026-12-31T05:02:31Z
+end_utc: 2026-12-31T05:09:29Z
+duration_s: 417.6
 exit_code: 0
 status: passed
 level_status: passed
-level_duration_s: 404.7
+level_duration_s: 417.6
 output: verification/slicer.log
 
 == level: benchmark (Quick benchmark subset)
 prerequisite: venv: met
 command: bash scripts/verify/in_env.sh cortexnav benchmark --quick
-start_utc: 2026-12-31T01:09:55Z
-end_utc: 2026-12-31T01:11:26Z
-duration_s: 92.2
+start_utc: 2026-12-31T05:09:29Z
+end_utc: 2026-12-31T05:11:14Z
+duration_s: 105.2
 exit_code: 0
 status: passed
 level_status: passed
-level_duration_s: 92.3
+level_duration_s: 105.3
 output: verification/benchmark.log
 
 == level: demo (End-to-end demonstration)
 prerequisite: venv: met
 prerequisite: cortexnav-command demo: met
 command: bash scripts/verify/in_env.sh cortexnav demo
-start_utc: 2026-12-31T01:11:27Z
-end_utc: 2026-12-31T01:12:44Z
-duration_s: 76.4
+start_utc: 2026-12-31T05:11:15Z
+end_utc: 2026-12-31T05:12:34Z
+duration_s: 78.9
 exit_code: 0
 status: passed
 level_status: passed
-level_duration_s: 77.5
+level_duration_s: 80.2
 output: verification/demo.log
 
 == summary
 level         status       seconds  reason
-lint          passed           0.9  
-types         passed           2.5  
-unit          passed         424.2  
-integration   passed         394.4  
-robot         passed         119.6  
-system        passed         920.4  
-slicer        passed         404.7  
-benchmark     passed          92.3  
-demo          passed          77.5  
+lint          passed           0.4  
+types         passed           0.5  
+unit          passed         424.8  
+integration   passed         374.7  
+robot         passed         120.3  
+system        passed         867.7  
+slicer        passed         417.6  
+benchmark     passed         105.3  
+demo          passed          80.2  
 passed: 9, failed: 0, blocked: 0
 partial_run: no
-finished_utc: 2026-12-31T01:12:44Z
-total_duration_s: 2436.7
+finished_utc: 2026-12-31T05:12:34Z
+total_duration_s: 2391.6
 exit_code: 0

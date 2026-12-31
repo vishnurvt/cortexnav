@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "project_id": "prj_274744ad8c2a",
+  "project_id": "prj_4e1439266294",
   "name": "End-to-end demonstration",
-  "created_utc": "2026-12-31T01:11:42.125000Z",
-  "updated_utc": "2026-12-31T01:12:42.998000Z",
+  "created_utc": "2026-12-31T05:11:30.420000Z",
+  "updated_utc": "2026-12-31T05:12:32.604000Z",
   "generation": 20,
   "collection_revisions": {
     "volumes": 2,
@@ -44,10 +44,10 @@
     "camera_calibration:camera-synthetic-1": 1,
     "transform:board-mount-1": 1,
     "board_calibration:board-grid-5x4-1": 1,
-    "robot_plan:plan_90a124da6972": 3,
-    "robot_plan:plan_5f5aa941fc47": 1,
-    "robot_plan:plan_49d6449a2dcc": 3,
-    "robot_plan:plan_e2316b50ce00": 3,
+    "robot_plan:plan_12ccb3bd094f": 3,
+    "robot_plan:plan_5ec896b3977e": 1,
+    "robot_plan:plan_9d00a4254b8b": 3,
+    "robot_plan:plan_4963b1453bb4": 3,
     "report:demo_report": 1
   },
   "volumes": {
@@ -176,8 +176,8 @@
         "relative_path": "artifacts/99/991c49a6e518dc81ba8c1ff71c8e26100c6412979bc98e28149f2a860b583c8a.npy",
         "size_bytes": 2205056,
         "media_type": "application/x-npy",
-        "created_utc": "2026-12-31T01:11:43.835000Z",
-        "produced_by_job_id": "job_c2cc0fb3b8ee"
+        "created_utc": "2026-12-31T05:11:32.181000Z",
+        "produced_by_job_id": "job_fefe476ecf69"
       },
       "metadata": {
         "format": "DICOM classic MR Image Storage",
@@ -424,7 +424,7 @@
           }
         }
       },
-      "created_utc": "2026-12-31T01:11:43.835000Z"
+      "created_utc": "2026-12-31T05:11:32.181000Z"
     },
     "phantom_t2": {
       "id": "phantom_t2",
@@ -542,8 +542,8 @@
         "relative_path": "artifacts/98/987b7e621c644336463d73ef41c252db42b3a79269dc13b76349f621cf3c9f31.npy",
         "size_bytes": 1741952,
         "media_type": "application/x-npy",
-        "created_utc": "2026-12-31T01:11:44.802000Z",
-        "produced_by_job_id": "job_fb9236ae9e8d"
+        "created_utc": "2026-12-31T05:11:33.187000Z",
+        "produced_by_job_id": "job_a6d322001257"
       },
       "metadata": {
         "format": "NIfTI-1",
@@ -638,7 +638,7 @@
           }
         }
       },
-      "created_utc": "2026-12-31T01:11:44.802000Z"
+      "created_utc": "2026-12-31T05:11:33.187000Z"
     }
   },
   "targets": {
@@ -1263,7 +1263,7 @@
       "source": "fiducial_registration",
       "lifetime": "versioned",
       "calibration_id": null,
-      "timestamp_utc": "2026-12-31T01:11:45.710000Z",
+      "timestamp_utc": "2026-12-31T05:11:34.103000Z",
       "acquisition_monotonic_ns": null,
       "valid": true,
       "invalid_reason": null
@@ -1305,7 +1305,7 @@
       "source": "image_registration",
       "lifetime": "versioned",
       "calibration_id": null,
-      "timestamp_utc": "2026-12-31T01:11:46.542000Z",
+      "timestamp_utc": "2026-12-31T05:11:34.983000Z",
       "acquisition_monotonic_ns": null,
       "valid": true,
       "invalid_reason": null
@@ -1347,7 +1347,7 @@
       "source": "image_registration",
       "lifetime": "versioned",
       "calibration_id": null,
-      "timestamp_utc": "2026-12-31T01:11:46.542000Z",
+      "timestamp_utc": "2026-12-31T05:11:34.983000Z",
       "acquisition_monotonic_ns": null,
       "valid": true,
       "invalid_reason": null
@@ -1812,11 +1812,11 @@
           "reflection_suspected": false
         },
         "error_code": null,
-        "elapsed_s": 0.087232679
+        "elapsed_s": 0.091996061
       },
       "bootstrap": null,
-      "job_id": "job_341514202191",
-      "created_utc": "2026-12-31T01:11:45.710000Z"
+      "job_id": "job_a8dc6a0a4cea",
+      "created_utc": "2026-12-31T05:11:34.103000Z"
     }
   },
   "image_registrations": {
@@ -3876,7 +3876,7 @@
         },
         "quality_flags": [],
         "error_code": null,
-        "elapsed_s": 19.226667892,
+        "elapsed_s": 20.215356614,
         "accuracy": "not measured: accuracy needs independent landmarks with known positions"
       },
       "artifact_ids": {
@@ -3887,10 +3887,10 @@
         "difference_before": "art_049d6085738a266d",
         "difference_after": "art_d916d5a0d4f16918",
         "overlay_preview": "art_a74f1dc9c721ae8e",
-        "processing_configuration": "art_a6088b5920a82315"
+        "processing_configuration": "art_43d050b90fdde4f6"
       },
-      "job_id": "job_08596dcd88ea",
-      "created_utc": "2026-12-31T01:11:46.542000Z"
+      "job_id": "job_1bfaf7eb01c0",
+      "created_utc": "2026-12-31T05:11:34.983000Z"
     }
   },
   "tracking": {
@@ -3927,30 +3927,30 @@
         }
       }
     },
-    "updated_utc": "2026-12-31T01:12:07.059000Z"
+    "updated_utc": "2026-12-31T05:11:55.411000Z"
   },
   "robot_plans": {
-    "plan_90a124da6972": {
-      "id": "plan_90a124da6972",
+    "plan_12ccb3bd094f": {
+      "id": "plan_12ccb3bd094f",
       "state": "SUCCEEDED",
       "approach_pose": {
         "frame": "base_link",
         "target_id": "T07",
         "target_revision": 1,
         "target_position_m": [
-          0.4288335109335582,
-          -0.016387625988825535,
-          0.12535551859328303
+          0.4288445077538215,
+          -0.016381401958609345,
+          0.12535757128869252
         ],
         "approach_direction": [
-          -0.7069962482140764,
-          -0.01262132281602842,
-          0.7071046649694753
+          -0.7069579866270389,
+          -0.012654924472037485,
+          0.7071423180879863
         ],
         "surface_point_m": [
-          0.40317892781730325,
-          -0.016845612542557346,
-          0.15101403579924438
+          0.4031913130255068,
+          -0.016840607806614793,
+          0.15101745480325998
         ],
         "standoff_m": 0.05,
         "tcp_pose": {
@@ -3962,22 +3962,22 @@
           "kind": "rigid",
           "matrix": [
             [
-              0.6436018644456795,
-              0.2931432160109894,
-              0.7069962482140764,
-              0.36782911540659946
+              0.6436386035578271,
+              0.2931548279567885,
+              0.7069579866270389,
+              0.36784341369415485
             ],
             [
-              0.4029538914671329,
-              -0.9151332490746186,
-              0.012621322816028421,
-              -0.017476678683358764
+              0.40291819164185927,
+              -0.9151485036488128,
+              0.012654924472037477,
+              -0.017473354030216666
             ],
             [
-              0.6506956288723166,
-              0.2767637825743582,
-              -0.7071046649694753,
-              0.18636926904771814
+              0.6506813958107182,
+              0.2767010356232245,
+              -0.7071423180879863,
+              0.18637457070765928
             ],
             [
               0.0,
@@ -3990,22 +3990,22 @@
           "source": "approach_geometry",
           "lifetime": "transient",
           "calibration_id": null,
-          "timestamp_utc": "2026-12-31T01:12:13.746109Z",
-          "acquisition_monotonic_ns": 36239845270144,
+          "timestamp_utc": "2026-12-31T05:12:02.906314Z",
+          "acquisition_monotonic_ns": 11811358215469,
           "valid": true,
           "invalid_reason": null
         },
         "pointing_ray": {
           "frame": "base_link",
           "origin_m": [
-            0.36782911540659946,
-            -0.017476678683358764,
-            0.18636926904771814
+            0.36784341369415485,
+            -0.017473354030216666,
+            0.18637457070765928
           ],
           "direction": [
-            0.7069962482140764,
-            0.01262132281602842,
-            -0.7071046649694753
+            0.7069579866270389,
+            0.012654924472037485,
+            -0.7071423180879863
           ]
         }
       },
@@ -4025,7 +4025,7 @@
         "board_calibration_version": 1,
         "tool_calibration_id": "pointer-tool-nominal",
         "tool_calibration_version": 1,
-        "scene_revision": 1741621413677792,
+        "scene_revision": 88941316433979,
         "robot_start_state": {
           "joint_names": [
             "shoulder_pan_joint",
@@ -4046,22 +4046,22 @@
         },
         "T_base_link_from_phantom": [
           [
-            0.9523340374079092,
-            -0.3050571769042181,
-            -3.6850840298301233e-06,
-            0.4680061796841206
+            0.9523351626730241,
+            -0.3050536598490995,
+            5.048975137348416e-05,
+            0.46801603643823825
           ],
           [
-            0.3050571768135694,
-            0.9523340366572874,
-            3.8711384990686326e-05,
-            -0.026978093000532943
+            0.3050536608151359,
+            0.9523351636199469,
+            -1.2500123043627725e-05,
+            -0.026970972917378544
           ],
           [
-            -8.299754869799894e-06,
-            -3.799033089217222e-05,
-            0.9999999992439247,
-            0.10503461018171384
+            -4.4269957352421e-05,
+            2.7306390202128908e-05,
+            0.9999999986472657,
+            0.1050339984070892
           ],
           [
             0.0,
@@ -4070,9 +4070,9 @@
             1.0
           ]
         ],
-        "tracking_sequence": 87,
-        "tracking_acquisition_utc": "2026-12-31T01:12:13.746109Z",
-        "captured_utc": "2026-12-31T01:12:13.932000Z",
+        "tracking_sequence": 88,
+        "tracking_acquisition_utc": "2026-12-31T05:12:02.906314Z",
+        "captured_utc": "2026-12-31T05:12:03.041000Z",
         "chain_transform_versions": {
           "camera-extrinsic-1": 1,
           "board-mount-1": 1,
@@ -4093,36 +4093,36 @@
         "max_tracking_age_s": 0.25,
         "max_start_joint_delta_rad": 0.005
       },
-      "trajectory_artifact_id": "art_706b016bca3205a0",
-      "bridge_plan_id": "plan_90a124da6972",
+      "trajectory_artifact_id": "art_4b185d83983ea10a",
+      "bridge_plan_id": "plan_12ccb3bd094f",
       "planning_outcome": "{\"success\":true,\"moveit_error_code\":\"SUCCESS\",\"moveit_error_value\":1,\"failure_stage\":null,\"goal_strategy\":\"seeded_ik_joint_goal\",\"diagnostics\":[\"joint goal from collision-aware inverse kinematics seeded at the start state: SUCCESS\"]}",
-      "planning_time_s": 0.031573292,
+      "planning_time_s": 0.034211416,
       "invalidated_reason": null,
-      "job_id": "job_90a124da6972",
-      "created_utc": "2026-12-31T01:12:14.117000Z",
-      "updated_utc": "2026-12-31T01:12:19.163000Z"
+      "job_id": "job_12ccb3bd094f",
+      "created_utc": "2026-12-31T05:12:03.217000Z",
+      "updated_utc": "2026-12-31T05:12:08.177000Z"
     },
-    "plan_5f5aa941fc47": {
-      "id": "plan_5f5aa941fc47",
+    "plan_5ec896b3977e": {
+      "id": "plan_5ec896b3977e",
       "state": "READY",
       "approach_pose": {
         "frame": "base_link",
         "target_id": "T03",
         "target_revision": 1,
         "target_position_m": [
-          0.4968676887601709,
-          -0.009308811831168575,
-          0.14864224006700222
+          0.4968604985161889,
+          -0.00930453314293293,
+          0.14866122367796525
         ],
         "approach_direction": [
-          0.6414061362688667,
-          0.2976543213852962,
-          0.7071068330297077
+          0.6413564420698458,
+          0.29772614149480814,
+          0.7071216719109393
         ],
         "surface_point_m": [
-          0.5133253043160458,
-          -0.001671403778915996,
-          0.16678564680556363
+          0.5133168389860043,
+          -0.0016652822836277052,
+          0.1668050111621865
         ],
         "standoff_m": 0.05,
         "tcp_pose": {
@@ -4134,22 +4134,22 @@
           "kind": "rigid",
           "matrix": [
             [
-              0.7049491621485103,
-              0.30272899950741017,
-              -0.6414061362688668,
-              0.5453956111294892
+              0.7049914855239627,
+              0.30273572559944883,
+              -0.6413564420698458,
+              0.5453846610894967
             ],
             [
-              0.13502377667610116,
-              -0.9450769728930977,
-              -0.29765432138529624,
-              0.01321131229034881
+              0.1349736890957706,
+              -0.9450615048357923,
+              -0.29772614149480814,
+              0.013221024791112701
             ],
             [
-              -0.6962867645720661,
-              0.12322608556819967,
-              -0.7071068330297078,
-              0.20214098845704903
+              -0.6962536237540128,
+              0.12332814976023722,
+              -0.7071216719109393,
+              0.20216109475773347
             ],
             [
               0.0,
@@ -4162,22 +4162,22 @@
           "source": "approach_geometry",
           "lifetime": "transient",
           "calibration_id": null,
-          "timestamp_utc": "2026-12-31T01:12:20.972036Z",
-          "acquisition_monotonic_ns": 36247245270144,
+          "timestamp_utc": "2026-12-31T05:12:10.093923Z",
+          "acquisition_monotonic_ns": 11818758215469,
           "valid": true,
           "invalid_reason": null
         },
         "pointing_ray": {
           "frame": "base_link",
           "origin_m": [
-            0.5453956111294892,
-            0.01321131229034881,
-            0.20214098845704903
+            0.5453846610894967,
+            0.013221024791112701,
+            0.20216109475773347
           ],
           "direction": [
-            -0.6414061362688667,
-            -0.2976543213852962,
-            -0.7071068330297077
+            -0.6413564420698458,
+            -0.29772614149480814,
+            -0.7071216719109393
           ]
         }
       },
@@ -4197,7 +4197,7 @@
         "board_calibration_version": 1,
         "tool_calibration_id": "pointer-tool-nominal",
         "tool_calibration_version": 1,
-        "scene_revision": 2928995373981407,
+        "scene_revision": 2053119234594735,
         "robot_start_state": {
           "joint_names": [
             "shoulder_pan_joint",
@@ -4208,32 +4208,32 @@
             "wrist_3_joint"
           ],
           "positions_rad": [
-            -0.7691421114640441,
-            -2.132265427613268,
-            2.784665973736843,
-            -2.8379274947837394,
-            -1.046276727112548,
-            -2.589933457424768
+            -0.7690647584562014,
+            -2.1321864456945865,
+            2.7845910870438995,
+            -2.8378944080573762,
+            -1.0463223171639118,
+            -2.589858429116952
           ]
         },
         "T_base_link_from_phantom": [
           [
-            0.9523353047762404,
-            -0.30505321970946553,
-            2.053372969915076e-05,
-            0.4680074980904847
+            0.9523305950071865,
+            -0.30506792021306073,
+            -4.324506857753347e-05,
+            0.4680033631293446
           ],
           [
-            0.30505322034144594,
-            0.9523353037592805,
-            -4.441883015732615e-05,
-            -0.026980210558004925
+            0.30506792199131216,
+            0.9523305944419763,
+            4.314736453086264e-05,
+            -0.026980197587114674
           ],
           [
-            -6.0048885551305405e-06,
-            4.8565500526042075e-05,
-            0.9999999988026669,
-            0.10501558509306386
+            2.8020725105059024e-05,
+            -5.428323854410592e-05,
+            0.9999999981340845,
+            0.10503427573990107
           ],
           [
             0.0,
@@ -4242,9 +4242,9 @@
             1.0
           ]
         ],
-        "tracking_sequence": 235,
-        "tracking_acquisition_utc": "2026-12-31T01:12:20.972036Z",
-        "captured_utc": "2026-12-31T01:12:21.132000Z",
+        "tracking_sequence": 236,
+        "tracking_acquisition_utc": "2026-12-31T05:12:10.093923Z",
+        "captured_utc": "2026-12-31T05:12:10.262000Z",
         "chain_transform_versions": {
           "camera-extrinsic-1": 1,
           "board-mount-1": 1,
@@ -4264,36 +4264,36 @@
         "max_tracking_age_s": 0.25,
         "max_start_joint_delta_rad": 0.005
       },
-      "trajectory_artifact_id": "art_b5c7b171bbc56ebb",
-      "bridge_plan_id": "plan_5f5aa941fc47",
+      "trajectory_artifact_id": "art_872d99da306a9711",
+      "bridge_plan_id": "plan_5ec896b3977e",
       "planning_outcome": "{\"success\":true,\"moveit_error_code\":\"SUCCESS\",\"moveit_error_value\":1,\"failure_stage\":null,\"goal_strategy\":\"seeded_ik_joint_goal\",\"diagnostics\":[\"joint goal from collision-aware inverse kinematics seeded at the start state: SUCCESS\"]}",
-      "planning_time_s": 0.023742285000000002,
-      "invalidated_reason": "The phantom pose changed after planning: from as tracked in sample 235 to moved 26.44 mm and 5.01 degrees (limits 2.00 mm, 1.00 degrees).",
-      "job_id": "job_5f5aa941fc47",
-      "created_utc": "2026-12-31T01:12:21.311000Z",
-      "updated_utc": "2026-12-31T01:12:21.311000Z"
+      "planning_time_s": 0.023989864000000003,
+      "invalidated_reason": "The phantom pose changed after planning: from as tracked in sample 236 to moved 26.44 mm and 5.01 degrees (limits 2.00 mm, 1.00 degrees).",
+      "job_id": "job_5ec896b3977e",
+      "created_utc": "2026-12-31T05:12:10.431000Z",
+      "updated_utc": "2026-12-31T05:12:10.431000Z"
     },
-    "plan_49d6449a2dcc": {
-      "id": "plan_49d6449a2dcc",
+    "plan_9d00a4254b8b": {
+      "id": "plan_9d00a4254b8b",
       "state": "STOPPED",
       "approach_pose": {
         "frame": "base_link",
         "target_id": "T03",
         "target_revision": 1,
         "target_position_m": [
-          0.47634476107408175,
-          0.0040283289537936095,
-          0.14865056904820542
+          0.4763293662489285,
+          0.004019718601446082,
+          0.1486457112555872
         ],
         "approach_direction": [
-          0.6656063380066757,
-          0.23881537514102474,
-          0.7070611143328381
+          0.665568258903214,
+          0.23885950382251553,
+          0.7070820533532203
         ],
         "surface_point_m": [
-          0.4934233211361822,
-          0.010156009078224965,
-          0.16679280270672558
+          0.49340694925264106,
+          0.010148531008270598,
+          0.1667884821811026
         ],
         "standoff_m": 0.05,
         "tcp_pose": {
@@ -4305,22 +4305,22 @@
           "kind": "rigid",
           "matrix": [
             [
-              0.7141945668924079,
-              0.2165509718904744,
-              -0.6656063380066757,
-              0.526703638036516
+              0.7142319719432216,
+              0.2165446443453206,
+              -0.665568258903214,
+              0.5266853621978018
             ],
             [
-              0.0710786109926753,
-              -0.9684601425229659,
-              -0.23881537514102474,
-              0.0220967778352762
+              0.0710355768782115,
+              -0.9684524171332534,
+              -0.23885950382251553,
+              0.02209150619939637
             ],
             [
-              -0.6963289105593117,
-              0.12325026944265637,
-              -0.7070611143328381,
-              0.2021458584233675
+              -0.6962949354057351,
+              0.12332206920951813,
+              -0.7070820533532203,
+              0.20214258484876363
             ],
             [
               0.0,
@@ -4333,22 +4333,22 @@
           "source": "approach_geometry",
           "lifetime": "transient",
           "calibration_id": null,
-          "timestamp_utc": "2026-12-31T01:12:23.846128Z",
-          "acquisition_monotonic_ns": 36250245270144,
+          "timestamp_utc": "2026-12-31T05:12:12.910049Z",
+          "acquisition_monotonic_ns": 11821658215469,
           "valid": true,
           "invalid_reason": null
         },
         "pointing_ray": {
           "frame": "base_link",
           "origin_m": [
-            0.526703638036516,
-            0.0220967778352762,
-            0.2021458584233675
+            0.5266853621978018,
+            0.02209150619939637,
+            0.20214258484876363
           ],
           "direction": [
-            -0.6656063380066757,
-            -0.23881537514102474,
-            -0.7070611143328381
+            -0.665568258903214,
+            -0.23885950382251553,
+            -0.7070820533532203
           ]
         }
       },
@@ -4379,32 +4379,32 @@
             "wrist_3_joint"
           ],
           "positions_rad": [
-            -0.7691421114640441,
-            -2.132265427613268,
-            2.784665973736843,
-            -2.8379274947837394,
-            -1.046276727112548,
-            -2.589933457424768
+            -0.7690647584562014,
+            -2.1321864456945865,
+            2.7845910870438995,
+            -2.8378944080573762,
+            -1.0463223171639118,
+            -2.589858429116952
           ]
         },
         "T_base_link_from_phantom": [
           [
-            0.9759026246461264,
-            -0.21820646658730908,
-            7.175154084670076e-05,
-            0.4460104127080661
+            0.9759025598641977,
+            -0.21820676737091185,
+            1.800120031731113e-05,
+            0.4459973673643277
           ],
           [
-            0.21820646775333152,
-            0.9759026269838893,
-            -8.749769554324645e-06,
-            -0.01097871846049392
+            0.21820676615792808,
+            0.9759025588420928,
+            5.336998169587906e-05,
+            -0.010990048140910258
           ],
           [
-            -6.811326090450109e-05,
-            2.41955733573637e-05,
-            0.9999999973875793,
-            0.10502615157607105
+            -2.92131086323797e-05,
+            -4.8155918048723477e-05,
+            0.9999999984138008,
+            0.10502059568355501
           ],
           [
             0.0,
@@ -4413,9 +4413,9 @@
             1.0
           ]
         ],
-        "tracking_sequence": 295,
-        "tracking_acquisition_utc": "2026-12-31T01:12:23.846128Z",
-        "captured_utc": "2026-12-31T01:12:23.980000Z",
+        "tracking_sequence": 294,
+        "tracking_acquisition_utc": "2026-12-31T05:12:12.910049Z",
+        "captured_utc": "2026-12-31T05:12:13.050000Z",
         "chain_transform_versions": {
           "camera-extrinsic-1": 1,
           "board-mount-1": 1,
@@ -4435,36 +4435,36 @@
         "max_tracking_age_s": 0.25,
         "max_start_joint_delta_rad": 0.005
       },
-      "trajectory_artifact_id": "art_e7607dc2dd2b515f",
-      "bridge_plan_id": "plan_49d6449a2dcc",
+      "trajectory_artifact_id": "art_fb45ccba267b0a1a",
+      "bridge_plan_id": "plan_9d00a4254b8b",
       "planning_outcome": "{\"success\":true,\"moveit_error_code\":\"SUCCESS\",\"moveit_error_value\":1,\"failure_stage\":null,\"goal_strategy\":\"seeded_ik_joint_goal\",\"diagnostics\":[\"joint goal from collision-aware inverse kinematics seeded at the start state: SUCCESS\"]}",
-      "planning_time_s": 0.033694547000000005,
+      "planning_time_s": 0.044965832000000004,
       "invalidated_reason": null,
-      "job_id": "job_49d6449a2dcc",
-      "created_utc": "2026-12-31T01:12:24.121000Z",
-      "updated_utc": "2026-12-31T01:12:25.029000Z"
+      "job_id": "job_9d00a4254b8b",
+      "created_utc": "2026-12-31T05:12:13.213000Z",
+      "updated_utc": "2026-12-31T05:12:14.159000Z"
     },
-    "plan_e2316b50ce00": {
-      "id": "plan_e2316b50ce00",
+    "plan_4963b1453bb4": {
+      "id": "plan_4963b1453bb4",
       "state": "SUCCEEDED",
       "approach_pose": {
         "frame": "base_link",
         "target_id": "T03",
         "target_revision": 1,
         "target_position_m": [
-          0.4763335667613081,
-          0.004020284074676953,
-          0.1486430402898477
+          0.4763375649783982,
+          0.004031889222042855,
+          0.14866302186248154
         ],
         "approach_direction": [
-          0.6655661668238932,
-          0.23882494308353175,
-          0.7070956965931114
+          0.6655473071085812,
+          0.23885131988531236,
+          0.7071045389400071
         ],
         "surface_point_m": [
-          0.4934110960850896,
-          0.010148209699596275,
-          0.16678616128248025
+          0.49341461038734546,
+          0.010160491640087081,
+          0.16680636973779822
         ],
         "standoff_m": 0.05,
         "tcp_pose": {
@@ -4476,22 +4476,22 @@
           "kind": "rigid",
           "matrix": [
             [
-              0.7142326206569152,
-              0.21654893481359966,
-              -0.6655661668238932,
-              0.5266894044262843
+              0.7142483804547297,
+              0.21655491917366337,
+              -0.6655473071085813,
+              0.5266919757427745
             ],
             [
-              0.07107592217771487,
-              -0.9684579804244142,
-              -0.23882494308353175,
-              0.02208945685377286
+              0.07106252191847037,
+              -0.9684524588061261,
+              -0.2388513198853124,
+              0.022103057634352705
             ],
             [
-              -0.6962901527927438,
-              0.12327083589949453,
-              -0.7070956965931114,
-              0.20214094611213584
+              -0.6962753542933878,
+              0.12330369829837651,
+              -0.7071045389400072,
+              0.2021615966847986
             ],
             [
               0.0,
@@ -4504,22 +4504,22 @@
           "source": "approach_geometry",
           "lifetime": "transient",
           "calibration_id": null,
-          "timestamp_utc": "2026-12-31T01:12:26.886717Z",
-          "acquisition_monotonic_ns": 36253595270144,
+          "timestamp_utc": "2026-12-31T05:12:16.114388Z",
+          "acquisition_monotonic_ns": 11824958215469,
           "valid": true,
           "invalid_reason": null
         },
         "pointing_ray": {
           "frame": "base_link",
           "origin_m": [
-            0.5266894044262843,
-            0.02208945685377286,
-            0.20214094611213584
+            0.5266919757427745,
+            0.022103057634352705,
+            0.2021615966847986
           ],
           "direction": [
-            -0.6655661668238932,
-            -0.23882494308353175,
-            -0.7070956965931114
+            -0.6655473071085812,
+            -0.23885131988531236,
+            -0.7071045389400071
           ]
         }
       },
@@ -4539,7 +4539,7 @@
         "board_calibration_version": 1,
         "tool_calibration_id": "pointer-tool-nominal",
         "tool_calibration_version": 1,
-        "scene_revision": 741077175250595,
+        "scene_revision": 3823823449959176,
         "robot_start_state": {
           "joint_names": [
             "shoulder_pan_joint",
@@ -4550,32 +4550,32 @@
             "wrist_3_joint"
           ],
           "positions_rad": [
-            -0.7443803055023569,
-            -2.0928395996603966,
-            2.731493169881208,
-            -2.775040254668023,
-            -1.076274743571332,
-            -2.557987820108046
+            -0.7462821043639545,
+            -2.0959128370909217,
+            2.7356692825065116,
+            -2.7800315195858203,
+            -1.0739254540215704,
+            -2.560464017975435
           ]
         },
         "T_base_link_from_phantom": [
           [
-            0.9759015542343422,
-            -0.21821126498754767,
-            1.659909597547728e-05,
-            0.4460016982094901
+            0.975899551206171,
+            -0.21822022341428923,
+            -6.972223941644143e-06,
+            0.446006862521677
           ],
           [
-            0.21821126501510438,
-            0.975901554369335,
-            1.544820903046077e-07,
-            -0.010987300900531849
+            0.21822022352506232,
+            0.9758995507808533,
+            2.8816680559158717e-05,
+            -0.010977224611361913
           ],
           [
-            -1.6232793295980453e-05,
-            3.471350418673075e-06,
-            0.9999999998622228,
-            0.10501708349763904
+            5.158077428848652e-07,
+            -2.964366589186744e-05,
+            0.9999999995604937,
+            0.10503678029749818
           ],
           [
             0.0,
@@ -4584,9 +4584,9 @@
             1.0
           ]
         ],
-        "tracking_sequence": 362,
-        "tracking_acquisition_utc": "2026-12-31T01:12:26.886717Z",
-        "captured_utc": "2026-12-31T01:12:27.020000Z",
+        "tracking_sequence": 360,
+        "tracking_acquisition_utc": "2026-12-31T05:12:16.114388Z",
+        "captured_utc": "2026-12-31T05:12:16.254000Z",
         "chain_transform_versions": {
           "camera-extrinsic-1": 1,
           "board-mount-1": 1,
@@ -4606,14 +4606,14 @@
         "max_tracking_age_s": 0.25,
         "max_start_joint_delta_rad": 0.005
       },
-      "trajectory_artifact_id": "art_48660eab69fa8e33",
-      "bridge_plan_id": "plan_e2316b50ce00",
+      "trajectory_artifact_id": "art_5adfc77b585ed9f4",
+      "bridge_plan_id": "plan_4963b1453bb4",
       "planning_outcome": "{\"success\":true,\"moveit_error_code\":\"SUCCESS\",\"moveit_error_value\":1,\"failure_stage\":null,\"goal_strategy\":\"seeded_ik_joint_goal\",\"diagnostics\":[\"joint goal from collision-aware inverse kinematics seeded at the start state: SUCCESS\"]}",
-      "planning_time_s": 0.026844365000000002,
+      "planning_time_s": 0.030095532,
       "invalidated_reason": null,
-      "job_id": "job_e2316b50ce00",
-      "created_utc": "2026-12-31T01:12:27.183000Z",
-      "updated_utc": "2026-12-31T01:12:30.755000Z"
+      "job_id": "job_4963b1453bb4",
+      "created_utc": "2026-12-31T05:12:16.432000Z",
+      "updated_utc": "2026-12-31T05:12:19.998000Z"
     }
   },
   "reports": {
@@ -4623,11 +4623,11 @@
       "title": "Project report: End-to-end demonstration",
       "kind": "project",
       "artifact_ids": {
-        "html": "art_44474d2b4e4e1f05",
-        "markdown": "art_90590a4c5b6931dd",
-        "registration_table": "art_7e5dd3e51fe50983",
-        "gates": "art_42e50ca82e973b9d",
-        "environment": "art_9674e77266f52d97"
+        "html": "art_5b553b1ce2563c1b",
+        "markdown": "art_e9b238aadd0c7c59",
+        "registration_table": "art_cb8a5f0c9d157738",
+        "gates": "art_734f4f3f36902024",
+        "environment": "art_b84877f6cb5ae533"
       },
       "input_revisions": {
         "volumes": 2,
@@ -4652,12 +4652,12 @@
           "failed": 0,
           "not_measured": 18
         },
-        "html_bytes": 49746,
+        "html_bytes": 49745,
         "markdown_bytes": 12227,
-        "elapsed_s": 0.146333463
+        "elapsed_s": 0.147243682
       },
-      "job_id": "job_cb990bb4918b",
-      "created_utc": "2026-12-31T01:12:42.998000Z"
+      "job_id": "job_41af6f12c2b0",
+      "created_utc": "2026-12-31T05:12:32.604000Z"
     }
   },
   "artifacts": {
@@ -4667,8 +4667,8 @@
       "relative_path": "artifacts/99/991c49a6e518dc81ba8c1ff71c8e26100c6412979bc98e28149f2a860b583c8a.npy",
       "size_bytes": 2205056,
       "media_type": "application/x-npy",
-      "created_utc": "2026-12-31T01:11:43.835000Z",
-      "produced_by_job_id": "job_c2cc0fb3b8ee"
+      "created_utc": "2026-12-31T05:11:32.181000Z",
+      "produced_by_job_id": "job_fefe476ecf69"
     },
     "art_3224a49c0638020e": {
       "id": "art_3224a49c0638020e",
@@ -4676,8 +4676,8 @@
       "relative_path": "artifacts/32/3224a49c0638020e68e4811d9d08bf74cf4363997baccbe4ac19640b6d8d80ff.nii.gz",
       "size_bytes": 1185693,
       "media_type": "application/x-nifti",
-      "created_utc": "2026-12-31T01:11:43.835000Z",
-      "produced_by_job_id": "job_c2cc0fb3b8ee"
+      "created_utc": "2026-12-31T05:11:32.181000Z",
+      "produced_by_job_id": "job_fefe476ecf69"
     },
     "art_987b7e621c644336": {
       "id": "art_987b7e621c644336",
@@ -4685,8 +4685,8 @@
       "relative_path": "artifacts/98/987b7e621c644336463d73ef41c252db42b3a79269dc13b76349f621cf3c9f31.npy",
       "size_bytes": 1741952,
       "media_type": "application/x-npy",
-      "created_utc": "2026-12-31T01:11:44.802000Z",
-      "produced_by_job_id": "job_fb9236ae9e8d"
+      "created_utc": "2026-12-31T05:11:33.187000Z",
+      "produced_by_job_id": "job_a6d322001257"
     },
     "art_e6b4cd3448141c0a": {
       "id": "art_e6b4cd3448141c0a",
@@ -4694,17 +4694,17 @@
       "relative_path": "artifacts/e6/e6b4cd3448141c0ac37294d84b2ff77e8a440ac82e0235474ca535484dcdeecc.nii.gz",
       "size_bytes": 974514,
       "media_type": "application/x-nifti",
-      "created_utc": "2026-12-31T01:11:44.802000Z",
-      "produced_by_job_id": "job_fb9236ae9e8d"
+      "created_utc": "2026-12-31T05:11:33.187000Z",
+      "produced_by_job_id": "job_a6d322001257"
     },
-    "art_a4b4f014201cb01a": {
-      "id": "art_a4b4f014201cb01a",
-      "sha256": "a4b4f014201cb01ac59f55cf1b9b694075027ff9235c3ac2aea9d06b8ae047f8",
-      "relative_path": "artifacts/a4/a4b4f014201cb01ac59f55cf1b9b694075027ff9235c3ac2aea9d06b8ae047f8.json",
+    "art_7e442540a7287847": {
+      "id": "art_7e442540a7287847",
+      "sha256": "7e442540a7287847e44975154d56fe4e878c1055104d5f806d295457bc4a22ef",
+      "relative_path": "artifacts/7e/7e442540a7287847e44975154d56fe4e878c1055104d5f806d295457bc4a22ef.json",
       "size_bytes": 1801,
       "media_type": "application/json",
-      "created_utc": "2026-12-31T01:11:45.865000Z",
-      "produced_by_job_id": "job_341514202191"
+      "created_utc": "2026-12-31T05:11:34.267000Z",
+      "produced_by_job_id": "job_a8dc6a0a4cea"
     },
     "art_7d4b5b8f625d408a": {
       "id": "art_7d4b5b8f625d408a",
@@ -4712,8 +4712,8 @@
       "relative_path": "artifacts/7d/7d4b5b8f625d408a9d0daf5f31c686e5456144818af5786f53a9556d6e080e80.nii.gz",
       "size_bytes": 3259956,
       "media_type": "application/x-nifti",
-      "created_utc": "2026-12-31T01:12:06.800000Z",
-      "produced_by_job_id": "job_08596dcd88ea"
+      "created_utc": "2026-12-31T05:11:55.134000Z",
+      "produced_by_job_id": "job_1bfaf7eb01c0"
     },
     "art_16b8e1278fa58d5c": {
       "id": "art_16b8e1278fa58d5c",
@@ -4721,8 +4721,8 @@
       "relative_path": "artifacts/16/16b8e1278fa58d5c56e518c5a706045314bcb1de0574b9e76b2e562b040eeeaa.tfm",
       "size_bytes": 234,
       "media_type": "text/plain",
-      "created_utc": "2026-12-31T01:12:06.800000Z",
-      "produced_by_job_id": "job_08596dcd88ea"
+      "created_utc": "2026-12-31T05:11:55.134000Z",
+      "produced_by_job_id": "job_1bfaf7eb01c0"
     },
     "art_5aab721b07531aef": {
       "id": "art_5aab721b07531aef",
@@ -4730,8 +4730,8 @@
       "relative_path": "artifacts/5a/5aab721b07531aef9c85e262f7e435a00ed622762af6c5d39806e587a60c40ba.nii.gz",
       "size_bytes": 776656,
       "media_type": "application/x-nifti",
-      "created_utc": "2026-12-31T01:12:06.800000Z",
-      "produced_by_job_id": "job_08596dcd88ea"
+      "created_utc": "2026-12-31T05:11:55.134000Z",
+      "produced_by_job_id": "job_1bfaf7eb01c0"
     },
     "art_b59b2d1d9e79c3cc": {
       "id": "art_b59b2d1d9e79c3cc",
@@ -4739,8 +4739,8 @@
       "relative_path": "artifacts/b5/b59b2d1d9e79c3cc242e1d0a7d5593a866b9b4860b4b3b992f66d7d45d7e8cb4.nii.gz",
       "size_bytes": 770995,
       "media_type": "application/x-nifti",
-      "created_utc": "2026-12-31T01:12:06.800000Z",
-      "produced_by_job_id": "job_08596dcd88ea"
+      "created_utc": "2026-12-31T05:11:55.134000Z",
+      "produced_by_job_id": "job_1bfaf7eb01c0"
     },
     "art_049d6085738a266d": {
       "id": "art_049d6085738a266d",
@@ -4748,8 +4748,8 @@
       "relative_path": "artifacts/04/049d6085738a266d0875b64ee99c504ffbff98cb4ffb00a77ffc7ffe79eb49b0.nii.gz",
       "size_bytes": 804472,
       "media_type": "application/x-nifti",
-      "created_utc": "2026-12-31T01:12:06.800000Z",
-      "produced_by_job_id": "job_08596dcd88ea"
+      "created_utc": "2026-12-31T05:11:55.134000Z",
+      "produced_by_job_id": "job_1bfaf7eb01c0"
     },
     "art_d916d5a0d4f16918": {
       "id": "art_d916d5a0d4f16918",
@@ -4757,8 +4757,8 @@
       "relative_path": "artifacts/d9/d916d5a0d4f169182a482afbe767675d3fe15a98526a10cd36a082a5a3a936d7.nii.gz",
       "size_bytes": 747853,
       "media_type": "application/x-nifti",
-      "created_utc": "2026-12-31T01:12:06.800000Z",
-      "produced_by_job_id": "job_08596dcd88ea"
+      "created_utc": "2026-12-31T05:11:55.134000Z",
+      "produced_by_job_id": "job_1bfaf7eb01c0"
     },
     "art_a74f1dc9c721ae8e": {
       "id": "art_a74f1dc9c721ae8e",
@@ -4766,17 +4766,17 @@
       "relative_path": "artifacts/a7/a74f1dc9c721ae8ee63b9801d7d99773ee2d2bd6a1fc2ceccd493d7a28586346.png",
       "size_bytes": 51650,
       "media_type": "image/png",
-      "created_utc": "2026-12-31T01:12:06.800000Z",
-      "produced_by_job_id": "job_08596dcd88ea"
+      "created_utc": "2026-12-31T05:11:55.134000Z",
+      "produced_by_job_id": "job_1bfaf7eb01c0"
     },
-    "art_a6088b5920a82315": {
-      "id": "art_a6088b5920a82315",
-      "sha256": "a6088b5920a823150bdaefb0cecfdcd4ccab79f6fa497087732a0daeb0e5735f",
-      "relative_path": "artifacts/a6/a6088b5920a823150bdaefb0cecfdcd4ccab79f6fa497087732a0daeb0e5735f.json",
+    "art_43d050b90fdde4f6": {
+      "id": "art_43d050b90fdde4f6",
+      "sha256": "43d050b90fdde4f613c2de78de87f37922dc7e1f0505c74eaf12d688797ddaee",
+      "relative_path": "artifacts/43/43d050b90fdde4f613c2de78de87f37922dc7e1f0505c74eaf12d688797ddaee.json",
       "size_bytes": 3154,
       "media_type": "application/json",
-      "created_utc": "2026-12-31T01:12:06.800000Z",
-      "produced_by_job_id": "job_08596dcd88ea"
+      "created_utc": "2026-12-31T05:11:55.134000Z",
+      "produced_by_job_id": "job_1bfaf7eb01c0"
     },
     "art_c2b2225ebfe4e0c6": {
       "id": "art_c2b2225ebfe4e0c6",
@@ -4784,7 +4784,7 @@
       "relative_path": "artifacts/c2/c2b2225ebfe4e0c6a194b4ab54b7a55ca13b8b5bbc1c55e145cf957b27a33c60.json",
       "size_bytes": 5494,
       "media_type": "application/json",
-      "created_utc": "2026-12-31T01:12:07.059000Z",
+      "created_utc": "2026-12-31T05:11:55.411000Z",
       "produced_by_job_id": null
     },
     "art_c10946b824eb0368": {
@@ -4793,7 +4793,7 @@
       "relative_path": "artifacts/c1/c10946b824eb03681f6c42144a9b7cdf5085266530e085821d2cd1678177f9fb.json",
       "size_bytes": 6543,
       "media_type": "application/json",
-      "created_utc": "2026-12-31T01:12:07.059000Z",
+      "created_utc": "2026-12-31T05:11:55.411000Z",
       "produced_by_job_id": null
     },
     "art_7c8672c3e90a3c5f": {
@@ -4802,116 +4802,116 @@
       "relative_path": "artifacts/7c/7c8672c3e90a3c5f6b19c71f0a2382bd4fc068989dca74fc5aeec4e414d97918.json",
       "size_bytes": 3914,
       "media_type": "application/json",
-      "created_utc": "2026-12-31T01:12:07.059000Z",
+      "created_utc": "2026-12-31T05:11:55.411000Z",
       "produced_by_job_id": null
     },
-    "art_706b016bca3205a0": {
-      "id": "art_706b016bca3205a0",
-      "sha256": "706b016bca3205a0d3861a9362057b199b60f0682833b558e47f397e6fce839e",
-      "relative_path": "artifacts/70/706b016bca3205a0d3861a9362057b199b60f0682833b558e47f397e6fce839e.json",
-      "size_bytes": 34614,
+    "art_4b185d83983ea10a": {
+      "id": "art_4b185d83983ea10a",
+      "sha256": "4b185d83983ea10a54d90ad5cedc3de58c4b3a4a71e82c1d962b4af3ad0fdb63",
+      "relative_path": "artifacts/4b/4b185d83983ea10a54d90ad5cedc3de58c4b3a4a71e82c1d962b4af3ad0fdb63.json",
+      "size_bytes": 34625,
       "media_type": "application/json",
-      "created_utc": "2026-12-31T01:12:14.117000Z",
-      "produced_by_job_id": "job_90a124da6972"
+      "created_utc": "2026-12-31T05:12:03.217000Z",
+      "produced_by_job_id": "job_12ccb3bd094f"
     },
-    "art_2b82b2198ed16460": {
-      "id": "art_2b82b2198ed16460",
-      "sha256": "2b82b2198ed16460a56d69a0a3bdcd90e1ed6b228a2fb66e74bb1258314c93e7",
-      "relative_path": "artifacts/2b/2b82b2198ed16460a56d69a0a3bdcd90e1ed6b228a2fb66e74bb1258314c93e7.json",
-      "size_bytes": 1953,
+    "art_ac325c90f46127cd": {
+      "id": "art_ac325c90f46127cd",
+      "sha256": "ac325c90f46127cd6322d517fe42e373520213a3b9f3fef0f8a2a74281f4f369",
+      "relative_path": "artifacts/ac/ac325c90f46127cd6322d517fe42e373520213a3b9f3fef0f8a2a74281f4f369.json",
+      "size_bytes": 1954,
       "media_type": "application/json",
-      "created_utc": "2026-12-31T01:12:19.163000Z",
+      "created_utc": "2026-12-31T05:12:08.177000Z",
       "produced_by_job_id": null
     },
-    "art_b5c7b171bbc56ebb": {
-      "id": "art_b5c7b171bbc56ebb",
-      "sha256": "b5c7b171bbc56ebb0f94e08866693af669d0eebcd0d951128349d2a40002e1f8",
-      "relative_path": "artifacts/b5/b5c7b171bbc56ebb0f94e08866693af669d0eebcd0d951128349d2a40002e1f8.json",
-      "size_bytes": 25830,
+    "art_872d99da306a9711": {
+      "id": "art_872d99da306a9711",
+      "sha256": "872d99da306a97116beda1b3d8431f0baca1c53306ba9ca33c349916f4091950",
+      "relative_path": "artifacts/87/872d99da306a97116beda1b3d8431f0baca1c53306ba9ca33c349916f4091950.json",
+      "size_bytes": 25693,
       "media_type": "application/json",
-      "created_utc": "2026-12-31T01:12:21.311000Z",
-      "produced_by_job_id": "job_5f5aa941fc47"
+      "created_utc": "2026-12-31T05:12:10.431000Z",
+      "produced_by_job_id": "job_5ec896b3977e"
     },
-    "art_e7607dc2dd2b515f": {
-      "id": "art_e7607dc2dd2b515f",
-      "sha256": "e7607dc2dd2b515f8b3878315a5d5a66507ee79843664c85facbf3773985d0e6",
-      "relative_path": "artifacts/e7/e7607dc2dd2b515f8b3878315a5d5a66507ee79843664c85facbf3773985d0e6.json",
-      "size_bytes": 76422,
+    "art_fb45ccba267b0a1a": {
+      "id": "art_fb45ccba267b0a1a",
+      "sha256": "fb45ccba267b0a1ab33b1e3e3aab41d1614296e9b07f5e07e42fc23609b89de7",
+      "relative_path": "artifacts/fb/fb45ccba267b0a1ab33b1e3e3aab41d1614296e9b07f5e07e42fc23609b89de7.json",
+      "size_bytes": 76492,
       "media_type": "application/json",
-      "created_utc": "2026-12-31T01:12:24.121000Z",
-      "produced_by_job_id": "job_49d6449a2dcc"
+      "created_utc": "2026-12-31T05:12:13.213000Z",
+      "produced_by_job_id": "job_9d00a4254b8b"
     },
-    "art_460636fc555ff794": {
-      "id": "art_460636fc555ff794",
-      "sha256": "460636fc555ff794fcf3e1cd3970066b48dcf128d053c37d7d3c8424cf12584d",
-      "relative_path": "artifacts/46/460636fc555ff794fcf3e1cd3970066b48dcf128d053c37d7d3c8424cf12584d.json",
+    "art_4ac28d583fc71705": {
+      "id": "art_4ac28d583fc71705",
+      "sha256": "4ac28d583fc717057e68e583897da3a6ae7f89c1616e064c20cac929bef6ba00",
+      "relative_path": "artifacts/4a/4ac28d583fc717057e68e583897da3a6ae7f89c1616e064c20cac929bef6ba00.json",
       "size_bytes": 2808,
       "media_type": "application/json",
-      "created_utc": "2026-12-31T01:12:25.029000Z",
+      "created_utc": "2026-12-31T05:12:14.159000Z",
       "produced_by_job_id": null
     },
-    "art_48660eab69fa8e33": {
-      "id": "art_48660eab69fa8e33",
-      "sha256": "48660eab69fa8e33e69f3c6b66582965ccd0a99f7ab017756f219f9557645cfc",
-      "relative_path": "artifacts/48/48660eab69fa8e33e69f3c6b66582965ccd0a99f7ab017756f219f9557645cfc.json",
-      "size_bytes": 25213,
+    "art_5adfc77b585ed9f4": {
+      "id": "art_5adfc77b585ed9f4",
+      "sha256": "5adfc77b585ed9f431caa650a0f8cc4ef4b275eb8c7a6bb481235b9b657adc77",
+      "relative_path": "artifacts/5a/5adfc77b585ed9f431caa650a0f8cc4ef4b275eb8c7a6bb481235b9b657adc77.json",
+      "size_bytes": 25210,
       "media_type": "application/json",
-      "created_utc": "2026-12-31T01:12:27.183000Z",
-      "produced_by_job_id": "job_e2316b50ce00"
+      "created_utc": "2026-12-31T05:12:16.432000Z",
+      "produced_by_job_id": "job_4963b1453bb4"
     },
-    "art_b5df764fbc687bb4": {
-      "id": "art_b5df764fbc687bb4",
-      "sha256": "b5df764fbc687bb474b8e87db644f7942d4135ce12906e508233b5a27a1c03b1",
-      "relative_path": "artifacts/b5/b5df764fbc687bb474b8e87db644f7942d4135ce12906e508233b5a27a1c03b1.json",
-      "size_bytes": 1965,
+    "art_c31c61b7d1a02d5d": {
+      "id": "art_c31c61b7d1a02d5d",
+      "sha256": "c31c61b7d1a02d5d979c6ea88c79c3be1464278e79105403e832d57d44263ebe",
+      "relative_path": "artifacts/c3/c31c61b7d1a02d5d979c6ea88c79c3be1464278e79105403e832d57d44263ebe.json",
+      "size_bytes": 1963,
       "media_type": "application/json",
-      "created_utc": "2026-12-31T01:12:30.755000Z",
+      "created_utc": "2026-12-31T05:12:19.998000Z",
       "produced_by_job_id": null
     },
-    "art_44474d2b4e4e1f05": {
-      "id": "art_44474d2b4e4e1f05",
-      "sha256": "44474d2b4e4e1f054f8f8fa45de081eb537cac560abfb3c2196cf0248d24125c",
-      "relative_path": "artifacts/44/44474d2b4e4e1f054f8f8fa45de081eb537cac560abfb3c2196cf0248d24125c.html",
-      "size_bytes": 49746,
+    "art_5b553b1ce2563c1b": {
+      "id": "art_5b553b1ce2563c1b",
+      "sha256": "5b553b1ce2563c1b4a9e58611f5080cf04e0785a78633b285d6649cbe61bf311",
+      "relative_path": "artifacts/5b/5b553b1ce2563c1b4a9e58611f5080cf04e0785a78633b285d6649cbe61bf311.html",
+      "size_bytes": 49745,
       "media_type": "text/html",
-      "created_utc": "2026-12-31T01:12:42.998000Z",
-      "produced_by_job_id": "job_cb990bb4918b"
+      "created_utc": "2026-12-31T05:12:32.604000Z",
+      "produced_by_job_id": "job_41af6f12c2b0"
     },
-    "art_90590a4c5b6931dd": {
-      "id": "art_90590a4c5b6931dd",
-      "sha256": "90590a4c5b6931dda24d1418abb5643035ea047cda0262db2f5ffa35278057b7",
-      "relative_path": "artifacts/90/90590a4c5b6931dda24d1418abb5643035ea047cda0262db2f5ffa35278057b7.md",
+    "art_e9b238aadd0c7c59": {
+      "id": "art_e9b238aadd0c7c59",
+      "sha256": "e9b238aadd0c7c590b3789d3cb3f832445af6486250a184ca7e95c5adb440cdc",
+      "relative_path": "artifacts/e9/e9b238aadd0c7c590b3789d3cb3f832445af6486250a184ca7e95c5adb440cdc.md",
       "size_bytes": 12227,
       "media_type": "text/markdown",
-      "created_utc": "2026-12-31T01:12:42.998000Z",
-      "produced_by_job_id": "job_cb990bb4918b"
+      "created_utc": "2026-12-31T05:12:32.604000Z",
+      "produced_by_job_id": "job_41af6f12c2b0"
     },
-    "art_7e5dd3e51fe50983": {
-      "id": "art_7e5dd3e51fe50983",
-      "sha256": "7e5dd3e51fe5098349e8efa1cc2415cb4c66910fcb442c929214140833b72cb2",
-      "relative_path": "artifacts/7e/7e5dd3e51fe5098349e8efa1cc2415cb4c66910fcb442c929214140833b72cb2.csv",
+    "art_cb8a5f0c9d157738": {
+      "id": "art_cb8a5f0c9d157738",
+      "sha256": "cb8a5f0c9d1577385c650bc2a49a7a468599f9de5590c6be73d622ddbd111811",
+      "relative_path": "artifacts/cb/cb8a5f0c9d1577385c650bc2a49a7a468599f9de5590c6be73d622ddbd111811.csv",
       "size_bytes": 808,
       "media_type": "text/csv",
-      "created_utc": "2026-12-31T01:12:42.998000Z",
-      "produced_by_job_id": "job_cb990bb4918b"
+      "created_utc": "2026-12-31T05:12:32.604000Z",
+      "produced_by_job_id": "job_41af6f12c2b0"
     },
-    "art_42e50ca82e973b9d": {
-      "id": "art_42e50ca82e973b9d",
-      "sha256": "42e50ca82e973b9df70b57db8976ae57cee6e4f89c7ecc4a232b4b72ea174cb7",
-      "relative_path": "artifacts/42/42e50ca82e973b9df70b57db8976ae57cee6e4f89c7ecc4a232b4b72ea174cb7.json",
+    "art_734f4f3f36902024": {
+      "id": "art_734f4f3f36902024",
+      "sha256": "734f4f3f36902024c3d2efb8149e3e10f3fc9ea761fa8fdbba64c66e6904852d",
+      "relative_path": "artifacts/73/734f4f3f36902024c3d2efb8149e3e10f3fc9ea761fa8fdbba64c66e6904852d.json",
       "size_bytes": 12112,
       "media_type": "application/json",
-      "created_utc": "2026-12-31T01:12:42.998000Z",
-      "produced_by_job_id": "job_cb990bb4918b"
+      "created_utc": "2026-12-31T05:12:32.604000Z",
+      "produced_by_job_id": "job_41af6f12c2b0"
     },
-    "art_9674e77266f52d97": {
-      "id": "art_9674e77266f52d97",
-      "sha256": "9674e77266f52d97d761961d7855e2a1d629f60d977180d55ce401d89fe17305",
-      "relative_path": "artifacts/96/9674e77266f52d97d761961d7855e2a1d629f60d977180d55ce401d89fe17305.json",
-      "size_bytes": 3488,
+    "art_b84877f6cb5ae533": {
+      "id": "art_b84877f6cb5ae533",
+      "sha256": "b84877f6cb5ae53374a3f3a11a64e09e95fb16d5b0057751046493b72f12379a",
+      "relative_path": "artifacts/b8/b84877f6cb5ae53374a3f3a11a64e09e95fb16d5b0057751046493b72f12379a.json",
+      "size_bytes": 3487,
       "media_type": "application/json",
-      "created_utc": "2026-12-31T01:12:42.998000Z",
-      "produced_by_job_id": "job_cb990bb4918b"
+      "created_utc": "2026-12-31T05:12:32.604000Z",
+      "produced_by_job_id": "job_41af6f12c2b0"
     }
   },
   "lineage": {
@@ -4935,9 +4935,9 @@
         "series_key": null,
         "expected_revision": 0
       },
-      "job_id": "job_c2cc0fb3b8ee",
+      "job_id": "job_fefe476ecf69",
       "artifact_ids": [],
-      "recorded_utc": "2026-12-31T01:11:43.835000Z"
+      "recorded_utc": "2026-12-31T05:11:32.181000Z"
     },
     "artifact:art_3224a49c0638020e": {
       "object_key": "artifact:art_3224a49c0638020e",
@@ -4959,9 +4959,9 @@
         "series_key": null,
         "expected_revision": 0
       },
-      "job_id": "job_c2cc0fb3b8ee",
+      "job_id": "job_fefe476ecf69",
       "artifact_ids": [],
-      "recorded_utc": "2026-12-31T01:11:43.835000Z"
+      "recorded_utc": "2026-12-31T05:11:32.181000Z"
     },
     "volume:phantom_t1": {
       "object_key": "volume:phantom_t1",
@@ -4988,17 +4988,17 @@
           "series_key": "8c574f6c89cf2640"
         },
         "timing_s": {
-          "read": 0.829002128,
-          "write": 0.178136575,
-          "total": 1.009509677
+          "read": 0.853343091,
+          "write": 0.191940275,
+          "total": 1.048168603
         }
       },
-      "job_id": "job_c2cc0fb3b8ee",
+      "job_id": "job_fefe476ecf69",
       "artifact_ids": [
         "art_991c49a6e518dc81",
         "art_3224a49c0638020e"
       ],
-      "recorded_utc": "2026-12-31T01:11:43.835000Z"
+      "recorded_utc": "2026-12-31T05:11:32.181000Z"
     },
     "artifact:art_987b7e621c644336": {
       "object_key": "artifact:art_987b7e621c644336",
@@ -5020,9 +5020,9 @@
         "series_key": null,
         "expected_revision": 0
       },
-      "job_id": "job_fb9236ae9e8d",
+      "job_id": "job_a6d322001257",
       "artifact_ids": [],
-      "recorded_utc": "2026-12-31T01:11:44.802000Z"
+      "recorded_utc": "2026-12-31T05:11:33.187000Z"
     },
     "artifact:art_e6b4cd3448141c0a": {
       "object_key": "artifact:art_e6b4cd3448141c0a",
@@ -5044,9 +5044,9 @@
         "series_key": null,
         "expected_revision": 0
       },
-      "job_id": "job_fb9236ae9e8d",
+      "job_id": "job_a6d322001257",
       "artifact_ids": [],
-      "recorded_utc": "2026-12-31T01:11:44.802000Z"
+      "recorded_utc": "2026-12-31T05:11:33.187000Z"
     },
     "volume:phantom_t2": {
       "object_key": "volume:phantom_t2",
@@ -5070,20 +5070,20 @@
           "series_key": null
         },
         "timing_s": {
-          "read": 0.07103058,
-          "write": 0.145463008,
-          "total": 0.219011378
+          "read": 0.071466003,
+          "write": 0.156406505,
+          "total": 0.230783594
         }
       },
-      "job_id": "job_fb9236ae9e8d",
+      "job_id": "job_a6d322001257",
       "artifact_ids": [
         "art_987b7e621c644336",
         "art_e6b4cd3448141c0a"
       ],
-      "recorded_utc": "2026-12-31T01:11:44.802000Z"
+      "recorded_utc": "2026-12-31T05:11:33.187000Z"
     },
-    "artifact:art_a4b4f014201cb01a": {
-      "object_key": "artifact:art_a4b4f014201cb01a",
+    "artifact:art_7e442540a7287847": {
+      "object_key": "artifact:art_7e442540a7287847",
       "input_revisions": {
         "fiducials": 1,
         "volume:phantom_t1": 1
@@ -5104,9 +5104,9 @@
         },
         "evaluate_targets": false
       },
-      "job_id": "job_341514202191",
+      "job_id": "job_a8dc6a0a4cea",
       "artifact_ids": [],
-      "recorded_utc": "2026-12-31T01:11:45.865000Z"
+      "recorded_utc": "2026-12-31T05:11:34.267000Z"
     },
     "point_registration:demo_points": {
       "object_key": "point_registration:demo_points",
@@ -5130,11 +5130,11 @@
         },
         "evaluate_targets": false
       },
-      "job_id": "job_341514202191",
+      "job_id": "job_a8dc6a0a4cea",
       "artifact_ids": [
-        "art_a4b4f014201cb01a"
+        "art_7e442540a7287847"
       ],
-      "recorded_utc": "2026-12-31T01:11:45.865000Z"
+      "recorded_utc": "2026-12-31T05:11:34.267000Z"
     },
     "artifact:art_7d4b5b8f625d408a": {
       "object_key": "artifact:art_7d4b5b8f625d408a",
@@ -5168,9 +5168,9 @@
         "initial_T_image_moving_from_image_reference": null,
         "overlay_tiles": 6
       },
-      "job_id": "job_08596dcd88ea",
+      "job_id": "job_1bfaf7eb01c0",
       "artifact_ids": [],
-      "recorded_utc": "2026-12-31T01:12:06.800000Z"
+      "recorded_utc": "2026-12-31T05:11:55.134000Z"
     },
     "artifact:art_16b8e1278fa58d5c": {
       "object_key": "artifact:art_16b8e1278fa58d5c",
@@ -5204,9 +5204,9 @@
         "initial_T_image_moving_from_image_reference": null,
         "overlay_tiles": 6
       },
-      "job_id": "job_08596dcd88ea",
+      "job_id": "job_1bfaf7eb01c0",
       "artifact_ids": [],
-      "recorded_utc": "2026-12-31T01:12:06.800000Z"
+      "recorded_utc": "2026-12-31T05:11:55.134000Z"
     },
     "artifact:art_5aab721b07531aef": {
       "object_key": "artifact:art_5aab721b07531aef",
@@ -5240,9 +5240,9 @@
         "initial_T_image_moving_from_image_reference": null,
         "overlay_tiles": 6
       },
-      "job_id": "job_08596dcd88ea",
+      "job_id": "job_1bfaf7eb01c0",
       "artifact_ids": [],
-      "recorded_utc": "2026-12-31T01:12:06.800000Z"
+      "recorded_utc": "2026-12-31T05:11:55.134000Z"
     },
     "artifact:art_b59b2d1d9e79c3cc": {
       "object_key": "artifact:art_b59b2d1d9e79c3cc",
@@ -5276,9 +5276,9 @@
         "initial_T_image_moving_from_image_reference": null,
         "overlay_tiles": 6
       },
-      "job_id": "job_08596dcd88ea",
+      "job_id": "job_1bfaf7eb01c0",
       "artifact_ids": [],
-      "recorded_utc": "2026-12-31T01:12:06.800000Z"
+      "recorded_utc": "2026-12-31T05:11:55.134000Z"
     },
     "artifact:art_049d6085738a266d": {
       "object_key": "artifact:art_049d6085738a266d",
@@ -5312,9 +5312,9 @@
         "initial_T_image_moving_from_image_reference": null,
         "overlay_tiles": 6
       },
-      "job_id": "job_08596dcd88ea",
+      "job_id": "job_1bfaf7eb01c0",
       "artifact_ids": [],
-      "recorded_utc": "2026-12-31T01:12:06.800000Z"
+      "recorded_utc": "2026-12-31T05:11:55.134000Z"
     },
     "artifact:art_d916d5a0d4f16918": {
       "object_key": "artifact:art_d916d5a0d4f16918",
@@ -5348,9 +5348,9 @@
         "initial_T_image_moving_from_image_reference": null,
         "overlay_tiles": 6
       },
-      "job_id": "job_08596dcd88ea",
+      "job_id": "job_1bfaf7eb01c0",
       "artifact_ids": [],
-      "recorded_utc": "2026-12-31T01:12:06.800000Z"
+      "recorded_utc": "2026-12-31T05:11:55.134000Z"
     },
     "artifact:art_a74f1dc9c721ae8e": {
       "object_key": "artifact:art_a74f1dc9c721ae8e",
@@ -5384,12 +5384,12 @@
         "initial_T_image_moving_from_image_reference": null,
         "overlay_tiles": 6
       },
-      "job_id": "job_08596dcd88ea",
+      "job_id": "job_1bfaf7eb01c0",
       "artifact_ids": [],
-      "recorded_utc": "2026-12-31T01:12:06.800000Z"
+      "recorded_utc": "2026-12-31T05:11:55.134000Z"
     },
-    "artifact:art_a6088b5920a82315": {
-      "object_key": "artifact:art_a6088b5920a82315",
+    "artifact:art_43d050b90fdde4f6": {
+      "object_key": "artifact:art_43d050b90fdde4f6",
       "input_revisions": {
         "volume:phantom_t1": 1,
         "volume:phantom_t2": 1
@@ -5420,9 +5420,9 @@
         "initial_T_image_moving_from_image_reference": null,
         "overlay_tiles": 6
       },
-      "job_id": "job_08596dcd88ea",
+      "job_id": "job_1bfaf7eb01c0",
       "artifact_ids": [],
-      "recorded_utc": "2026-12-31T01:12:06.800000Z"
+      "recorded_utc": "2026-12-31T05:11:55.134000Z"
     },
     "image_registration:demo_images": {
       "object_key": "image_registration:demo_images",
@@ -5449,7 +5449,7 @@
         "max_iterations": 300,
         "additional": {}
       },
-      "job_id": "job_08596dcd88ea",
+      "job_id": "job_1bfaf7eb01c0",
       "artifact_ids": [
         "art_7d4b5b8f625d408a",
         "art_16b8e1278fa58d5c",
@@ -5458,9 +5458,9 @@
         "art_049d6085738a266d",
         "art_d916d5a0d4f16918",
         "art_a74f1dc9c721ae8e",
-        "art_a6088b5920a82315"
+        "art_43d050b90fdde4f6"
       ],
-      "recorded_utc": "2026-12-31T01:12:06.800000Z"
+      "recorded_utc": "2026-12-31T05:11:55.134000Z"
     },
     "tracking": {
       "object_key": "tracking",
@@ -5505,10 +5505,10 @@
         "art_c10946b824eb0368",
         "art_7c8672c3e90a3c5f"
       ],
-      "recorded_utc": "2026-12-31T01:12:07.059000Z"
+      "recorded_utc": "2026-12-31T05:11:55.411000Z"
     },
-    "artifact:art_706b016bca3205a0": {
-      "object_key": "artifact:art_706b016bca3205a0",
+    "artifact:art_4b185d83983ea10a": {
+      "object_key": "artifact:art_4b185d83983ea10a",
       "input_revisions": {
         "target:T07": 1
       },
@@ -5526,12 +5526,12 @@
         "velocity_scaling": 0.2,
         "acceleration_scaling": 0.2
       },
-      "job_id": "job_90a124da6972",
+      "job_id": "job_12ccb3bd094f",
       "artifact_ids": [],
-      "recorded_utc": "2026-12-31T01:12:14.117000Z"
+      "recorded_utc": "2026-12-31T05:12:03.217000Z"
     },
-    "robot_plan:plan_90a124da6972": {
-      "object_key": "robot_plan:plan_90a124da6972",
+    "robot_plan:plan_12ccb3bd094f": {
+      "object_key": "robot_plan:plan_12ccb3bd094f",
       "input_revisions": {
         "target:T07": 1,
         "volume:phantom_t2": 1,
@@ -5548,31 +5548,31 @@
           "max_tracking_age_s": 0.25,
           "max_start_joint_delta_rad": 0.005
         },
-        "scene_revision": 1741621413677792,
-        "execution_artifact_id": "art_2b82b2198ed16460",
+        "scene_revision": 88941316433979,
+        "execution_artifact_id": "art_ac325c90f46127cd",
         "execution": {
           "state": "SUCCEEDED",
           "confirmed": true,
           "reconciled": false,
-          "planning_time_s": 0.031573292,
-          "execution_duration_s": 4.765428529,
-          "observed_duration_s": 4.804108499,
+          "planning_time_s": 0.034211416,
+          "execution_duration_s": 4.765276642,
+          "observed_duration_s": 4.803688075,
           "stop_cause": null,
           "stop_request_to_acknowledge_s": null,
           "stop_request_to_rest_s": null,
           "stop_reaction_s": null,
-          "max_tick_gap_s": 0.053290837
+          "max_tick_gap_s": 0.053615118
         }
       },
-      "job_id": "job_90a124da6972",
+      "job_id": "job_12ccb3bd094f",
       "artifact_ids": [
-        "art_706b016bca3205a0",
-        "art_2b82b2198ed16460"
+        "art_4b185d83983ea10a",
+        "art_ac325c90f46127cd"
       ],
-      "recorded_utc": "2026-12-31T01:12:19.163000Z"
+      "recorded_utc": "2026-12-31T05:12:08.177000Z"
     },
-    "artifact:art_b5c7b171bbc56ebb": {
-      "object_key": "artifact:art_b5c7b171bbc56ebb",
+    "artifact:art_872d99da306a9711": {
+      "object_key": "artifact:art_872d99da306a9711",
       "input_revisions": {
         "target:T03": 1
       },
@@ -5590,12 +5590,12 @@
         "velocity_scaling": 0.2,
         "acceleration_scaling": 0.2
       },
-      "job_id": "job_5f5aa941fc47",
+      "job_id": "job_5ec896b3977e",
       "artifact_ids": [],
-      "recorded_utc": "2026-12-31T01:12:21.311000Z"
+      "recorded_utc": "2026-12-31T05:12:10.431000Z"
     },
-    "robot_plan:plan_5f5aa941fc47": {
-      "object_key": "robot_plan:plan_5f5aa941fc47",
+    "robot_plan:plan_5ec896b3977e": {
+      "object_key": "robot_plan:plan_5ec896b3977e",
       "input_revisions": {
         "target:T03": 1,
         "volume:phantom_t1": 1,
@@ -5611,16 +5611,16 @@
           "max_tracking_age_s": 0.25,
           "max_start_joint_delta_rad": 0.005
         },
-        "scene_revision": 2928995373981407
+        "scene_revision": 2053119234594735
       },
-      "job_id": "job_5f5aa941fc47",
+      "job_id": "job_5ec896b3977e",
       "artifact_ids": [
-        "art_b5c7b171bbc56ebb"
+        "art_872d99da306a9711"
       ],
-      "recorded_utc": "2026-12-31T01:12:21.311000Z"
+      "recorded_utc": "2026-12-31T05:12:10.431000Z"
     },
-    "artifact:art_e7607dc2dd2b515f": {
-      "object_key": "artifact:art_e7607dc2dd2b515f",
+    "artifact:art_fb45ccba267b0a1a": {
+      "object_key": "artifact:art_fb45ccba267b0a1a",
       "input_revisions": {
         "target:T03": 1
       },
@@ -5638,12 +5638,12 @@
         "velocity_scaling": 0.05,
         "acceleration_scaling": 0.1
       },
-      "job_id": "job_49d6449a2dcc",
+      "job_id": "job_9d00a4254b8b",
       "artifact_ids": [],
-      "recorded_utc": "2026-12-31T01:12:24.121000Z"
+      "recorded_utc": "2026-12-31T05:12:13.213000Z"
     },
-    "robot_plan:plan_49d6449a2dcc": {
-      "object_key": "robot_plan:plan_49d6449a2dcc",
+    "robot_plan:plan_9d00a4254b8b": {
+      "object_key": "robot_plan:plan_9d00a4254b8b",
       "input_revisions": {
         "target:T03": 1,
         "volume:phantom_t1": 1,
@@ -5660,30 +5660,30 @@
           "max_start_joint_delta_rad": 0.005
         },
         "scene_revision": 326708872825921,
-        "execution_artifact_id": "art_460636fc555ff794",
+        "execution_artifact_id": "art_4ac28d583fc71705",
         "execution": {
           "state": "STOPPED",
           "confirmed": true,
           "reconciled": false,
-          "planning_time_s": 0.033694547000000005,
-          "execution_duration_s": 0.585109294,
-          "observed_duration_s": 0.670366112,
+          "planning_time_s": 0.044965832000000004,
+          "execution_duration_s": 0.545446235,
+          "observed_duration_s": 0.631012327,
           "stop_cause": "user_request",
-          "stop_request_to_acknowledge_s": 0.01921596,
-          "stop_request_to_rest_s": 0.025322772,
-          "stop_reaction_s": 4.5294e-05,
-          "max_tick_gap_s": 0.116114277
+          "stop_request_to_acknowledge_s": 0.009047711,
+          "stop_request_to_rest_s": 0.013945028,
+          "stop_reaction_s": 7.8863e-05,
+          "max_tick_gap_s": 0.12648088
         }
       },
-      "job_id": "job_49d6449a2dcc",
+      "job_id": "job_9d00a4254b8b",
       "artifact_ids": [
-        "art_e7607dc2dd2b515f",
-        "art_460636fc555ff794"
+        "art_fb45ccba267b0a1a",
+        "art_4ac28d583fc71705"
       ],
-      "recorded_utc": "2026-12-31T01:12:25.029000Z"
+      "recorded_utc": "2026-12-31T05:12:14.159000Z"
     },
-    "artifact:art_48660eab69fa8e33": {
-      "object_key": "artifact:art_48660eab69fa8e33",
+    "artifact:art_5adfc77b585ed9f4": {
+      "object_key": "artifact:art_5adfc77b585ed9f4",
       "input_revisions": {
         "target:T03": 1
       },
@@ -5701,12 +5701,12 @@
         "velocity_scaling": 0.2,
         "acceleration_scaling": 0.2
       },
-      "job_id": "job_e2316b50ce00",
+      "job_id": "job_4963b1453bb4",
       "artifact_ids": [],
-      "recorded_utc": "2026-12-31T01:12:27.183000Z"
+      "recorded_utc": "2026-12-31T05:12:16.432000Z"
     },
-    "robot_plan:plan_e2316b50ce00": {
-      "object_key": "robot_plan:plan_e2316b50ce00",
+    "robot_plan:plan_4963b1453bb4": {
+      "object_key": "robot_plan:plan_4963b1453bb4",
       "input_revisions": {
         "target:T03": 1,
         "volume:phantom_t1": 1,
@@ -5722,31 +5722,31 @@
           "max_tracking_age_s": 0.25,
           "max_start_joint_delta_rad": 0.005
         },
-        "scene_revision": 741077175250595,
-        "execution_artifact_id": "art_b5df764fbc687bb4",
+        "scene_revision": 3823823449959176,
+        "execution_artifact_id": "art_c31c61b7d1a02d5d",
         "execution": {
           "state": "SUCCEEDED",
           "confirmed": true,
           "reconciled": false,
-          "planning_time_s": 0.026844365000000002,
-          "execution_duration_s": 3.306384265,
-          "observed_duration_s": 3.35429254,
+          "planning_time_s": 0.030095532,
+          "execution_duration_s": 3.3048047840000003,
+          "observed_duration_s": 3.353472783,
           "stop_cause": null,
           "stop_request_to_acknowledge_s": null,
           "stop_request_to_rest_s": null,
           "stop_reaction_s": null,
-          "max_tick_gap_s": 0.053876701
+          "max_tick_gap_s": 0.053441835
         }
       },
-      "job_id": "job_e2316b50ce00",
+      "job_id": "job_4963b1453bb4",
       "artifact_ids": [
-        "art_48660eab69fa8e33",
-        "art_b5df764fbc687bb4"
+        "art_5adfc77b585ed9f4",
+        "art_c31c61b7d1a02d5d"
       ],
-      "recorded_utc": "2026-12-31T01:12:30.755000Z"
+      "recorded_utc": "2026-12-31T05:12:19.998000Z"
     },
-    "artifact:art_44474d2b4e4e1f05": {
-      "object_key": "artifact:art_44474d2b4e4e1f05",
+    "artifact:art_5b553b1ce2563c1b": {
+      "object_key": "artifact:art_5b553b1ce2563c1b",
       "input_revisions": {
         "volumes": 2,
         "fiducials": 1,
@@ -5757,12 +5757,12 @@
       "parameters": {
         "report_id": "demo_report"
       },
-      "job_id": "job_cb990bb4918b",
+      "job_id": "job_41af6f12c2b0",
       "artifact_ids": [],
-      "recorded_utc": "2026-12-31T01:12:42.998000Z"
+      "recorded_utc": "2026-12-31T05:12:32.604000Z"
     },
-    "artifact:art_90590a4c5b6931dd": {
-      "object_key": "artifact:art_90590a4c5b6931dd",
+    "artifact:art_e9b238aadd0c7c59": {
+      "object_key": "artifact:art_e9b238aadd0c7c59",
       "input_revisions": {
         "volumes": 2,
         "fiducials": 1,
@@ -5773,12 +5773,12 @@
       "parameters": {
         "report_id": "demo_report"
       },
-      "job_id": "job_cb990bb4918b",
+      "job_id": "job_41af6f12c2b0",
       "artifact_ids": [],
-      "recorded_utc": "2026-12-31T01:12:42.998000Z"
+      "recorded_utc": "2026-12-31T05:12:32.604000Z"
     },
-    "artifact:art_7e5dd3e51fe50983": {
-      "object_key": "artifact:art_7e5dd3e51fe50983",
+    "artifact:art_cb8a5f0c9d157738": {
+      "object_key": "artifact:art_cb8a5f0c9d157738",
       "input_revisions": {
         "volumes": 2,
         "fiducials": 1,
@@ -5789,12 +5789,12 @@
       "parameters": {
         "report_id": "demo_report"
       },
-      "job_id": "job_cb990bb4918b",
+      "job_id": "job_41af6f12c2b0",
       "artifact_ids": [],
-      "recorded_utc": "2026-12-31T01:12:42.998000Z"
+      "recorded_utc": "2026-12-31T05:12:32.604000Z"
     },
-    "artifact:art_42e50ca82e973b9d": {
-      "object_key": "artifact:art_42e50ca82e973b9d",
+    "artifact:art_734f4f3f36902024": {
+      "object_key": "artifact:art_734f4f3f36902024",
       "input_revisions": {
         "volumes": 2,
         "fiducials": 1,
@@ -5805,12 +5805,12 @@
       "parameters": {
         "report_id": "demo_report"
       },
-      "job_id": "job_cb990bb4918b",
+      "job_id": "job_41af6f12c2b0",
       "artifact_ids": [],
-      "recorded_utc": "2026-12-31T01:12:42.998000Z"
+      "recorded_utc": "2026-12-31T05:12:32.604000Z"
     },
-    "artifact:art_9674e77266f52d97": {
-      "object_key": "artifact:art_9674e77266f52d97",
+    "artifact:art_b84877f6cb5ae533": {
+      "object_key": "artifact:art_b84877f6cb5ae533",
       "input_revisions": {
         "volumes": 2,
         "fiducials": 1,
@@ -5821,9 +5821,9 @@
       "parameters": {
         "report_id": "demo_report"
       },
-      "job_id": "job_cb990bb4918b",
+      "job_id": "job_41af6f12c2b0",
       "artifact_ids": [],
-      "recorded_utc": "2026-12-31T01:12:42.998000Z"
+      "recorded_utc": "2026-12-31T05:12:32.604000Z"
     },
     "report:demo_report": {
       "object_key": "report:demo_report",
@@ -5837,24 +5837,24 @@
       "parameters": {
         "renderer": "mri_robot_core.reporting"
       },
-      "job_id": "job_cb990bb4918b",
+      "job_id": "job_41af6f12c2b0",
       "artifact_ids": [
-        "art_44474d2b4e4e1f05",
-        "art_90590a4c5b6931dd",
-        "art_7e5dd3e51fe50983",
-        "art_42e50ca82e973b9d",
-        "art_9674e77266f52d97"
+        "art_5b553b1ce2563c1b",
+        "art_e9b238aadd0c7c59",
+        "art_cb8a5f0c9d157738",
+        "art_734f4f3f36902024",
+        "art_b84877f6cb5ae533"
       ],
-      "recorded_utc": "2026-12-31T01:12:42.998000Z"
+      "recorded_utc": "2026-12-31T05:12:32.604000Z"
     }
   },
   "invalidations": {
-    "robot_plan:plan_5f5aa941fc47": {
-      "object_key": "robot_plan:plan_5f5aa941fc47",
+    "robot_plan:plan_5ec896b3977e": {
+      "object_key": "robot_plan:plan_5ec896b3977e",
       "object_revision": 1,
-      "reason": "The phantom pose changed after planning: from as tracked in sample 235 to moved 26.44 mm and 5.01 degrees (limits 2.00 mm, 1.00 degrees).",
+      "reason": "The phantom pose changed after planning: from as tracked in sample 236 to moved 26.44 mm and 5.01 degrees (limits 2.00 mm, 1.00 degrees).",
       "caused_by": null,
-      "marked_utc": "2026-12-31T01:12:22.550000Z"
+      "marked_utc": "2026-12-31T05:12:11.599000Z"
     }
   }
 }
