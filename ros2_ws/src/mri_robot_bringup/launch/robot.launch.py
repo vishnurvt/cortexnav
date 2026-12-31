@@ -22,6 +22,7 @@ description names any other hardware plugin.
 
 import json
 import os
+import re
 import xml.etree.ElementTree as ET
 
 import xacro
@@ -43,6 +44,25 @@ from launch_ros.parameter_descriptions import ParameterValue
 from mri_robot_bridge.default_scene import default_scene_parameters
 
 MOCK_HARDWARE_PLUGIN = "mock_components/GenericSystem"
+
+
+def rviz_config_for_this_screen(config: str) -> str:
+    """The RViz configuration, redrawing less often when the processor has to draw.
+
+    RViz redraws at its full rate even when nothing changes. Without graphics hardware that
+    takes about two processor cores, which tracking and planning need. The copy goes to the
+    run directory of the project's state; without one the configuration is used as it is.
+    """
+    state = os.environ.get("CORTEXNAV_HOME", "")
+    if os.environ.get("LIBGL_ALWAYS_SOFTWARE") != "1" or not state:
+        return config
+    with open(config, encoding="utf-8") as stream:
+        text = stream.read()
+    slower = os.path.join(state, "run", "cortexnav-software-rendering.rviz")
+    os.makedirs(os.path.dirname(slower), exist_ok=True)
+    with open(slower, "w", encoding="utf-8") as stream:
+        stream.write(re.sub(r"(?m)^(\s*Frame Rate:) \d+$", r"\1 10", text))
+    return slower
 
 
 def load_yaml(package_share, relative_path):
@@ -108,7 +128,7 @@ def launch_setup(context, *args, **kwargs):
         default_scene = default_scene_parameters(json.load(handle))
     ros2_controllers = os.path.join(description_share, "config", "ros2_controllers.yaml")
     bridge_parameters = os.path.join(bringup_share, "config", "bridge.yaml")
-    rviz_config = os.path.join(bringup_share, "rviz", "cortexnav.rviz")
+    rviz_config = rviz_config_for_this_screen(os.path.join(bringup_share, "rviz", "cortexnav.rviz"))
     sim_time = {"use_sim_time": True}
 
     clock = Node(
