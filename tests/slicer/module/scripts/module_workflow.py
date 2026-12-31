@@ -35,6 +35,21 @@ def words() -> dict[str, str]:
     return {key: cell.word for key, cell in strip.cells.items()}
 
 
+def wait_until_tracking_is_shown() -> None:
+    """Wait for a moment in which the panel shows current tracking and a valid chain.
+
+    Without graphics hardware one redraw can take longer than the age limit of tracking, and
+    the panel then rightly shows "stale" until the next update. What is read directly after
+    this call belongs to a moment in which tracking was shown as current.
+    """
+    harness.wait_until(
+        lambda: words()["tracking"] == "current"
+        and all(row[3] == "valid" for row in driver.table_texts(track.chain)),
+        30,
+        "current tracking to be shown",
+    )
+
+
 def wait_idle() -> None:
     """Wait until every request of an action has been answered and applied."""
     harness.process_events(0.4)
@@ -141,6 +156,7 @@ harness.wait_until(lambda: adapter.item("model:Pointer ray") is not None, 30, "t
 harness.wait_until(lambda: track.camera.visible, 30, "the camera image")
 harness.process_events(1.0)
 harness.wait_for_render()
+wait_until_tracking_is_shown()
 result["words_tracking"] = words()
 result["chain_table"] = driver.table_texts(track.chain)
 result["tracking_readouts"] = track.readouts.texts()
@@ -219,6 +235,7 @@ harness.process_events(0.6)
 result["phantom_in_base_before_mm"] = before_move
 result["phantom_in_base_after_mm"] = driver.parent_matrix_mm(phantom_node)
 result["phantom_in_image_after_mm"] = driver.world_matrix_mm(phantom_node)
+wait_until_tracking_is_shown()
 result["words_after_move"] = words()
 
 # 6. Plan and Execute without a robot stack: refused, with the reason and what to do.
