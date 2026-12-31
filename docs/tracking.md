@@ -166,6 +166,10 @@ The same specification and OpenCV version give identical bytes.
 
 ## Measured performance
 
+![Tracking error and accepted, rejected and dropped frames for each of twelve sequences](images/chart-tracking.svg)
+
+*From the full benchmark. Left: position error of the accepted frames. Right: what became of each frame.*
+
 Synthetic images, WSL2 on an Intel Core i7-11800H, OpenCV 5.1.0. Errors are of accepted frames, as median / 95th percentile / maximum. "Position" is the board's origin in the camera frame, "phantom" the phantom's origin, 0.26 m from the board's centre. "Missed" counts declared-visible frames that were not accepted. "Not valid" counts frames at which the tracking state was not valid.
 
 | Sequence | Frames | Visible | Accepted | Missed | Position, mm | Orientation, degrees | Phantom, mm | Rejected | Not valid |

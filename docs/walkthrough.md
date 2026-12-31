@@ -4,6 +4,8 @@ From an MR image to a finished motion of the simulated robot and a saved report,
 
 CortexNav is research software, not a medical device. The camera and the robot are simulated.
 
+![The finished workflow in 3D Slicer: the panel on the left, the workcell and pointer ray in 3D, and the target in three slices](../artifacts/evidence/demo_slicer.png)
+
 ## Before you start
 
 ```bash
@@ -51,11 +53,15 @@ In **Track**, choose the simulated camera and press **Start tracking**. The came
 
 Try **Cover markers**. Tracking stops being current within a quarter of a second, the chain breaks visibly, and planning is refused until the markers are seen again. **Move phantom** shifts the phantom, and the target follows it into the robot's frame.
 
+<img src="images/frame-chain.png" width="412" alt="The camera image with the detected board, above the table of transforms with source, age and validity">
+
 ## 5. Plan
 
 In **Plan**, press **Plan approach**. The approach ends 50 mm from the surface with the pointer aimed at the target. If the planner finds no way, or an input is not good enough, the message says which input and what to do.
 
 A plan belongs to the inputs it was made from. Change the target, the registration, the calibration or the scene, or move the phantom by more than 2 mm or 1 degree, and the plan is marked invalidated with the reason. It cannot be executed; plan again.
+
+<img src="images/stale-plan-refused.png" width="430" alt="The panel says that the plan is no longer valid because the phantom moved 27.19 mm, with limits of 2 mm and 1 degree">
 
 ## 6. Execute
 
@@ -79,4 +85,4 @@ Close Slicer and the service, start them again and open the project: every resul
 | A plan is refused | The reasons name every input that is not valid, in the order of the chain |
 | A job failed or was interrupted | Its log is in **Results**; run it again from there |
 
-`cortexnav doctor` checks the installation. [Limitations](limitations.md) says what the software does not do.
+`cortexnav doctor` checks the installation. [Scope and roadmap](roadmap.md) says what is covered today and what comes next.

@@ -11,7 +11,7 @@ How to set up a checkout, what the commands are, how each test level is run, and
 | ROS | ROS 2 Humble with MoveIt 2, ros2_control and the UR description |
 | 3D Slicer | 5.12.4 (stable Linux build) |
 
-Everything in this guide was run on Ubuntu 22.04 under WSL2. The scripts use nothing specific to WSL, and the continuous-integration files target plain Ubuntu 22.04, but no other host has been exercised; treat a native installation or another distribution as untested.
+Everything in this guide was run on Ubuntu 22.04 under WSL2. The scripts use nothing specific to WSL, and the automated checks also pass on GitHub's hosted Ubuntu 22.04 machines. Other distributions have not been tried.
 
 ## Install
 

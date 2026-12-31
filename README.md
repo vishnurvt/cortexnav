@@ -1,50 +1,105 @@
+<div align="center">
+
 # CortexNav
 
-CortexNav is a workbench that takes a point chosen in an MR image and turns it into a motion of a simulated robot arm: the image is registered to a physical phantom, the phantom is tracked by a simulated camera, and a UR5e in mock hardware plans and executes an approach that points at the target.
+**Pick a point in an MR image. Watch a robot arm plan its way there, point at it, and refuse to move when something it relies on has changed.**
 
-The hard part of such a chain is not any single step. It is that every step has its own coordinate convention, its own error and its own way of going out of date, and that a mistake in any of them still looks plausible on screen. CortexNav makes each transform explicit, measures the error at points that took no part in the fit, and refuses to plan or move when an input is stale, changed or not good enough.
+[![CI](https://github.com/vishnurvt/cortexnav/actions/workflows/ci.yml/badge.svg)](https://github.com/vishnurvt/cortexnav/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/vishnurvt/cortexnav?color=0e7c91)](https://github.com/vishnurvt/cortexnav/releases)
+[![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-0e7c91)](LICENSE)
+[![Python 3.10](https://img.shields.io/badge/Python-3.10-0e7c91)](pyproject.toml)
+[![ROS 2 Humble](https://img.shields.io/badge/ROS%202-Humble-0e7c91)](docs/robot.md)
+[![3D Slicer 5.12](https://img.shields.io/badge/3D%20Slicer-5.12-0e7c91)](docs/slicer-module.md)
 
-> **Research software.** Not a medical device and not for clinical use. All images, camera frames and robot motions are synthetic or simulated. The reported errors describe this software on synthetic data; they are not evidence of clinical accuracy.
+[Results](#measured-results) · [Quick start](#quick-start) · [Walkthrough](docs/walkthrough.md) · [Architecture](docs/architecture.md) · [Roadmap](#roadmap) · [All documentation](docs/README.md)
 
-![The CortexNav module in 3D Slicer](artifacts/evidence/demo_slicer.png)
+</div>
 
-## What it does
+![CortexNav running in 3D Slicer beside RViz: fiducials are registered, the phantom is tracked, an approach is planned and executed, an outdated plan is refused and a motion is stopped](docs/images/demo.gif)
+
+<p align="center"><sub>One unattended run of the demonstration, sped up. The <a href="artifacts/evidence/demo_recording.mp4">original recording</a> is in real time.</sub></p>
+
+CortexNav is an image-guided robotics workbench that runs the whole chain on one computer. It reads an MR volume, registers it to a phantom, tracks that phantom with a camera, carries a chosen target into the robot's frame, and plans and executes a UR5e approach that stops 50 mm from the surface and points at the target. You work in 3D Slicer; MoveIt 2 and ROS 2 move the arm.
+
+| **18 of 18** | **0.149 mm** | **15 of 15** | **11 ms** | **3,205** |
+|:---:|:---:|:---:|:---:|:---:|
+| acceptance gates passed | median target error, point registration | injected failures handled as specified | median time to acknowledge a stop | automated tests passed |
+
+> [!NOTE]
+> CortexNav is research software, not a medical device. The phantom images, the camera and the robot are simulated, and every figure here describes the software on that data.
+
+## Why it is hard
+
+No single step of such a chain is the difficult part. Every step has its own coordinate convention, its own error and its own way of going out of date, and a mistake in any of them still looks plausible on screen. A flipped axis, a factor of 1000 or a pose that is half a second old all produce a confident picture of the wrong place.
+
+CortexNav is built around that problem:
+
+- **Every transform is explicit.** Each one names its two frames, its units, its source and its age. A chain with a missing, invalid or outdated link does not resolve.
+- **Error is measured where it matters.** Accuracy is reported at points that took no part in the fit, never as the residual of the fit itself.
+- **Validity is enforced, not displayed.** Change a target, a registration, a calibration or the scene, or move the phantom, and the plan made from it can no longer be executed. If it happens during a motion, the robot stops.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/frame-chain.png" alt="The tracked marker board in the camera image, above a table of the transforms with source, age and validity"></td>
+<td width="50%"><img src="docs/images/stale-plan-refused.png" alt="The panel reports that the plan is no longer valid because the phantom moved 27.19 mm after planning, with limits of 2 mm and 1 degree"></td>
+</tr>
+<tr>
+<td><b>The chain, live.</b> The tracked board, and every transform with its source, age and validity.</td>
+<td><b>A refusal with its reason.</b> The phantom moved 27 mm after planning, so the plan is void and Execute is disabled.</td>
+</tr>
+</table>
+
+## How it works
+
+```mermaid
+flowchart LR
+    I["<b>Import</b><br/>NIfTI, DICOM"] --> R["<b>Register</b><br/>fiducials, second contrast"]
+    R --> T["<b>Track</b><br/>ArUco board, 20 Hz"]
+    T --> P["<b>Plan</b><br/>MoveIt 2, UR5e"]
+    P --> E["<b>Execute</b><br/>monitored motion"]
+    E --> O["<b>Report</b><br/>inputs, errors, versions"]
+```
 
 | Step | What happens |
 |---|---|
-| Import | NIfTI files and classic single-frame MR DICOM series are read with their full geometry, checked with a second library, and hashed. Units, reflections and shears that do not add up are refused. |
-| Register | Fiducials are refined to the marker centre and fitted to the phantom (weighted least squares, or RANSAC with refinement). A second MR contrast is aligned by mutual information. Error is reported at held-out points. |
-| Track | A simulated camera sees an ArUco board on the phantom. Each pose carries its reprojection error, uncertainty and age; an implausible or old one is not used. |
-| Plan | The target is carried through the chain into the robot's base frame. MoveIt 2 plans an approach that stops 50 mm from the surface and points at the target. |
-| Execute | The motion runs on UR5e mock hardware while its inputs are watched. If the target, registration, calibration, scene or tracking changes, it stops. |
-| Report | Every result keeps its inputs, parameters, versions and hashes. A project reopens after a restart, and a movement is never resumed. |
+| **Import** | NIfTI files and classic MR DICOM series are read with their full geometry, checked with a second library and hashed. Units, reflections and shears that do not add up are refused, never guessed. |
+| **Register** | Fiducials are refined to the marker centre and fitted to the phantom by weighted least squares, or RANSAC with refinement. A second MR contrast is aligned by mutual information. |
+| **Track** | A camera sees an ArUco board on the phantom. Each pose carries its reprojection error, uncertainty and age. Implausible poses and poses older than 250 ms are not used. |
+| **Plan** | The target is carried through the chain into the robot's base frame, and MoveIt 2 plans a collision-checked approach. |
+| **Execute** | The arm moves while its inputs are watched. A stop counts as done only when the robot confirms that it is at rest. |
+| **Report** | Every result keeps its inputs, parameters, versions and hashes. A project reopens after a crash, and a movement is never resumed by itself. |
 
-The user works in 3D Slicer. A local service holds the projects and runs the computation; a bridge connects it to ROS 2.
+For a target in the image, the chain is one product of named transforms:
 
-```
-3D Slicer module  ──HTTP, events──▶  service (127.0.0.1:8765)  ──HTTP──▶  bridge (127.0.0.1:8766)  ──▶  MoveIt 2, UR5e mock hardware
-   panels, views                      projects, jobs, tracking,              readiness, plans,
-                                      navigation, validity                   motion, stop
+```math
+p_{base} = T_{base \leftarrow camera}\; T_{camera \leftarrow board}\; T_{board \leftarrow phantom}\; T_{phantom \leftarrow image}\; A_{image \leftarrow voxel}\; p_{voxel}
 ```
 
-## Run it
+### Architecture
 
-Reference host: Ubuntu 22.04 (native, or WSL2 on Windows), Python 3.10, ROS 2 Humble, 3D Slicer 5.12.4. It was built and measured under WSL2. The automated checks also run on GitHub's Ubuntu 22.04 machines.
+Three separate processes, so that a failure in one is contained, and visible in the others:
 
-```bash
-sudo scripts/install_system_deps.sh   # ROS 2 Humble, MoveIt 2, UR packages, Xvfb
-scripts/dev/fetch_slicer.sh           # 3D Slicer into ~/opt
-make bootstrap                        # Python environment and ROS workspace
-make demo                             # the whole workflow, with Slicer and RViz
+```mermaid
+flowchart LR
+    S["<b>3D Slicer module</b><br/>panels, slices, 3D scene"]
+    V["<b>Local service</b><br/>projects, jobs, tracking,<br/>navigation, validity"]
+    B["<b>Robot bridge</b><br/>readiness, plans,<br/>motion, stop"]
+    M["<b>MoveIt 2 and ros2_control</b><br/>UR5e, simulated hardware"]
+    C["<b>Scientific core</b><br/>coordinates, registration, geometry"]
+    S -- "HTTP, live events" --> V
+    V -- "HTTP" --> B
+    B -- "ROS 2" --> M
+    V --> C
 ```
 
-`make demo` chooses the interactive form when a display is available and the headless one otherwise. Force either with `cortexnav demo --interactive` or `cortexnav demo --headless`; `--keep-running` leaves the windows open to continue by hand. Summary, screenshots and recording go to `artifacts/evidence`.
+The core knows nothing about Slicer, ROS or the network. All traffic stays on the machine. [Architecture](docs/architecture.md) has the contracts between the parts.
 
-`cortexnav doctor` says what is missing on a machine. The [walkthrough](docs/walkthrough.md) goes through the same workflow step by step.
+<p align="center"><img src="docs/images/robot-plan.png" width="760" alt="The planned UR5e approach in RViz, drawn as a trail of arm positions above the phantom, with the table and the camera post"></p>
+<p align="center"><sub>A planned approach in RViz. The table, phantom, marker plate, camera and post are all collision objects.</sub></p>
 
 ## Measured results
 
-From the full benchmark on the reference host, against declared limits. Truth is the generator's own geometry.
+From the full benchmark. The limits were declared before the run, and the truth is the generator's own geometry, kept in files that the measured code never opens.
 
 <!-- results:start -->
 | Quantity | Measured | Limit | Cases |
@@ -62,18 +117,59 @@ From the full benchmark on the reference host, against declared limits. Truth is
 | Stale plans refused | 6 of 6 | all | changed target, registration, calibration, scene |
 | Persistence and cancellation checks met | 29 of 29, 13 of 13 | all | service killed during a registration and during a motion |
 
-All 18 acceptance gates passed. The fifteen failure scenarios of the specification, injected in 30 variants into the running system, each ended as declared beforehand. A stop request during motion was acknowledged in a median of 11 ms (at most 21 ms) and the arm was at rest after a median of 17 ms (at most 28 ms), over 20 stops.
+**Failures are tested as carefully as successes.** Fifteen kinds of failure were injected in 30 variants into the running system: swapped fiducials, millimetres passed as metres, missing slices, hidden markers, a phantom that moves during a motion, a service killed in the middle of a job, a lost robot connection, damaged files. Each ended as declared beforehand. Over 20 stops during motion, the request was acknowledged in a median of 11 ms (at most 21 ms) and the arm was at rest after a median of 17 ms (at most 28 ms).
 
-The endpoint and pointer rows compare the simulated arm with its own plan. The whole chain, from the image to the pointer, carries the registration and tracking errors above; in the recorded demonstration the pointer ray passed 0.70 mm and 0.42 mm from the designed position of the two targets.
+<table>
+<tr>
+<td width="50%"><img src="docs/images/chart-robust-registration.svg" alt="Error of the robust and the ordinary fit at held-out targets for 20 seeds with gross outliers; the robust error is lower for every seed"></td>
+<td width="50%"><img src="docs/images/chart-tracking.svg" alt="Tracking error and accepted, rejected and dropped frames for twelve camera sequences"></td>
+</tr>
+<tr>
+<td><b>With 20 % outliers</b>, the robust fit is better for all 20 seeds. Its median error is more than 20 times lower.</td>
+<td><b>Tracking under stress.</b> Four clean sequences and eight difficult ones. When the markers are hidden throughout, no frame is accepted.</td>
+</tr>
+</table>
+
+The robot rows compare the simulated arm with its own plan. End to end, from the image to the pointer, the pointer ray passed 0.70 mm and 0.42 mm from the designed position of the two targets in the recorded demonstration.
 <!-- results:end -->
 
-The complete report, with every case, failure and test condition, is [benchmark_report.md](artifacts/evidence/benchmark_report.md) (and `benchmark_report.html` beside it). [docs/evaluation.md](docs/evaluation.md) explains how each number is obtained. The robot figures describe planning and mock hardware, which has no dynamics, friction or calibration error; a real arm would do worse.
+**Check it yourself.** The [benchmark report](artifacts/evidence/benchmark_report.md) shows every case, including those outside the supported range. The [evidence folder](artifacts/README.md) has the raw tables, the environment and the verification logs, and [Evaluation](docs/evaluation.md) explains how each number is obtained.
 
-`make benchmark` repeats the measurements and `make verify` runs every check.
+## Quick start
 
-## What is original here and what is not
+You need Ubuntu 22.04, native or in WSL2 on Windows. No GPU, scanner, camera or robot is required.
 
-CortexNav builds on established software and does not claim its algorithms:
+```bash
+git clone https://github.com/vishnurvt/cortexnav.git && cd cortexnav
+sudo scripts/install_system_deps.sh   # ROS 2 Humble, MoveIt 2, UR packages, Xvfb
+scripts/dev/fetch_slicer.sh           # 3D Slicer into ~/opt
+make bootstrap                        # Python environment and ROS workspace
+make demo                             # the whole workflow, with Slicer and RViz
+```
+
+| Command | What it does |
+|---|---|
+| `make demo` | Runs the whole workflow, in Slicer when there is a display and headless otherwise |
+| `cortexnav demo --interactive --keep-running` | Leaves the windows open, so that you can carry on by hand |
+| `cortexnav doctor` | Says what is missing on this machine and how to fix it |
+| `make verify` | Runs every check: lint, types, five test levels, quick benchmark and demo |
+| `make benchmark BENCHMARK_MODE=full` | Repeats every measurement above |
+
+The [walkthrough](docs/walkthrough.md) goes through the same workflow step by step. The robot stack also runs in a [container](docker/robot/README.md).
+
+## Engineering
+
+- **Five test levels, with the real programs.** 2,625 unit, 422 integration, 96 robot, 34 system and 28 Slicer tests run against the real service, the real MoveIt stack and the real 3D Slicer. [CI](.github/workflows/ci.yml) runs all five levels on every push; only the combined Slicer and robot demo is left to a workstation.
+- **Truth kept apart.** The product never reads a ground-truth file, and tests enforce it.
+- **Work that can be cancelled.** Scientific jobs run in their own processes. Cancelling one ends real work, and a crash leaves an honest record.
+- **Reproducible inputs.** Images and camera frames are generated from versioned manifests with fixed seeds. The Python dependencies are locked with hashes.
+- **Readable contracts.** The [service](interfaces/service_v1.json) and the [robot bridge](interfaces/robot_bridge_v1.yaml) each have an OpenAPI document, and both are tested against it.
+
+### Written here, and built on
+
+Written for this project: the typed frame and unit system, the point registration and its quality checks, the acceptance rules around the image registration, the tracking validity model, the rules for what an edit makes invalid, the job and project engine, the robot bridge with its confirmed stop, the Slicer workflow, and the phantom, failure and benchmark suites.
+
+It stands on excellent open source and does not claim its algorithms:
 
 | Used for | Library |
 |---|---|
@@ -84,29 +180,33 @@ CortexNav builds on established software and does not claim its algorithms:
 | File formats | [NiBabel](https://nipy.org/nibabel), [pydicom](https://pydicom.github.io) |
 | Service and command line | FastAPI, Uvicorn, Pydantic, Typer |
 
-Written for this project:
+## Roadmap
 
-- **The chain.** Typed frames and units from voxel to robot base, with guards for flipped axes, wrong units and non-rigid matrices.
-- **Registration.** Weighted rigid and robust point fits with degeneracy checks and bootstrap dispersion, and the acceptance checks around the image registration, including one that rejects results whose field of view cuts the object.
-- **Tracking quality.** Pose uncertainty, plausibility and age rules; a rejected pose blocks use until a later one is accepted.
-- **Validity.** Which result depends on which input, what an edit makes out of date, and what stops a motion that is under way.
-- **Reliability.** Versioned projects with atomic saves, jobs in processes that can be cancelled, honest recovery after a crash.
-- **The robot bridge.** A stop that is acknowledged and confirmed at rest, and never shown as done before that.
-- **The evidence.** A phantom with known truth, independent geometry and kinematics checks, fifteen injected failure scenarios, and a benchmark that reports what it could not measure.
-- **The workflow** in Slicer.
+The full chain works in simulation today. The next steps move it closer to real data and real hardware:
+
+- [ ] **Real images.** Measure registration on scans of a physical phantom with known landmarks
+- [ ] **Real camera.** Calibrate and evaluate a physical camera; the capture interface is already there
+- [ ] **Richer robot simulation.** Add dynamics and controller behaviour to the kinematic UR5e
+- [ ] **More formats.** Enhanced multi-frame and JPEG-compressed DICOM
+- [ ] **Wider registration.** Larger starting rotations between contrasts, and scans that cut the object
+- [ ] **More platforms.** Newer Ubuntu and ROS 2 releases
+
+[Scope and roadmap](docs/roadmap.md) sets out, area by area, what is covered today and what comes next.
 
 ## Documentation
 
-| | |
+| Start here | |
 |---|---|
 | [Walkthrough](docs/walkthrough.md) | From import to the saved report |
-| [Architecture](docs/architecture.md), [coordinate conventions](docs/coordinate-conventions.md) | The parts and the transform chain |
-| [Registration](docs/registration.md), [tracking](docs/tracking.md), [navigation](docs/navigation.md), [robot](docs/robot.md) | Methods, checks and limits |
-| [Service](docs/service.md), [live routes](docs/service-live.md), [Slicer module](docs/slicer-module.md) | Interfaces |
-| [Evaluation](docs/evaluation.md), [limitations](docs/limitations.md) | What was measured, and what was not |
-| [Data provenance](docs/data-provenance.md) | Generated and imported images, and their licences |
-| [Developer guide](docs/developer-guide.md), [contributing](CONTRIBUTING.md) | Set-up, tests, adding a source |
+| [Architecture](docs/architecture.md) | The processes, the contracts and the storage |
+| [Coordinate conventions](docs/coordinate-conventions.md) | Frames, units and the transform chain |
+| [Evaluation](docs/evaluation.md) | What is measured, and how |
+| [Developer guide](docs/developer-guide.md) | Set-up, tests, adding a source |
 
-## Licence
+The [documentation index](docs/README.md) lists the rest: registration, tracking, navigation, robot, service and Slicer module.
+
+## Contributing, citing and licence
+
+Contributions are welcome; [CONTRIBUTING.md](CONTRIBUTING.md) has the set-up and the rules of the code base. To cite CortexNav, use the "Cite this repository" button or [CITATION.cff](CITATION.cff).
 
 Apache-2.0, see [LICENSE](LICENSE). Dependencies keep their own licences.

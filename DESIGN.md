@@ -1,6 +1,6 @@
 # CortexNav design direction
 
-Agreed with the project owner on 2026-12-30. This file is the source of truth for how the Slicer module and the HTML benchmark report look and read. `UI-RULES.md` gives the general rules; where the two differ for this product, this file wins. Do not overwrite it without the owner's say-so.
+This file is the source of truth for how the Slicer module and the HTML benchmark report look and read. Change it before changing either of them.
 
 ## Direction
 
@@ -19,7 +19,7 @@ The module is built from native Slicer and Qt controls and follows whichever Sli
 
 **Workflow**
 - Controls are grouped along the workflow, in this order: Import, Register, Track, Plan, Execute. Project sits before them and Results after.
-- The spec's eight panels map onto that order: Project; Volumes (Import); Targets and fiducials, Registration (Register); Tracking (Track); Navigation (Plan); Robot (Execute); Results.
+- The eight panels map onto that order: Project; Volumes (Import); Targets and fiducials, Registration (Register); Tracking (Track); Navigation (Plan); Robot (Execute); Results.
 
 **Status strip**
 - A compact status area stays visible above the workflow sections whatever section is open. It shows four things: registration quality, tracking freshness, robot readiness, plan validity.

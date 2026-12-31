@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use CortexNav in your work, please cite it as below."
+title: "CortexNav: an MRI-to-robot navigation workbench"
+abstract: "A research workbench that carries a target chosen in an MR image through registration, camera tracking and motion planning to a simulated UR5e approach, with explicit transforms, measured error and enforced validity."
+type: software
+authors:
+  - family-names: Thampuran
+    given-names: Vishnu
+version: 0.1.0
+date-released: 2026-12-31
+license: Apache-2.0
+repository-code: "https://github.com/vishnurvt/cortexnav"
+keywords:
+  - image-guided robotics
+  - image registration
+  - 3D Slicer
+  - ROS 2
+  - MoveIt 2

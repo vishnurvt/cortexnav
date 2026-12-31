@@ -10,6 +10,8 @@ says how a physical robot would behave.
 
 ## What runs
 
+![A planned approach in RViz: a trail of arm positions above the phantom, with the table and the camera post](images/robot-plan.png)
+
 `scripts/robot_up.sh` starts one launch file,
 `ros2_ws/src/mri_robot_bringup/launch/robot.launch.py`, which starts these processes:
 

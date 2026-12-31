@@ -474,6 +474,10 @@ Outside it a result is rejected, with the reason. Supply an initial transform fo
 
 ## Measured performance
 
+![Error of the robust and the ordinary fit at held-out targets, for 20 seeds with gross outliers](images/chart-robust-registration.svg)
+
+*From the full benchmark: 20 % of the fiducials are gross outliers. The robust fit is better for every seed.*
+
 Measured with `tests/unit/registration/registration_measurements.py`; durations are each outcome's `elapsed_s`.
 
 | Operation | Measured |
