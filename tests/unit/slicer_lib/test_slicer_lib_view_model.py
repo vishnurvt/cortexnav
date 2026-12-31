@@ -347,7 +347,7 @@ def test_live_updates_are_reported_with_the_connection() -> None:
 
 def test_registration_none_then_registering_then_valid() -> None:
     state = with_project()
-    assert vm.registration_status(state, NOW).word == "none"
+    assert vm.registration_status(state, NOW).word == "not registered"
     state.upsert_job(
         {
             "id": "job_1",
@@ -375,7 +375,7 @@ def test_registration_none_then_registering_then_valid() -> None:
     ("status", "word"),
     [
         ("insufficient_data", "too few points"),
-        ("degenerate_geometry", "degenerate"),
+        ("degenerate_geometry", "points unsuitable"),
         ("excessive_residual", "residual too high"),
         ("failed_computation", "failed"),
     ],
@@ -389,8 +389,11 @@ def test_a_marked_registration_is_invalidated_with_the_reason() -> None:
     mark = {"reason": "fiducials changed after point_registration:preg_1 was computed."}
     state = registered(invalidations={"point_registration:preg_1": mark})
     found = vm.registration_status(state, NOW)
-    assert (found.level, found.word) == (vm.LEVEL_STALE, "invalidated")
-    assert found.detail == f"{mark['reason']} Register the fiducials again."
+    assert (found.level, found.word) == (vm.LEVEL_STALE, "no longer valid")
+    assert found.detail == (
+        "Fiducials changed after the fiducial registration was computed. "
+        "Register the fiducials again."
+    )
 
 
 def test_a_registration_the_service_reports_stale_is_invalidated() -> None:
@@ -402,7 +405,7 @@ def test_a_registration_the_service_reports_stale_is_invalidated() -> None:
     }
     found = vm.registration_status(state, NOW)
     assert (found.word, found.detail) == (
-        "invalidated",
+        "no longer valid",
         "The volume was replaced. Register the fiducials again.",
     )
 
@@ -434,9 +437,9 @@ def test_event_driven_statuses_become_unconfirmed_while_live_updates_are_down() 
     assert words(state, after(10.0 + vm.STREAM_GRACE_S - 0.1))["registration"] == "valid"
     late = after(10.0 + vm.STREAM_GRACE_S + 0.1)
     unconfirmed = vm.registration_status(state, late)
-    assert (unconfirmed.level, unconfirmed.word) == (vm.LEVEL_STALE, "unconfirmed")
-    assert "Last known: valid." in unconfirmed.detail
-    assert vm.plan_status(state, late).word == "unconfirmed"
+    assert (unconfirmed.level, unconfirmed.word) == (vm.LEVEL_STALE, "not confirmed")
+    assert "Last known: Fiducial registration valid." in unconfirmed.detail
+    assert vm.plan_status(state, late).word == "not confirmed"
     state.set_stream("open", 0, None, after(20.0))
     assert words(state, after(20.0))["registration"] == "valid"
 
@@ -469,7 +472,7 @@ def test_tracking_not_started_then_waiting_for_its_first_frame() -> None:
     }
     state.set_tracking(tracking_document(usable=False, accepted=None, reason=reason))
     waiting = vm.tracking_status(state, NOW)
-    assert (waiting.level, waiting.word) == (vm.LEVEL_UNAVAILABLE, "no pose")
+    assert (waiting.level, waiting.word) == (vm.LEVEL_UNAVAILABLE, "waiting")
     assert waiting.detail == (
         "No tracking sample has been received. Start tracking with a camera source and calibration."
     )
@@ -478,23 +481,56 @@ def test_tracking_not_started_then_waiting_for_its_first_frame() -> None:
     assert vm.tracking_status(state, NOW).detail == "No camera frame has been accepted yet."
 
 
-def test_a_frame_goes_stale_by_the_modules_own_clock() -> None:
+@pytest.mark.parametrize("limit_s", [0.25, 1.0, 1.27, 0.0333])
+def test_a_frame_goes_stale_exactly_at_the_services_limit(limit_s: float) -> None:
+    state = tracking(max_age_s=limit_s)
+    at_limit = NOW + round(limit_s * SECOND)
+    assert vm.tracking_turns_stale_ns(state) == at_limit + 1
+    for now_ns, level, word in (
+        (NOW + 1_000_000, vm.LEVEL_VALID, "current"),
+        (at_limit - 1, vm.LEVEL_VALID, "current"),
+        (at_limit, vm.LEVEL_VALID, "current"),
+        (at_limit + 1, vm.LEVEL_STALE, "stale"),
+        (at_limit + 1_000_000, vm.LEVEL_STALE, "stale"),
+    ):
+        found = vm.tracking_status(state, now_ns)
+        assert (found.level, found.word) == (level, word), now_ns - at_limit
+
+
+@pytest.mark.parametrize("limit_s", [0.25, 1.0, 1.27, 0.0333])
+def test_the_status_never_contradicts_the_age_beside_it(limit_s: float) -> None:
+    state = tracking(max_age_s=limit_s)
+    at_limit = NOW + round(limit_s * SECOND)
+    # Around the limit in steps of 0.1 ms, where rounding could turn the comparison round.
+    for step in range(-25, 26):
+        now_ns = at_limit + step * 100_000
+        found = vm.tracking_status(state, now_ns)
+        rows = {name: float(value) for name, value, _ in vm.tracking_readouts(state, now_ns)}
+        assert (rows["Frame age"] > rows["Age limit"]) == (found.word == "stale"), step
+        assert f"{rows['Frame age']:g} ms old" in found.detail
+
+
+def test_the_age_is_written_with_its_limit() -> None:
     state = tracking()
     current = vm.tracking_status(state, after(0.120))
-    assert (current.level, current.word) == (vm.LEVEL_VALID, "current")
     assert current.detail == "The last accepted frame is 120 ms old; the limit is 250 ms."
-    # The module hears of a frame up to one report interval late, so it allows for that.
-    edge = 0.25 + vm.TRACKING_REPORT_S
-    assert vm.tracking_status(state, after(edge - 0.01)).word == "current"
-    stale = vm.tracking_status(state, after(edge + 0.01))
-    assert (stale.level, stale.word) == (vm.LEVEL_STALE, "stale")
-    assert stale.detail == "The last accepted frame is 510 ms old; the limit is 250 ms."
+    stale = vm.tracking_status(state, after(0.2504))
+    assert stale.detail == "The last accepted frame is 251 ms old; the limit is 250 ms."
 
 
 def test_the_services_stale_verdict_counts_at_once() -> None:
     reason = {"code": "TRACKING_STALE", "message": "The newest accepted frame is 300 ms old."}
-    state = tracking(usable=False, reason=reason)
-    assert vm.tracking_status(state, after(0.05)).word == "stale"
+    found = vm.tracking_status(tracking(usable=False, reason=reason), after(0.05))
+    assert (found.word, found.detail) == ("stale", "The newest accepted frame is 300 ms old.")
+
+
+def test_a_stale_verdict_about_an_older_frame_does_not_outlive_a_newer_one() -> None:
+    state = tracking()
+    state.apply_event("tracking.sample", sample(52, after(0.95)))
+    reason = {"code": "TRACKING_STALE", "message": "The newest accepted frame is 900 ms old."}
+    state.set_tracking(tracking_document(usable=False, reason=reason))  # still about frame 40
+    assert vm.tracking_status(state, after(1.0)).word == "current"
+    assert vm.tracking_status(state, after(1.21)).word == "stale"
 
 
 def test_a_pose_the_service_refuses_is_invalid_with_its_reason() -> None:
@@ -504,7 +540,7 @@ def test_a_pose_the_service_refuses_is_invalid_with_its_reason() -> None:
         "action": "Show more markers to the camera.",
     }
     found = vm.tracking_status(tracking(usable=False, reason=reason), after(0.05))
-    assert (found.level, found.word) == (vm.LEVEL_FAILED, "invalid")
+    assert (found.level, found.word) == (vm.LEVEL_FAILED, "pose rejected")
     assert found.detail == (
         "Two poses explain the image equally well. Show more markers to the camera."
     )
@@ -551,6 +587,7 @@ def test_a_sample_event_keeps_tracking_current_and_moves_the_phantom() -> None:
     readouts = {name: value.strip() for name, value, _unit in vm.tracking_readouts(state, late)}
     assert readouts == {
         "Frame age": "50",
+        "Age limit": "250",
         "Reprojection error": "0.05",
         "Markers seen": "18",
         "Quality": "0.79",
@@ -609,7 +646,7 @@ def test_robot_not_ready_lists_the_reasons() -> None:
     state.set_robot(document, NOW)
     found = vm.robot_status(state, NOW)
     assert (found.level, found.word) == (vm.LEVEL_FAILED, "not ready")
-    assert found.detail == "Not ready: move_group is not running."
+    assert found.detail == "The robot is not ready: move_group is not running."
 
 
 def test_a_backend_other_than_mock_hardware_is_refused() -> None:
@@ -625,10 +662,10 @@ def test_a_backend_other_than_mock_hardware_is_refused() -> None:
     ("action", "level", "word"),
     [
         ("PLANNING", vm.LEVEL_WORKING, "planning"),
-        ("EXECUTING", vm.LEVEL_WORKING, "executing"),
+        ("EXECUTING", vm.LEVEL_WORKING, "moving"),
         ("STOPPING", vm.LEVEL_WORKING, "stopping"),
-        ("ABORTED", vm.LEVEL_FAILED, "aborted"),
-        ("UNKNOWN", vm.LEVEL_FAILED, "state unknown"),
+        ("ABORTED", vm.LEVEL_FAILED, "motion failed"),
+        ("UNKNOWN", vm.LEVEL_FAILED, "outcome unknown"),
         ("STOPPED", vm.LEVEL_VALID, "ready"),
         ("SUCCEEDED", vm.LEVEL_VALID, "ready"),
     ],
@@ -674,12 +711,12 @@ def test_robot_readouts_are_degrees_and_millimetres() -> None:
     [
         ("PLANNING", vm.LEVEL_WORKING, "planning"),
         ("READY", vm.LEVEL_VALID, "ready"),
-        ("EXECUTING", vm.LEVEL_WORKING, "executing"),
+        ("EXECUTING", vm.LEVEL_WORKING, "running"),
         ("STOPPING", vm.LEVEL_WORKING, "stopping"),
         ("STOPPED", vm.LEVEL_STALE, "stopped"),
-        ("SUCCEEDED", vm.LEVEL_VALID, "executed"),
-        ("ABORTED", vm.LEVEL_FAILED, "aborted"),
-        ("UNKNOWN", vm.LEVEL_FAILED, "state unknown"),
+        ("SUCCEEDED", vm.LEVEL_VALID, "completed"),
+        ("ABORTED", vm.LEVEL_FAILED, "motion failed"),
+        ("UNKNOWN", vm.LEVEL_FAILED, "outcome unknown"),
     ],
 )
 def test_the_plan_status_follows_the_stored_plan(plan_state: str, level: str, word: str) -> None:
@@ -689,7 +726,7 @@ def test_the_plan_status_follows_the_stored_plan(plan_state: str, level: str, wo
 
 def test_no_plan_then_planning_while_the_job_runs() -> None:
     state = registered()
-    assert vm.plan_status(state, NOW).word == "no plan"
+    assert vm.plan_status(state, NOW).word == "none yet"
     job = {"id": "job_p", "project_id": "prj_bench", "kind": "robot_plan", "state": "QUEUED"}
     state.upsert_job(job)
     assert vm.plan_status(state, NOW).word == "planning"
@@ -699,13 +736,13 @@ def test_no_plan_then_planning_while_the_job_runs() -> None:
 def test_an_invalidated_plan_says_why_from_the_plan_or_from_the_mark() -> None:
     by_plan = planned("READY", invalidated_reason="The phantom moved 3.1 mm.")
     found = vm.plan_status(by_plan, NOW)
-    assert (found.level, found.word) == (vm.LEVEL_STALE, "invalidated")
+    assert (found.level, found.word) == (vm.LEVEL_STALE, "no longer valid")
     assert found.detail == "The phantom moved 3.1 mm. Plan again before executing."
     by_mark = planned("READY")
     mark = {"reason": "robot_plan:plan_7 is out of date because targets changed."}
     manifest = by_mark.manifest
     by_mark.set_project(project(manifest, invalidations={"robot_plan:plan_7": mark}))
-    assert vm.plan_status(by_mark, NOW).detail.startswith("robot_plan:plan_7 is out of date")
+    assert vm.plan_status(by_mark, NOW).detail.startswith("The motion plan is out of date")
 
 
 def test_the_newest_plan_is_the_one_shown() -> None:
@@ -716,7 +753,7 @@ def test_the_newest_plan_is_the_one_shown() -> None:
 
 
 def test_plan_facts_tell_the_planning_the_refusals_and_the_execution() -> None:
-    state = planned("STOPPED")
+    state = planned("READY")
     refusal = {"code": "PLAN_INVALIDATED", "message": "The target was edited."}
     state.navigation = navigation(
         plan={
@@ -726,25 +763,160 @@ def test_plan_facts_tell_the_planning_the_refusals_and_the_execution() -> None:
             "phantom_translation_m": 0.0031,
         }
     )
+    outcome = '{"success": true, "goal_strategy": "seeded_ik_joint_goal"}'
+    state.manifest["robot_plans"]["plan_7"]["planning_outcome"] = outcome
+    state.set_targets({"targets": [{"id": "tgt_a", "label": "Target 1"}]})
     execution = {
         "state": "STOPPED",
         "confirmed": True,
         "explanation": "Stopped because tracking was lost.",
         "execution_duration_s": 1.284,
-        "stop": {"cause": "tracking_lost", "request_to_rest_s": 0.0871},
+        "stop": {
+            "cause": {"kind": "tracking_lost", "reason": {"message": "No marker was seen."}},
+            "request_to_acknowledge_s": 0.0123,
+            "request_to_rest_s": 0.0871,
+        },
     }
     state.plan_list = {"plans": [{"plan": {"id": "plan_7"}, "execution": execution}]}
     assert vm.plan_facts(state) == (
-        "Plan plan_7 for target tgt_a, 2026-03-04 10:20:00 UTC",
-        "Planned in 0.42 s",
+        "Plan for Target 1, made 2026-03-04 10:20:00 UTC",
+        "Planned in 0.42 s, seeded ik joint goal",
         "The target was edited.",
         "Phantom moved 3.10 mm since planning",
-        "Execution stopped",
-        "Stopped because tracking was lost.",
-        "Motion took 1.28 s",
-        "Stopped: tracking lost, at rest 87 ms after the request",
     )
+    # A motion that followed its plan has left the start state; that is no refusal.
+    for started in ("EXECUTING", "STOPPING", "STOPPED", "SUCCEEDED", "ABORTED", "UNKNOWN"):
+        state.manifest["robot_plans"]["plan_7"]["state"] = started
+        assert vm.plan_facts(state) == (
+            "Plan for Target 1, made 2026-03-04 10:20:00 UTC",
+            "Planned in 0.42 s, seeded ik joint goal",
+        )
+    state.manifest["robot_plans"]["plan_7"]["state"] = "STOPPED"
+    assert vm.execution_facts(state) == (
+        "Motion stopped before its goal",
+        "Motion took 1.28 s",
+        "Reason: tracking was lost",
+        "Acknowledged 12 ms after the request",
+        "At rest 87 ms after the request",
+        "Stopped because tracking was lost.",
+    )
+    assert vm.execution_facts(registered()) == ()
     assert vm.plan_facts(registered()) == ()
+
+
+def test_an_unconfirmed_end_of_a_motion_is_not_shown_as_a_result() -> None:
+    state = planned("UNKNOWN")
+    execution = {"state": "UNKNOWN", "confirmed": False, "explanation": "The bridge was lost."}
+    state.plan_list = {"plans": [{"plan": {"id": "plan_7"}, "execution": execution}]}
+    assert vm.execution_facts(state) == (
+        "End of the motion not known, not confirmed by the robot",
+        "The bridge was lost.",
+    )
+    execution["state"] = "EXECUTING"
+    assert vm.execution_facts(state)[0] == "Motion running"
+
+
+def test_a_change_navigation_finds_ends_a_waiting_plan_before_the_service_marks_it() -> None:
+    state = planned("READY")
+    change = {"code": "PLAN_INVALIDATED", "message": "The target was moved after planning."}
+    found = navigation(plan={"plan_id": "plan_7", "invalidations": [change], "blocks": []})
+    state.navigation = found
+    status = vm.plan_status(state, NOW)
+    assert (status.level, status.word) == (vm.LEVEL_STALE, "no longer valid")
+    notice = vm.invalidation_notice(state, NOW)
+    assert notice.headline == "The plan is no longer valid"
+    assert notice.detail == ("The target was moved after planning. Plan again before executing.")
+    # The finding is about another plan: this one is untouched.
+    found["plan"]["plan_id"] = "plan_3"
+    assert vm.plan_status(state, NOW).word == "ready"
+    assert vm.invalidation_notice(state, NOW) is None
+
+
+def failed_job(kind: str, created: str) -> dict[str, Any]:
+    return {
+        "id": f"job_{kind}",
+        "project_id": "prj_bench",
+        "kind": kind,
+        "state": "FAILED",
+        "created_utc": created,
+        "error": {"message": "The goal is out of reach.", "action": "Move the target."},
+    }
+
+
+def test_a_failed_planning_job_is_told_in_the_plan_status_until_a_newer_plan() -> None:
+    state = registered()
+    state.upsert_job(failed_job("robot_plan", "2026-03-04T10:21:00.000000Z"))
+    found = vm.plan_status(state, NOW)
+    assert (found.level, found.word) == (vm.LEVEL_FAILED, "planning failed")
+    assert found.detail == "The goal is out of reach. Move the target."
+    newer = plan_record("READY", created_utc="2026-03-04T10:22:00.000000Z")
+    state.set_project(project({"robot_plans": {"plan_7": newer}}))
+    assert vm.plan_status(state, NOW).word == "ready"
+
+
+def test_a_failed_registration_job_is_told_in_the_registration_status() -> None:
+    state = with_project()
+    state.upsert_job(failed_job("point_registration", "2026-03-04T10:21:00.000000Z"))
+    found = vm.registration_status(state, NOW)
+    assert (found.word, found.headline) == ("failed", "Fiducial registration failed")
+    assert found.detail == "The goal is out of reach. Move the target."
+
+
+# --------------------------------------------------------------------------------------
+# Wording: every status can stand on its own
+# --------------------------------------------------------------------------------------
+
+
+def test_every_status_word_has_a_sentence_of_its_own() -> None:
+    """No status falls back to its title and word, whatever state the documents describe."""
+    states = [vm.AppState(), connected(), with_project(), registered(), tracking()]
+    states += [
+        registered(status)
+        for status in (
+            "insufficient_data",
+            "degenerate_geometry",
+            "excessive_residual",
+            "failed_computation",
+        )
+    ]
+    states += [registered(invalidations={"point_registration:preg_1": {"reason": "Edited."}})]
+    states += [registered(status={"unavailable_objects": ["point_registration:preg_1"]})]
+    states += [tracking(state=name, usable=False) for name in ("failed", "stopped", "ended")]
+    states += [tracking(accepted=None), tracking(usable=False, reason={"code": "X"})]
+    states += [
+        planned(name)
+        for name in (
+            "PLANNING",
+            "READY",
+            "EXECUTING",
+            "STOPPING",
+            "STOPPED",
+            "SUCCEEDED",
+            "ABORTED",
+            "UNKNOWN",
+        )
+    ]
+    states += [planned("READY", invalidated_reason="The phantom moved.")]
+    for action in ("PLANNING", "EXECUTING", "STOPPING", "ABORTED", "UNKNOWN", "SUCCEEDED"):
+        states.append(with_project())
+        states[-1].set_robot(robot_document(action={"state": action}), NOW)
+    for fields in ({"ready": False}, {"backend": {"violation": True}}, {"available": False}):
+        states.append(with_project())
+        states[-1].set_robot(robot_document(**fields), NOW)
+    not_offered = with_project()
+    not_offered.set_openapi(openapi(without=("tracking",)))
+    interrupted = planned("READY")
+    interrupted.set_stream("connecting", 1, None, NOW)
+    seen = set()
+    for state in [*states, not_offered, interrupted]:
+        for now_ns in (NOW, after(100.0)):
+            for status in vm.status_strip(state, now_ns):
+                seen.add((status.key, status.word))
+                assert status.headline != f"{status.title}: {status.word}", status
+                assert status.headline[0].isupper()
+                assert not status.headline.endswith(".")
+                assert status.detail.endswith((".", "hardware")), status
+    assert len(seen) >= 35
 
 
 # --------------------------------------------------------------------------------------
@@ -874,7 +1046,9 @@ def test_tracking_controls_follow_the_session() -> None:
 def test_executing_needs_a_ready_plan_a_ready_robot_and_current_tracking() -> None:
     state = registered()
     state.set_tracking(tracking_document())
-    assert "no executable plan (no plan)" in vm.controls(state, NOW)["execute"].reason
+    assert vm.controls(state, NOW)["execute"].reason == (
+        "No motion plan yet. Select a target and plan an approach."
+    )
     state.set_project(
         project(
             {
@@ -883,13 +1057,11 @@ def test_executing_needs_a_ready_plan_a_ready_robot_and_current_tracking() -> No
             }
         )
     )
-    assert vm.controls(state, NOW)["execute"].reason.startswith(
-        "The robot is not ready (not connected)."
-    )
+    assert vm.controls(state, NOW)["execute"].reason.startswith("Robot simulation not connected.")
     state.set_robot(robot_document(), NOW)
     assert vm.controls(state, after(0.1))["execute"].allowed
     assert vm.controls(state, after(1.0))["execute"].reason.startswith(
-        "Tracking is not current (stale)."
+        "Tracking is stale. The last accepted frame is"
     )
     block = {"code": "ROBOT_NOT_READY", "message": "The collision scene is not loaded."}
     state.navigation = navigation(
@@ -911,8 +1083,8 @@ def test_executing_needs_a_ready_plan_a_ready_robot_and_current_tracking() -> No
             "Cancellation was already requested; the job is stopping.",
             "The job has not finished yet.",
         ),
-        ("SUCCEEDED", "The job has already finished (SUCCEEDED).", ""),
-        ("INTERRUPTED", "The job has already finished (INTERRUPTED).", ""),
+        ("SUCCEEDED", "The job has already finished (succeeded).", ""),
+        ("INTERRUPTED", "The job has already finished (interrupted).", ""),
     ],
 )
 def test_job_controls_follow_the_job_state(job_state: str, cancel: str, rerun: str) -> None:
@@ -1088,14 +1260,19 @@ def test_chain_rows_show_source_age_and_validity_of_every_link() -> None:
     document["chain"][3].update(valid=False, transform=None, reason="No registration yet.")
     rows = vm.chain_rows(document)
     assert [(row.name, row.source, row.age, row.word) for row in rows] == [
-        ("T_base_link_from_camera", "camera_calibration", "", "valid"),
+        ("T_base_link_from_camera", "camera calibration", "", "valid"),
         ("T_camera_from_marker_board", "tracking", "31 ms", "invalid"),
-        ("T_marker_board_from_phantom", "board_calibration", "", "valid"),
-        ("T_phantom_from_image_reference", "fiducial_registration", "", "missing"),
+        ("T_marker_board_from_phantom", "board calibration", "", "valid"),
+        ("T_phantom_from_image_reference", "fiducial registration", "", "missing"),
     ]
     assert rows[1].reason == "The newest accepted frame is 1.2 s old."
     assert rows[3].matrix_lines == ()
     assert len(rows[0].matrix_lines) == 4
+    assert rows[1].description == (
+        "T_camera_from_marker_board\nInvalid: source tracking, version 1, age 31 ms\n"
+        "The newest accepted frame is 1.2 s old."
+    )
+    assert rows[0].description.splitlines()[0] == "T_base_link_from_camera"
     assert vm.chain_rows(None) == ()
 
 
@@ -1129,7 +1306,8 @@ def test_navigation_facts_give_the_target_in_both_frames_and_every_reason() -> N
         },
         approach={
             "standoff_m": 0.05,
-            "direction_source": "surface_normal",
+            "direction_source": "default",
+            "approach_direction_phantom": [0.6, 0.0, 0.8],
             "workspace": {"findings": ["The wrist is 12 mm above the table."]},
         },
     )
@@ -1138,9 +1316,60 @@ def test_navigation_facts_give_the_target_in_both_frames_and_every_reason() -> N
     assert facts.reasons == ("The target lies outside the phantom. Move the target.",)
     assert facts.target_phantom_mm == ("33.10", " 7.40", "44.10")
     assert facts.target_base_mm == ("483.40", "  7.80", "148.90")
-    assert (facts.standoff_mm, facts.direction) == ("50.00", "surface normal")
+    assert (facts.standoff_mm, facts.standoff_m) == ("50.00", 0.05)
+    assert facts.direction == "through the nearest point of the surface"
+    assert facts.direction_phantom == (0.6, 0.0, 0.8)
     assert facts.workspace == "The wrist is 12 mm above the table."
     assert vm.navigation_facts(registered()) is None
+
+
+# --------------------------------------------------------------------------------------
+# The user's choices for the approach
+# --------------------------------------------------------------------------------------
+
+
+def plan_request_schema() -> dict[str, Any]:
+    """The planning request as the service's OpenAPI description states it."""
+
+    def optional(**bounds: Any) -> dict[str, Any]:
+        return {"anyOf": [{"type": "number", **bounds}, {"type": "null"}]}
+
+    fields = {
+        "standoff_m": optional(exclusiveMinimum=0.0, maximum=0.4),
+        "velocity_scaling": optional(minimum=0.002, maximum=0.9),
+    }
+    return {"schemas": {"PlanRequestBody": {"properties": fields}}}
+
+
+def test_the_limits_of_an_approach_come_from_the_service() -> None:
+    state = connected()
+    assert state.plan_limits == vm.PlanLimits()
+    state.set_openapi({**openapi(), "components": plan_request_schema()})
+    assert state.plan_limits == vm.PlanLimits(standoff_max_m=0.4, speed_min=0.002, speed_max=0.9)
+
+
+def test_what_the_user_chose_is_asked_of_navigation_and_of_the_planner() -> None:
+    state = registered()
+    assert vm.approach_query(state) == {}
+    state.selected_target_id = "tgt_a"
+    assert vm.plan_body(state) == {"target_id": "tgt_a"}
+    state.plan_options = vm.PlanOptions(0.075, (0.6, 0.0, 0.8), 0.05)
+    expected = {"target_id": "tgt_a", "standoff_m": 0.075, "approach_direction": [0.6, 0.0, 0.8]}
+    assert vm.approach_query(state) == expected
+    assert vm.plan_body(state) == {**expected, "velocity_scaling": 0.05}
+    state.clear_project()
+    assert state.plan_options == vm.PlanOptions()
+
+
+def test_an_approach_the_service_refuses_is_not_planned() -> None:
+    state = registered()
+    state.set_targets({"targets": [{"id": "tgt_a", "label": "Target 1"}]})
+    state.selected_target_id = "tgt_a"
+    assert vm.controls(state, NOW)["plan"].allowed
+    state.set_error("approach", ApiError("INVALID_INPUT", "The direction is not a unit vector."))
+    assert vm.controls(state, NOW)["plan"].reason == (
+        "The service refuses this approach. The direction is not a unit vector."
+    )
 
 
 # --------------------------------------------------------------------------------------
@@ -1237,10 +1466,10 @@ def test_registrations_are_compared_side_by_side() -> None:
     }
     rows = vm.comparison_rows(state)
     assert [(row.kind, row.name, row.word) for row in rows] == [
-        ("Images", "vol_t2 v1", "invalidated"),
+        ("Images", "vol_t2 v1", "no longer valid"),
         ("Fiducials", "weighted least squares v2", "valid"),
     ]
     assert (rows[1].fre_mm, rows[1].independent_rms_mm) == ("0.42", "0.61")
-    assert rows[1].detail == "7 pairs, 1 outliers"
+    assert rows[1].detail == "7 pairs, 1 outlier"
     assert (rows[0].fre_mm, rows[0].detail) == ("\u2014", "148 iterations, no quality flag")
     assert vm.comparison_rows(with_project()) == ()

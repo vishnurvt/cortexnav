@@ -13,6 +13,8 @@ The five validity levels are the same everywhere: ``valid``, ``stale``, ``failed
 from __future__ import annotations
 
 import datetime
+import json
+import re
 from collections import deque
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -20,7 +22,7 @@ from typing import Any
 
 from . import formatting
 from .api_client import ApiError
-from .clock import seconds_between
+from .clock import NS_PER_S, seconds_between
 from .units import mm_to_m, voxel_index_from_position_m
 
 __all__ = [
@@ -52,6 +54,8 @@ __all__ = [
     "NavigationFacts",
     "Permission",
     "PlanInput",
+    "PlanLimits",
+    "PlanOptions",
     "PointDetail",
     "ProjectView",
     "RegistrationView",
@@ -64,6 +68,7 @@ __all__ = [
     "TrackingInput",
     "VolumeRow",
     "approach_geometry",
+    "approach_query",
     "availability",
     "chain_rows",
     "comparison_rows",
@@ -71,6 +76,8 @@ __all__ = [
     "controls",
     "dependency_rows",
     "design_choices",
+    "execution_facts",
+    "failed_attempt",
     "fiducial_pair_body",
     "fiducial_rows",
     "fiducial_use",
@@ -78,10 +85,12 @@ __all__ = [
     "image_registration_summary",
     "independent_error_view",
     "integrity_rows",
+    "invalidation_notice",
     "job_rows",
     "markers_covered",
     "navigation_facts",
     "newest",
+    "plan_body",
     "plan_facts",
     "plan_input_from_manifest",
     "plan_status",
@@ -101,6 +110,7 @@ __all__ = [
     "target_rows",
     "tracking_readouts",
     "tracking_status",
+    "tracking_turns_stale_ns",
     "volume_rows",
 ]
 
@@ -123,14 +133,12 @@ USE_EVALUATION = "evaluation"
 USE_EXCLUDED = "excluded"
 HEALTH_STALE_S = 6.0
 """A health answer older than this no longer vouches for the robot's readiness."""
-TRACKING_REPORT_S = 0.25
-"""How often the module hears about tracking at least. A frame the module knows of counts
-as stale once it is older than the service's limit plus this interval; the service applies
-its limit without it."""
+DEFAULT_MAX_AGE_S = 0.25
+"""Age limit of a tracked pose, in seconds, until the service has stated its own."""
 STREAM_GRACE_S = 3.0
 """How long the event stream may be down before event-driven state counts as unconfirmed."""
 
-_NOT_REACHABLE = "The service is not reachable, so this state is not known"
+_NOT_REACHABLE = "The service is not reachable, so this state is not known."
 _NO_PROJECT = "Open or create a project first"
 
 
@@ -148,6 +156,74 @@ class Status:
     level: str
     word: str
     detail: str
+
+    @property
+    def headline(self) -> str:
+        """The status as a sentence of its own, for places without the title beside it."""
+        subject = self.key.split(":", 1)[0]
+        return _HEADLINES.get((subject, self.word), f"{self.title}: {self.word}")
+
+
+_HEADLINES = {
+    ("registration", "not registered"): "Fiducials not registered yet",
+    ("registration", "registering"): "Registering the fiducials",
+    ("registration", "valid"): "Fiducial registration valid",
+    ("registration", "no longer valid"): "Fiducial registration no longer valid",
+    ("registration", "file missing"): "A file of the fiducial registration is missing",
+    ("registration", "too few points"): "Fiducial registration failed: too few points",
+    ("registration", "points unsuitable"): "Fiducial registration failed: points unsuitable",
+    ("registration", "residual too high"): "Fiducial registration failed: residual too high",
+    ("registration", "failed"): "Fiducial registration failed",
+    ("registration", "not confirmed"): "Fiducial registration not confirmed",
+    ("image_registration", "valid"): "Image registration valid",
+    ("image_registration", "registering"): "Registering the images",
+    ("image_registration", "no longer valid"): "Image registration no longer valid",
+    ("image_registration", "failed"): "Image registration failed",
+    ("tracking", "not offered"): "The service does not offer tracking",
+    ("tracking", "failed"): "Tracking failed",
+    ("tracking", "stopped"): "Tracking stopped",
+    ("tracking", "not started"): "Tracking not started",
+    ("tracking", "waiting"): "Waiting for the first camera frame",
+    ("tracking", "pose rejected"): "The phantom pose was rejected",
+    ("tracking", "stale"): "Tracking is stale",
+    ("tracking", "current"): "Tracking is current",
+    ("robot", "unknown"): "Robot state not known yet",
+    ("robot", "not connected"): "Robot simulation not connected",
+    ("robot", "wrong backend"): "Robot refused: not the simulation",
+    ("robot", "stale"): "Robot state out of date",
+    ("robot", "planning"): "The robot is planning",
+    ("robot", "moving"): "The robot is moving",
+    ("robot", "stopping"): "The robot is stopping",
+    ("robot", "motion failed"): "The last motion failed",
+    ("robot", "outcome unknown"): "End of the last motion not known",
+    ("robot", "not ready"): "The robot is not ready",
+    ("robot", "ready"): "The robot is ready",
+    ("plan", "planning"): "Planning the motion",
+    ("plan", "planning failed"): "No motion found",
+    ("plan", "none yet"): "No motion plan yet",
+    ("plan", "no longer valid"): "The plan is no longer valid",
+    ("plan", "ready"): "The plan is ready",
+    ("plan", "running"): "The plan is running",
+    ("plan", "stopping"): "Stopping the motion",
+    ("plan", "stopped"): "The motion was stopped",
+    ("plan", "completed"): "The motion was completed",
+    ("plan", "motion failed"): "The motion failed",
+    ("plan", "outcome unknown"): "End of the motion not known",
+    ("plan", "not confirmed"): "The plan is not confirmed",
+    **{
+        (subject, word): text
+        for subject, title in (
+            ("registration", "Registration"),
+            ("tracking", "Tracking"),
+            ("robot", "Robot state"),
+            ("plan", "Plan"),
+        )
+        for word, text in (
+            ("unavailable", f"{title} not known: no connection to the service"),
+            ("no project", f"{title} not known: no project is open"),
+        )
+    },
+}
 
 
 @dataclass(frozen=True)
@@ -330,6 +406,61 @@ class Availability:
 # --------------------------------------------------------------------------------------
 
 
+@dataclass(frozen=True)
+class PlanLimits:
+    """What the service accepts in a planning request, from its own OpenAPI description.
+
+    ``standoff_max_m`` is in metres and ``None`` when the service states no limit; the
+    standoff itself must be greater than zero. ``speed_min`` and ``speed_max`` bound the
+    fraction of the robot's joint velocity limits.
+    """
+
+    standoff_max_m: float | None = None
+    speed_min: float | None = None
+    speed_max: float | None = None
+
+
+@dataclass(frozen=True)
+class PlanOptions:
+    """What the user chose for the approach; ``None`` leaves the choice to the service.
+
+    ``standoff_m`` is the distance of the tip from the phantom surface in metres,
+    ``direction`` a unit vector in ``phantom`` from the target outward and ``speed`` the
+    fraction of the joint velocity limits to use.
+    """
+
+    standoff_m: float | None = None
+    direction: tuple[float, float, float] | None = None
+    speed: float | None = None
+
+
+def _number_bounds(schema: Any) -> tuple[float | None, float | None]:
+    """The lower and upper bound a JSON schema gives for a number, also inside ``anyOf``."""
+    if not isinstance(schema, dict):
+        return None, None
+    for part in [schema, *schema.get("anyOf", [])]:
+        if part.get("type") == "number":
+            low = part.get("minimum", part.get("exclusiveMinimum"))
+            high = part.get("maximum", part.get("exclusiveMaximum"))
+            return (
+                None if low is None else float(low),
+                None if high is None else float(high),
+            )
+    return None, None
+
+
+def _plan_limits(document: Mapping[str, Any]) -> PlanLimits:
+    """Read the limits of a planning request from the service's OpenAPI description."""
+    schemas = (document.get("components") or {}).get("schemas") or {}
+    fields = (schemas.get("PlanRequestBody") or {}).get("properties") or {}
+    speed_min, speed_max = _number_bounds(fields.get("velocity_scaling"))
+    return PlanLimits(
+        standoff_max_m=_number_bounds(fields.get("standoff_m"))[1],
+        speed_min=speed_min,
+        speed_max=speed_max,
+    )
+
+
 def _normalise_route(path: str) -> str:
     """Replace every ``{name}`` of a route template by ``{}`` so templates compare equal."""
     parts = []
@@ -377,6 +508,8 @@ class AppState:
     tracking: TrackingInput | None = None
     plan: PlanInput | None = None
     robot: RobotInput | None = None
+    plan_limits: PlanLimits = PlanLimits()
+    plan_options: PlanOptions = PlanOptions()
     navigation: dict[str, Any] | None = None
     setup: dict[str, Any] | None = None
     tracking_document: dict[str, Any] | None = None
@@ -468,6 +601,7 @@ class AppState:
                     for method in methods:
                         routes.add((str(method).upper(), _normalise_route(str(path))))
         self.routes = frozenset(routes)
+        self.plan_limits = _plan_limits(document)
 
     def note_route_missing(self, feature_key: str, error: ApiError) -> None:
         """Remember that the service answered that it has no route for a feature."""
@@ -503,6 +637,7 @@ class AppState:
         self.shown_volume_ids = ()
         self.tracking = None
         self.plan = None
+        self.plan_options = PlanOptions()
         self.navigation = None
         self.setup = None
         self.tracking_document = None
@@ -573,6 +708,9 @@ class AppState:
             # A sample event already told of a newer frame than this answer holds.
             document = {**document, "accepted": known}
             accepted = known
+            if (document.get("reason") or {}).get("code") == "TRACKING_STALE":
+                # The verdict was about the older frame.
+                document = {**document, "usable": True, "reason": None}
         self.tracking_document = document
         reason = document.get("reason") or {}
         error = document.get("error") or {}
@@ -584,7 +722,7 @@ class AppState:
                 part for part in (reason.get("message", ""), reason.get("action", "")) if part
             ),
             acquisition_ns=accepted.get("acquisition_monotonic_ns"),
-            max_age_s=float(document.get("max_age_s") or 0.25),
+            max_age_s=float(document.get("max_age_s") or DEFAULT_MAX_AGE_S),
             state=str(document.get("state", "")),
             error=str(error.get("message", "")),
         )
@@ -796,7 +934,7 @@ def _describe_event(
         text = f"Target {payload.get('target_id')} {action} (revision {payload.get('revision')})"
     elif event_type == "fiducials.replaced":
         text = (
-            f"Fiducials saved: {payload.get('pair_count')} pairs, "
+            f"Fiducials saved: {_count(int(payload.get('pair_count') or 0), 'pair')}, "
             f"{payload.get('used_pair_count')} used in the fit "
             f"(revision {payload.get('collection_revision')})"
         )
@@ -804,14 +942,16 @@ def _describe_event(
         level = "warning"
         items = payload.get("items") or []
         listed = "; ".join(f"{item.get('key')}: {item.get('reason')}" for item in items[:5])
-        text = f"{payload.get('count')} stored results are no longer valid. {listed}".rstrip()
+        count = int(payload.get("count") or len(items))
+        verb = "is" if count == 1 else "are"
+        text = f"{_count(count, 'stored result')} {verb} no longer valid. {listed}".rstrip()
     elif event_type == "project.saved":
         text = f"Project saved (generation {payload.get('generation')})"
     elif event_type == "project.created":
         text = f"Project created: {payload.get('name')}"
     elif event_type == "project.opened":
         issues = payload.get("artifact_issue_count", 0)
-        text = "Project opened" + (f" with {issues} artifact problems" if issues else "")
+        text = "Project opened" + (f" with {_count(issues, 'file problem')}" if issues else "")
         level = "warning" if issues else "info"
     else:
         subject, _, what = event_type.partition(".")
@@ -1010,7 +1150,7 @@ class TrackingInput:
     reason_code: str = ""
     reason: str = ""
     acquisition_ns: int | None = None
-    max_age_s: float = 0.25
+    max_age_s: float = DEFAULT_MAX_AGE_S
     state: str = "running"
     error: str = ""
 
@@ -1090,7 +1230,7 @@ def _blocked(state: AppState, key: str, title: str) -> Status | None:
     if not state.connected:
         return Status(key, title, LEVEL_UNAVAILABLE, "unavailable", _NOT_REACHABLE)
     if state.project is None:
-        return Status(key, title, LEVEL_UNAVAILABLE, "no project", _NO_PROJECT)
+        return Status(key, title, LEVEL_UNAVAILABLE, "no project", f"{_NO_PROJECT}.")
     return None
 
 
@@ -1101,16 +1241,16 @@ def _unconfirmed(state: AppState, now_ns: int, status: Status) -> Status:
             status.key,
             status.title,
             LEVEL_STALE,
-            "unconfirmed",
+            "not confirmed",
             "Live updates are interrupted, so this may have changed. Last known: "
-            f"{status.word}. {status.detail}".rstrip(),
+            f"{status.headline}. {status.detail}".rstrip(),
         )
     return status
 
 
 _REGISTRATION_WORDS = {
     "insufficient_data": "too few points",
-    "degenerate_geometry": "degenerate",
+    "degenerate_geometry": "points unsuitable",
     "excessive_residual": "residual too high",
     "failed_computation": "failed",
 }
@@ -1122,6 +1262,32 @@ def newest(items: Iterable[Mapping[str, Any]]) -> Mapping[str, Any] | None:
     if not found:
         return None
     return max(found, key=lambda item: (str(item.get("created_utc", "")), str(item.get("id"))))
+
+
+_OBJECT_NAMES = {
+    "point_registration": "the fiducial registration",
+    "image_registration": "the image registration",
+    "robot_plan": "the motion plan",
+    "report": "the report",
+    "target": "the target",
+    "volume": "the image",
+}
+_OBJECT_KEY = re.compile(rf"\b({'|'.join(_OBJECT_NAMES)}):[A-Za-z0-9_.-]*[A-Za-z0-9]")
+
+
+def _sentence(text: Any) -> str:
+    """Return a reason of the service as a sentence another sentence can follow.
+
+    Object keys such as ``robot_plan:plan_7`` are written as what they name.
+    """
+    found = _OBJECT_KEY.sub(lambda match: _OBJECT_NAMES[match[1]], str(text).strip())
+    found = found[:1].upper() + found[1:]
+    return found if not found or found[-1] in ".:!?" else f"{found}."
+
+
+def _count(number: int, noun: str) -> str:
+    """Return ``1 file``, ``3 files``: a number with its noun in the right form."""
+    return f"{number} {noun}" if number == 1 else f"{number} {noun}s"
 
 
 def _refused_by_navigation(state: AppState) -> dict[str, Any] | None:
@@ -1138,6 +1304,22 @@ def _refused_by_navigation(state: AppState) -> dict[str, Any] | None:
     return None
 
 
+def failed_attempt(state: AppState, kind: str, collection: str) -> str:
+    """Why the newest job of a kind failed, or an empty text when it did not fail.
+
+    A stored result that is newer than the failed job makes the failure history.
+    """
+    job = newest(item for item in state.jobs.values() if item.get("kind") == kind)
+    if job is None or job.get("state") != "FAILED":
+        return ""
+    result = newest(state.manifest.get(collection, {}).values())
+    if result is not None and str(result.get("created_utc", "")) > str(job.get("created_utc", "")):
+        return ""
+    error = job.get("error") or {}
+    text = " ".join(part for part in (error.get("message", ""), error.get("action", "")) if part)
+    return str(text) or "The job failed without a message. See its log in the Results section."
+
+
 def registration_status(state: AppState, now_ns: int) -> Status:
     """Quality of the newest fiducial registration of the open project."""
     key, title = "registration", "Registration"
@@ -1148,14 +1330,17 @@ def registration_status(state: AppState, now_ns: int) -> Status:
     if running:
         message = running[0].get("progress_message") or "The registration job is running"
         return Status(key, title, LEVEL_WORKING, "registering", str(message))
+    failure = failed_attempt(state, "point_registration", "point_registrations")
+    if failure:
+        return _unconfirmed(state, now_ns, Status(key, title, LEVEL_FAILED, "failed", failure))
     result = newest(state.manifest.get("point_registrations", {}).values())
     if result is None:
         return Status(
             key,
             title,
             LEVEL_UNAVAILABLE,
-            "none",
-            "No fiducial registration yet. Mark fiducial pairs and register them.",
+            "not registered",
+            "Mark fiducial pairs and register them.",
         )
     object_key = f"point_registration:{result['id']}"
     project = state.project or {}
@@ -1170,8 +1355,8 @@ def registration_status(state: AppState, now_ns: int) -> Status:
             key,
             title,
             LEVEL_STALE,
-            "invalidated",
-            f"{mark.get('reason', 'An input changed')} Register the fiducials again.",
+            "no longer valid",
+            f"{_sentence(mark.get('reason') or 'An input changed')} Register the fiducials again.",
         )
     elif object_key in project.get("status", {}).get("unavailable_objects", []):
         status = Status(
@@ -1194,8 +1379,8 @@ def registration_status(state: AppState, now_ns: int) -> Status:
             title,
             LEVEL_VALID,
             "valid",
-            f"Fiducial registration error {fre} mm RMS over {used} fiducials. This is not "
-            "the error at a target.",
+            f"Fiducial registration error {fre} mm RMS over {_count(used, 'fiducial')}. "
+            "This is not the error at a target.",
         )
     return _unconfirmed(state, now_ns, status)
 
@@ -1226,41 +1411,49 @@ def tracking_status(state: AppState, now_ns: int) -> Status:
         if tracking.acquisition_ns is None
         else seconds_between(tracking.acquisition_ns, now_ns)
     )
-    limit = formatting.age(tracking.max_age_s)
     if not tracking.usable and age_s is None and tracking.reason_code == "TRACKING_UNAVAILABLE":
         # The session runs and has not delivered a frame yet: nothing was refused.
         detail = tracking.reason or "No camera frame has been received yet."
-        return Status(key, title, LEVEL_UNAVAILABLE, "no pose", detail)
+        return Status(key, title, LEVEL_UNAVAILABLE, "waiting", detail)
     if not tracking.usable and tracking.reason_code != "TRACKING_STALE":
         detail = tracking.reason or "The newest camera frame was rejected."
-        return Status(key, title, LEVEL_FAILED, "invalid", detail)
+        return Status(key, title, LEVEL_FAILED, "pose rejected", detail)
     if age_s is None:
         return Status(
-            key, title, LEVEL_UNAVAILABLE, "no pose", "No camera frame has been accepted yet."
+            key, title, LEVEL_UNAVAILABLE, "waiting", "No camera frame has been accepted yet."
         )
-    if not tracking.usable or age_s > tracking.max_age_s + TRACKING_REPORT_S:
-        return Status(
-            key,
-            title,
-            LEVEL_STALE,
-            "stale",
-            f"The last accepted frame is {formatting.age(age_s)} old; the limit is {limit}.",
-        )
-    return Status(
-        key,
-        title,
-        LEVEL_VALID,
-        "current",
-        f"The last accepted frame is {formatting.age(age_s)} old; the limit is {limit}.",
+    limit_s = tracking.max_age_s
+    detail = (
+        f"The last accepted frame is {formatting.age_ms(age_s, limit_s)} ms old; "
+        f"the limit is {formatting.limit_ms(limit_s)} ms."
     )
+    if age_s > limit_s:
+        return Status(key, title, LEVEL_STALE, "stale", detail)
+    if not tracking.usable:
+        # The service refused the frame as too old. Its reason carries the age it saw.
+        reason = tracking.reason or "The service reports that the last accepted frame is too old."
+        return Status(key, title, LEVEL_STALE, "stale", reason)
+    return Status(key, title, LEVEL_VALID, "current", detail)
+
+
+def tracking_turns_stale_ns(state: AppState) -> int | None:
+    """When the newest accepted frame crosses the age limit, on the raw monotonic clock.
+
+    ``None`` while no frame is counted. The panel is redrawn at this moment, so that a
+    status never says "current" for longer than the limit allows.
+    """
+    tracking = state.tracking
+    if tracking is None or not tracking.running or tracking.acquisition_ns is None:
+        return None
+    return tracking.acquisition_ns + round(tracking.max_age_s * NS_PER_S) + 1
 
 
 _ACTION_WORDS = {
     "PLANNING": (LEVEL_WORKING, "planning"),
-    "EXECUTING": (LEVEL_WORKING, "executing"),
+    "EXECUTING": (LEVEL_WORKING, "moving"),
     "STOPPING": (LEVEL_WORKING, "stopping"),
-    "ABORTED": (LEVEL_FAILED, "aborted"),
-    "UNKNOWN": (LEVEL_FAILED, "state unknown"),
+    "ABORTED": (LEVEL_FAILED, "motion failed"),
+    "UNKNOWN": (LEVEL_FAILED, "outcome unknown"),
 }
 
 
@@ -1307,12 +1500,12 @@ def robot_status(state: AppState, now_ns: int) -> Status:
             "STOPPING": "A stop was requested. The robot has not acknowledged it yet.",
             "UNKNOWN": "The end of the last motion was not observed. Wait for the bridge to "
             "confirm the robot's state.",
-            "ABORTED": "The last motion was aborted.",
+            "ABORTED": "The last motion ended before its goal. Plan again.",
         }.get(robot.action_state, f"The robot is {word}.")
         return Status(key, title, level, word, detail)
     if not robot.ready:
         reasons = "; ".join(robot.reasons) or "the robot stack is still starting"
-        return Status(key, title, LEVEL_FAILED, "not ready", f"Not ready: {reasons}.")
+        return Status(key, title, LEVEL_FAILED, "not ready", f"The robot is not ready: {reasons}.")
     return Status(
         key,
         title,
@@ -1325,17 +1518,34 @@ def robot_status(state: AppState, now_ns: int) -> Status:
 _PLAN_WORDS = {
     "PLANNING": (LEVEL_WORKING, "planning", "The planner is working."),
     "READY": (LEVEL_VALID, "ready", "The plan is valid and can be executed."),
-    "EXECUTING": (LEVEL_WORKING, "executing", "The plan is being executed."),
+    "EXECUTING": (LEVEL_WORKING, "running", "The robot is following the plan."),
     "STOPPING": (LEVEL_WORKING, "stopping", "A stop was requested and not yet acknowledged."),
-    "STOPPED": (LEVEL_STALE, "stopped", "The motion was stopped. Plan again to continue."),
-    "SUCCEEDED": (LEVEL_VALID, "executed", "The plan was executed to its end."),
-    "ABORTED": (LEVEL_FAILED, "aborted", "The motion was aborted. Plan again."),
+    "STOPPED": (LEVEL_STALE, "stopped", "The motion was stopped on its way. Plan again."),
+    "SUCCEEDED": (
+        LEVEL_VALID,
+        "completed",
+        "The robot followed the plan to its end. Plan again for another motion.",
+    ),
+    "ABORTED": (LEVEL_FAILED, "motion failed", "The motion ended before its goal. Plan again."),
     "UNKNOWN": (
         LEVEL_FAILED,
-        "state unknown",
+        "outcome unknown",
         "The end of the motion was not observed. Wait for the robot state, then plan again.",
     ),
 }
+
+
+def _plan_change(state: AppState, plan: PlanInput) -> str:
+    """What navigation found changed since a waiting plan was made, or an empty text.
+
+    Navigation checks the plan against the present state each time it is evaluated, which
+    is earlier than the mark the service stores with the plan.
+    """
+    validity = (state.navigation or {}).get("plan") or {}
+    if plan.state != "READY" or validity.get("plan_id") != plan.plan_id:
+        return ""
+    found = validity.get("invalidations") or []
+    return str(found[0].get("message", "")) if found else ""
 
 
 def plan_status(state: AppState, now_ns: int) -> Status:
@@ -1346,25 +1556,48 @@ def plan_status(state: AppState, now_ns: int) -> Status:
         return blocked
     if state.active_jobs("robot_plan"):
         return Status(key, title, LEVEL_WORKING, "planning", "The planning job is running.")
+    failure = failed_attempt(state, "robot_plan", "robot_plans")
+    if failure:
+        return _unconfirmed(
+            state, now_ns, Status(key, title, LEVEL_FAILED, "planning failed", failure)
+        )
     plan = state.plan
     if plan is None:
         return Status(
-            key, title, LEVEL_UNAVAILABLE, "no plan", "No motion plan yet. Plan an approach."
+            key,
+            title,
+            LEVEL_UNAVAILABLE,
+            "none yet",
+            "Select a target and plan an approach.",
         )
-    if plan.invalidated_reason:
+    change = plan.invalidated_reason or _plan_change(state, plan)
+    if change:
         status = Status(
             key,
             title,
             LEVEL_STALE,
-            "invalidated",
-            f"{plan.invalidated_reason} Plan again before executing.",
+            "no longer valid",
+            f"{_sentence(change)} Plan again before executing.",
         )
     else:
         level, word, detail = _PLAN_WORDS.get(
-            plan.state, (LEVEL_FAILED, "state unknown", f"Unknown plan state {plan.state}.")
+            plan.state,
+            (LEVEL_FAILED, "outcome unknown", f"The service gave the plan state {plan.state}."),
         )
         status = Status(key, title, level, word, detail)
     return _unconfirmed(state, now_ns, status)
+
+
+def invalidation_notice(state: AppState, now_ns: int) -> Status | None:
+    """The registration or plan that an edit or a movement has ended, if there is one.
+
+    It is shown under the strip in words, whatever section is open. A registration comes
+    first, because a plan depends on it.
+    """
+    for status in (registration_status(state, now_ns), plan_status(state, now_ns)):
+        if status.word == "no longer valid":
+            return status
+    return None
 
 
 def status_strip(state: AppState, now_ns: int) -> tuple[Status, Status, Status, Status]:
@@ -1411,7 +1644,7 @@ def _job_permissions(job: Mapping[str, Any] | None) -> tuple[Permission, Permiss
             else _ALLOWED
         )
         return cancel, _denied("The job has not finished yet.")
-    return _denied(f"The job has already finished ({job.get('state')})."), _ALLOWED
+    return _denied(f"The job has already finished ({str(job.get('state')).lower()})."), _ALLOWED
 
 
 def controls(
@@ -1446,12 +1679,20 @@ def controls(
         tracking = tracking_status(state, now_ns)
         validity = (state.navigation or {}).get("plan") or {}
         refusals = [*validity.get("invalidations", []), *validity.get("blocks", [])]
-        if plan.level != LEVEL_VALID or plan.word != "ready":
-            execute = _denied(f"There is no executable plan ({plan.word}). {plan.detail}")
-        elif robot.level != LEVEL_VALID:
-            execute = _denied(f"The robot is not ready ({robot.word}). {robot.detail}")
-        elif tracking.level != LEVEL_VALID:
-            execute = _denied(f"Tracking is not current ({tracking.word}). {tracking.detail}")
+        blocking = next(
+            (
+                status
+                for status, passes in (
+                    (plan, plan.level == LEVEL_VALID and plan.word == "ready"),
+                    (robot, robot.level == LEVEL_VALID),
+                    (tracking, tracking.level == LEVEL_VALID),
+                )
+                if not passes
+            ),
+            None,
+        )
+        if blocking is not None:
+            execute = _denied(f"{blocking.headline}. {blocking.detail}")
         elif validity and not validity.get("executable", False):
             first = refusals[0].get("message", "") if refusals else "The plan cannot run now."
             execute = _denied(str(first))
@@ -1473,10 +1714,13 @@ def controls(
     elif simulate.allowed and (state.tracking_document or {}).get("simulation") is None:
         simulate = _denied("A recorded sequence cannot be changed.")
     planning = _needs_feature(state, "robot_plan") or _ALLOWED
+    refused = state.errors.get("approach")
     if planning.allowed and state.selected_target_id is None:
         planning = _denied("Select a navigation target first.")
     elif planning.allowed and state.active_jobs("robot_plan"):
         planning = _denied("A plan is already being computed.")
+    elif planning.allowed and refused is not None:
+        planning = _denied(f"The service refuses this approach. {refused.message}")
     selected_point = (
         _ALLOWED if (target or pair) else _denied("Select a target or a fiducial first.")
     )
@@ -1578,16 +1822,16 @@ def project_view(state: AppState) -> ProjectView | None:
     checked = formatting.utc_display(integrity.get("checked_utc"))
     mode = integrity.get("mode", "")
     if issues:
-        level, word = LEVEL_FAILED, f"{len(issues)} problems"
+        level, word = LEVEL_FAILED, _count(len(issues), "problem")
         detail = (
-            f"{len(issues)} of {integrity.get('artifact_count', 0)} files are missing or "
-            "damaged. The objects that need them cannot be used."
+            f"{len(issues)} of {_count(int(integrity.get('artifact_count', 0)), 'file')} missing "
+            "or damaged. The objects that need them cannot be used."
         )
     else:
         level, word = LEVEL_VALID, "intact"
         detail = (
-            f"{integrity.get('artifact_count', 0)} files checked by {mode} at {checked}; "
-            "none is missing or damaged."
+            f"{_count(int(integrity.get('artifact_count', 0)), 'file')} checked by {mode} at "
+            f"{checked}; none is missing or damaged."
         )
     invalid = tuple(
         (str(key), str(mark.get("reason", "")))
@@ -2053,7 +2297,7 @@ class ComparisonRow:
 
 def _comparison_status(row: Mapping[str, Any]) -> tuple[str, str]:
     if row.get("stale"):
-        return LEVEL_STALE, "invalidated"
+        return LEVEL_STALE, "no longer valid"
     if row.get("usable"):
         return LEVEL_VALID, "valid"
     return LEVEL_FAILED, _REGISTRATION_WORDS.get(str(row.get("status")), "failed")
@@ -2079,15 +2323,15 @@ def comparison_rows(state: AppState) -> tuple[ComparisonRow, ...]:
                     word=word,
                     fre_mm=formatting.length_mm(row.get("fre_rms_m")),
                     independent_rms_mm=formatting.length_mm(independent.get("rms_m")),
-                    detail=f"{row.get('fitted_pair_count', 0)} pairs, "
-                    f"{row.get('outlier_count', 0)} outliers",
+                    detail=f"{_count(int(row.get('fitted_pair_count', 0)), 'pair')}, "
+                    f"{_count(int(row.get('outlier_count', 0)), 'outlier')}",
                     seconds=formatting.fixed(row.get("elapsed_s"), 2),
                 ),
             )
         )
     for row in listing.get("image_registrations", []):
         level, word = _comparison_status(row)
-        flags = ", ".join(row.get("quality_flags", [])) or "no quality flag"
+        flags = ", ".join(row.get("quality_flags", [])).replace("_", " ") or "no quality flag"
         rows.append(
             (
                 str(row.get("created_utc", "")),
@@ -2209,28 +2453,47 @@ def series_rows(state: AppState) -> tuple[SeriesRow, ...]:
     return tuple(rows)
 
 
-def image_registration_summary(state: AppState) -> tuple[Status, tuple[str, ...]] | None:
+def image_registration_summary(
+    state: AppState, now_ns: int
+) -> tuple[Status, tuple[str, ...]] | None:
     """Status and facts of the newest image registration, or ``None`` without one."""
+    title = "Image registration"
+    running = state.active_jobs("image_registration")
+    if running:
+        message = running[0].get("progress_message") or "The registration job is running."
+        status = Status("image_registration", title, LEVEL_WORKING, "registering", str(message))
+        return status, ()
+    failure = failed_attempt(state, "image_registration", "image_registrations")
+    if failure:
+        status = Status("image_registration", title, LEVEL_FAILED, "failed", failure)
+        return _unconfirmed(state, now_ns, status), ()
     result = newest(state.manifest.get("image_registrations", {}).values())
     if result is None:
         return None
     key = f"image_registration:{result['id']}"
-    project = state.project or {}
-    mark = project.get("invalidations", {}).get(key)
-    title = "Image registration"
+    mark = (state.project or {}).get("invalidations", {}).get(key)
     if mark is not None:
-        status = Status(key, title, LEVEL_STALE, "invalidated", str(mark.get("reason", "")))
+        reason = _sentence(mark.get("reason") or "An input changed")
+        detail = f"{reason} Register the images again."
+        status = Status(key, title, LEVEL_STALE, "no longer valid", detail)
     elif result.get("status") != "valid":
         detail = str(result.get("status_detail") or "The registration did not pass its checks.")
         status = Status(key, title, LEVEL_FAILED, "failed", detail)
     else:
         status = Status(key, title, LEVEL_VALID, "valid", "The registration passed its checks.")
-    facts = (
-        f"Moving image {result.get('moving_volume_id')} onto {result.get('fixed_volume_id')}",
-        f"{result.get('iterations', 0)} iterations, stopped: {result.get('stop_reason', '')}",
+    volumes = state.manifest.get("volumes", {})
+    names = [
+        str(volumes.get(result.get(name), {}).get("label") or result.get(name))
+        for name in ("moving_volume_id", "fixed_volume_id")
+    ]
+    stopped = str(result.get("stop_reason") or "").replace("_", " ")
+    facts = [
+        f"{names[0]} onto {names[1]}",
+        _count(int(result.get("iterations", 0)), "iteration")
+        + (f". {_sentence(stopped)}" if stopped else ""),
         f"Final metric {formatting.fixed(result.get('final_metric'), 4)}",
-    )
-    return status, facts
+    ]
+    return status, tuple(facts)
 
 
 # --------------------------------------------------------------------------------------
@@ -2250,6 +2513,17 @@ class ChainRowView:
     word: str
     reason: str
     matrix_lines: tuple[str, ...]
+
+    @property
+    def description(self) -> str:
+        """The whole row in words, with the full name of the transform on its own line."""
+        facts = [f"source {self.source}", f"version {self.version}"]
+        if self.age:
+            facts.append(f"age {self.age}")
+        lines = [self.name, f"{self.word.capitalize()}: {', '.join(facts)}"]
+        if self.reason:
+            lines.append(self.reason)
+        return "\n".join(lines)
 
 
 def chain_rows(navigation: Mapping[str, Any] | None) -> tuple[ChainRowView, ...]:
@@ -2275,7 +2549,7 @@ def chain_rows(navigation: Mapping[str, Any] | None) -> tuple[ChainRowView, ...]
         rows.append(
             ChainRowView(
                 name=str(link.get("name", "")),
-                source=str(link.get("source") or formatting.MISSING),
+                source=str(link.get("source") or formatting.MISSING).replace("_", " "),
                 version=formatting.MISSING if link.get("version") is None else str(link["version"]),
                 age="" if age_s is None else formatting.age(age_s),
                 level=level,
@@ -2354,6 +2628,26 @@ class ApproachGeometry:
     ray_end_m: tuple[float, float, float]
 
 
+def approach_query(state: AppState) -> dict[str, Any]:
+    """The query of a navigation read: the selected target and what the user chose for it."""
+    query: dict[str, Any] = {}
+    if state.selected_target_id:
+        query["target_id"] = state.selected_target_id
+        if state.plan_options.standoff_m is not None:
+            query["standoff_m"] = state.plan_options.standoff_m
+        if state.plan_options.direction is not None:
+            query["approach_direction"] = list(state.plan_options.direction)
+    return query
+
+
+def plan_body(state: AppState) -> dict[str, Any]:
+    """The body of a planning request for the selected target with the user's choices."""
+    body = approach_query(state)
+    if state.plan_options.speed is not None:
+        body["velocity_scaling"] = state.plan_options.speed
+    return body
+
+
 def approach_geometry(navigation: Mapping[str, Any] | None) -> ApproachGeometry | None:
     """The standoff pose, the surface point and the pointer ray up to the target."""
     pose = ((navigation or {}).get("approach") or {}).get("pose")
@@ -2374,10 +2668,16 @@ def tracking_readouts(state: AppState, now_ns: int) -> tuple[tuple[str, str, str
     document = state.tracking_document or {}
     accepted = document.get("accepted") or {}
     acquired = accepted.get("acquisition_monotonic_ns")
-    age_s = None if acquired is None else seconds_between(acquired, now_ns)
+    limit_s = DEFAULT_MAX_AGE_S if state.tracking is None else state.tracking.max_age_s
+    age = (
+        formatting.MISSING
+        if acquired is None
+        else formatting.age_ms(seconds_between(acquired, now_ns), limit_s)
+    )
     markers = accepted.get("visible_marker_count")
     return (
-        ("Frame age", formatting.fixed(None if age_s is None else age_s * 1000.0, 0), "ms"),
+        ("Frame age", age, "ms"),
+        ("Age limit", formatting.limit_ms(limit_s), "ms"),
         ("Reprojection error", formatting.fixed(accepted.get("reprojection_error_px"), 2), "px"),
         ("Markers seen", formatting.MISSING if markers is None else str(markers), ""),
         ("Quality", formatting.fixed(accepted.get("quality"), 2), ""),
@@ -2399,6 +2699,15 @@ class NavigationFacts:
     standoff_mm: str
     direction: str
     workspace: str
+    standoff_m: float | None = None
+    direction_phantom: tuple[float, float, float] | None = None
+
+
+_DIRECTION_WORDS = {
+    "nearest_surface_point": "through the nearest point of the surface",
+    "default": "through the nearest point of the surface",
+    "user": "as entered",
+}
 
 
 def navigation_facts(state: AppState) -> NavigationFacts | None:
@@ -2410,7 +2719,9 @@ def navigation_facts(state: AppState) -> NavigationFacts | None:
     approach = navigation.get("approach") or {}
     phantom, base = target.get("phantom"), target.get("base_link")
     workspace = approach.get("workspace") or {}
-    findings = "; ".join(workspace.get("findings", []))
+    findings = "; ".join(str(item) for item in workspace.get("findings", []))
+    source = str(approach.get("direction_source", ""))
+    direction = approach.get("approach_direction_phantom")
     return NavigationFacts(
         valid=bool(navigation.get("valid")),
         reasons=tuple(
@@ -2420,52 +2731,113 @@ def navigation_facts(state: AppState) -> NavigationFacts | None:
         target_phantom_mm=None if phantom is None else formatting.point_mm(phantom["position_m"]),
         target_base_mm=None if base is None else formatting.point_mm(base["position_m"]),
         standoff_mm=formatting.length_mm(approach.get("standoff_m")),
-        direction=str(approach.get("direction_source", "")).replace("_", " "),
+        direction=_DIRECTION_WORDS.get(source, source.replace("_", " ")),
         workspace=findings,
+        standoff_m=approach.get("standoff_m"),
+        direction_phantom=None
+        if direction is None
+        else (float(direction[0]), float(direction[1]), float(direction[2])),
     )
 
 
+def _planning_line(plan: Mapping[str, Any]) -> str:
+    """How long planning took and how the goal was found; the planner's answer is JSON."""
+    line = f"Planned in {formatting.fixed(plan['planning_time_s'], 2)} s"
+    try:
+        outcome = json.loads(str(plan.get("planning_outcome") or "{}"))
+    except ValueError:
+        return line
+    strategy = outcome.get("goal_strategy") if isinstance(outcome, dict) else None
+    return f"{line}, {str(strategy).replace('_', ' ')}" if strategy else line
+
+
+_PLAN_STATES_AFTER_START = frozenset(
+    {"EXECUTING", "STOPPING", "STOPPED", "SUCCEEDED", "ABORTED", "UNKNOWN"}
+)
+
+
 def plan_facts(state: AppState) -> tuple[str, ...]:
-    """Sentences about the newest plan: what was planned and what speaks against running it."""
+    """Sentences about the newest plan: what was planned and what speaks against running it.
+
+    Once a plan's motion has started, the checks for starting it say nothing useful: the
+    robot has left the start state because it followed the plan. How the motion goes is
+    told by the execution, not here.
+    """
     plans = list(state.manifest.get("robot_plans", {}).values())
     if not plans:
         return ()
     plan = max(plans, key=lambda item: (str(item.get("updated_utc", "")), str(item.get("id"))))
-    target = (plan.get("approach_pose") or {}).get("target_id", "")
-    created = formatting.utc_display(plan.get("created_utc"))
-    lines = [f"Plan {plan['id']} for target {target}, {created}"]
+    target_id = str((plan.get("approach_pose") or {}).get("target_id", ""))
+    target = state.target(target_id)
+    name = target_id if target is None else str(target.get("label", target_id))
+    lines = [f"Plan for {name}, made {formatting.utc_display(plan.get('created_utc'))}"]
     if plan.get("planning_time_s") is not None:
-        outcome = str(plan.get("planning_outcome") or "planned")
-        lines.append(f"{outcome.capitalize()} in {formatting.fixed(plan['planning_time_s'], 2)} s")
+        lines.append(_planning_line(plan))
     validity = (state.navigation or {}).get("plan") or {}
-    if validity.get("plan_id") == plan["id"]:
+    started = str(plan.get("state", "")) in _PLAN_STATES_AFTER_START
+    if validity.get("plan_id") == plan["id"] and not started:
         for item in [*validity.get("invalidations", []), *validity.get("blocks", [])]:
             lines.append(str(item.get("message", "")))
         if validity.get("phantom_translation_m") is not None:
             moved = formatting.length_mm(validity["phantom_translation_m"])
             lines.append(f"Phantom moved {moved} mm since planning")
-    for view in (state.plan_list or {}).get("plans", []):
-        if view["plan"]["id"] == plan["id"] and view.get("execution"):
-            lines.extend(_execution_lines(view["execution"]))
     return tuple(lines)
+
+
+_EXECUTION_WORDS = {
+    "EXECUTING": "Motion running",
+    "STOPPING": "Stop requested, not yet acknowledged",
+    "STOPPED": "Motion stopped before its goal",
+    "SUCCEEDED": "Motion completed",
+    "ABORTED": "Motion ended before its goal",
+    "UNKNOWN": "End of the motion not known",
+}
+_STOP_CAUSES = {
+    "tracking_lost": "tracking was lost",
+    "phantom_moved": "the phantom moved",
+    "user_request": "stop requested by the user",
+    "input_changed": "an input of the plan changed",
+    "service_shutdown": "the service was shutting down",
+}
+
+
+def execution_facts(state: AppState) -> tuple[str, ...]:
+    """Sentences about the newest motion, from the record the service keeps of it.
+
+    The record holds what the robot bridge acknowledged. While its end is not confirmed
+    the first sentence says so.
+    """
+    records = [
+        view["execution"]
+        for view in (state.plan_list or {}).get("plans", [])
+        if view.get("execution")
+    ]
+    if not records:
+        return ()
+    return tuple(_execution_lines(max(records, key=lambda item: str(item.get("started_utc", "")))))
 
 
 def _execution_lines(execution: Mapping[str, Any]) -> list[str]:
     """Sentences about one execution record: how it ended, how long it took, why it stopped."""
-    confirmed = "" if execution.get("confirmed") else ", not confirmed by the robot yet"
-    lines = [f"Execution {str(execution.get('state', '')).lower()}{confirmed}"]
-    if execution.get("explanation"):
-        lines.append(str(execution["explanation"]))
+    word = _EXECUTION_WORDS.get(str(execution.get("state")), str(execution.get("state")))
+    running = execution.get("state") in ("EXECUTING", "STOPPING")
+    confirmed = "" if execution.get("confirmed") or running else ", not confirmed by the robot"
+    lines = [f"{word}{confirmed}"]
     if execution.get("execution_duration_s") is not None:
         lines.append(f"Motion took {formatting.fixed(execution['execution_duration_s'], 2)} s")
     stop = execution.get("stop")
     if stop:
-        cause = str(stop.get("cause", "")).replace("_", " ")
-        text = f"Stopped: {cause}"
-        if stop.get("request_to_rest_s") is not None:
-            rest_ms = formatting.fixed(stop["request_to_rest_s"] * 1000.0, 0)
-            text += f", at rest {rest_ms} ms after the request"
-        lines.append(text)
+        kind = str((stop.get("cause") or {}).get("kind", ""))
+        lines.append(f"Reason: {_STOP_CAUSES.get(kind, kind.replace('_', ' '))}")
+        for name, text in (
+            ("request_to_acknowledge_s", "Acknowledged"),
+            ("request_to_rest_s", "At rest"),
+        ):
+            if stop.get(name) is not None:
+                after_ms = formatting.fixed(stop[name] * 1000.0, 0)
+                lines.append(f"{text} {after_ms} ms after the request")
+    if execution.get("explanation"):
+        lines.append(str(execution["explanation"]))
     return lines
 
 

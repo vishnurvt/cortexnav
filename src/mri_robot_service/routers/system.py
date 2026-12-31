@@ -84,6 +84,15 @@ _DISTRIBUTIONS: Final = (
     "matplotlib",
 )
 
+_NOT_JOBS: Final = {
+    JobKind.ROBOT_EXECUTION: (
+        "A motion is not a queued job: the service supervises it itself while it runs. A "
+        "stored plan is run with POST /projects/{project_id}/robot/plans/{plan_id}/execute "
+        "and stopped with POST /projects/{project_id}/robot/stop."
+    ),
+}
+"""Job kinds of the data model whose work this service offers without a job, and how."""
+
 router = APIRouter(tags=["service"])
 
 
@@ -273,7 +282,12 @@ def capabilities(services: ServicesDep) -> Capabilities:
         runtime_versions={name: _installed_version(name) for name in _DISTRIBUTIONS},
         volume_formats=[item.value for item in VolumeFormat] if can_import else [],
         job_kinds=[
-            JobKindCapability(kind=kind, available=services.registry.has(kind)) for kind in JobKind
+            JobKindCapability(
+                kind=kind,
+                available=services.registry.has(kind),
+                note="" if services.registry.has(kind) else _NOT_JOBS.get(kind, ""),
+            )
+            for kind in JobKind
         ],
         imaging=_imaging_capabilities(services.registry),
         registration=_registration_capabilities(services.registry),

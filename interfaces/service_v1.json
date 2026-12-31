@@ -4172,15 +4172,21 @@
       },
       "JobKindCapability": {
         "additionalProperties": false,
-        "description": "One job kind and whether this service can run it.",
+        "description": "One job kind and whether this service queues jobs of it.",
         "properties": {
           "available": {
-            "description": "True when a handler is registered for the kind.",
+            "description": "True when this service can queue a job of the kind. False with a `note` means that the work is offered in another way.",
             "title": "Available",
             "type": "boolean"
           },
           "kind": {
             "$ref": "#/components/schemas/JobKind"
+          },
+          "note": {
+            "default": "",
+            "description": "How the work is done when it is not done by a job; empty otherwise.",
+            "title": "Note",
+            "type": "string"
           }
         },
         "required": [

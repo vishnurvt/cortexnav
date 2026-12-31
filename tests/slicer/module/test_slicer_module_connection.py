@@ -77,7 +77,7 @@ def test_service_stopped_and_restarted_while_the_module_is_open(
     restarted = result["restarted"]
     assert restarted["connection"] == "Service connected \u00b7 live updates on"
     assert restarted["reconnect_visible"] is False
-    assert restarted["words"]["registration"] == "none"
+    assert restarted["words"]["registration"] == "not registered"
     assert result["targets_after_restart"] == ["After restart"]
     assert any(line.startswith("Connected to ") for line in result["log"])
     assert result["application_errors"] == []

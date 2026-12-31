@@ -10,6 +10,7 @@ project id, so a front end can show or drive the same project meanwhile.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
@@ -18,7 +19,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Final
 
-from mri_robot_cli.demo import steps_data, steps_live
+from mri_robot_cli.demo import steps_data, steps_live, window
 from mri_robot_cli.demo.context import (
     DemoBlockedError,
     DemoContext,
@@ -42,7 +43,13 @@ from mri_robot_cli.demo.results import (
 from mri_robot_core.clock import monotonic_ns, ns_to_s, utc_now_iso
 from mri_robot_core.errors import CortexNavError, ErrorCode
 
-__all__ = ["PROJECT_MANIFEST_FILE", "STEPS", "DemoSession", "DemoStep"]
+__all__ = [
+    "PROJECT_MANIFEST_FILE",
+    "STEPS",
+    "WINDOW_STEPS",
+    "DemoSession",
+    "DemoStep",
+]
 
 PROJECT_MANIFEST_FILE: Final = "demo_project/manifest.json"
 _STATEMENT: Final = (
@@ -87,6 +94,25 @@ STEPS: Final[tuple[DemoStep, ...]] = (
 )
 
 
+def _with_window(steps: tuple[DemoStep, ...]) -> tuple[DemoStep, ...]:
+    """The same steps with those that open the Slicer window, picture it and end it."""
+    following = {
+        "fixtures": DemoStep("window", "Open the Slicer window", window.open_window),
+        "rviz_capture": DemoStep("window_capture", "Capture Slicer", window.capture_window),
+        "report": DemoStep("recording", "Measure and end the recording", window.finish_recording),
+    }
+    found: list[DemoStep] = []
+    for step in steps:
+        found.append(step)
+        if step.id in following:
+            found.append(following[step.id])
+    return tuple(found)
+
+
+WINDOW_STEPS: Final = _with_window(STEPS)
+"""The steps of the interactive form."""
+
+
 class DemoSession:
     """One run of the demonstration."""
 
@@ -95,16 +121,19 @@ class DemoSession:
         options: DemoOptions,
         guard: InterruptGuard,
         *,
-        steps: tuple[DemoStep, ...] = STEPS,
+        steps: tuple[DemoStep, ...] | None = None,
         note: Callable[[str], None] = lambda _message: None,
     ) -> None:
         """Read the manifest and clear the previous run's files from the output directory.
+
+        ``steps`` are those of the form in ``options`` unless others are given.
 
         Raises ``CortexNavError`` when the manifest cannot be used.
         """
         manifest, self._manifest_sha256 = load_demo_manifest(options.manifest_path)
         options = replace(options, home=options.home.absolute(), out=options.out.absolute())
-        self.steps = steps
+        interactive = options.form == "interactive"
+        self.steps = steps or (WINDOW_STEPS if interactive else STEPS)
         self.context = DemoContext(
             options=options,
             manifest=manifest,
@@ -114,6 +143,12 @@ class DemoSession:
             note=note,
             files={steps_live.CAPTURE_FILE: None, PROJECT_MANIFEST_FILE: None},
         )
+        if interactive:
+            self.context.slicer = window.DemoWindow(
+                options.checkout, options.home, options.out, guard
+            )
+            for name in (window.WINDOW_FILE, window.TIMING_FILE, window.RECORDING_FILE):
+                self.context.files[name] = None
         self.results: dict[str, StepResult] = {}
         self._guard = guard
         self._started_utc = utc_now_iso()
@@ -145,6 +180,7 @@ class DemoSession:
             )
         recorder = StepRecorder(step.id, step.title, self.context.manifest.repeat_tolerances)
         error: CortexNavError | None = None
+        self._announce(step)
         try:
             message = step.run(self.context, recorder)
             status = StepStatus.SUCCEEDED
@@ -165,6 +201,14 @@ class DemoSession:
         result = recorder.finish(status, message, error)
         self.results[step.id] = result
         return result
+
+    def _announce(self, step: DemoStep) -> None:
+        """Name the step on the private screen, so that a viewer can follow the recording."""
+        slicer = self.context.slicer
+        if slicer is not None and slicer.private and slicer.pid is not None:
+            number = self.steps.index(step) + 1
+            with contextlib.suppress(CortexNavError):
+                slicer.ask("caption", text=f"{number}/{len(self.steps)}  {step.title}")
 
     def run_all(self, show: Callable[[StepResult], None] = lambda _result: None) -> None:
         """Run every step that is left, until one fails; ``show`` gets each result."""
@@ -196,6 +240,7 @@ class DemoSession:
             ("stopping the motion", self.context.stop_motion),
             ("the service", lambda: self._end_service(keep)),
             ("the robot stack", lambda: self._end_stack(keep)),
+            ("the Slicer window", lambda: self._end_window(keep)),
             ("closing the connections", self._close_clients),
         ):
             try:
@@ -263,6 +308,27 @@ class DemoSession:
             record.note = "Stopped with scripts/robot_down.sh."
         elif ours:
             record.note = "Left running on request."
+
+    def _end_window(self, keep: bool) -> None:
+        slicer = self.context.slicer
+        if slicer is None or not slicer.started_here:
+            return
+        record = ProcessRecord(
+            name="slicer",
+            started_by_demo=True,
+            pid=slicer.pid,
+            port=None,
+            display=slicer.display,
+            stopped=False,
+            note="Left running on request.",
+        )
+        self._processes["slicer"] = record
+        if keep:
+            slicer.stop_recording()
+            return
+        slicer.close()
+        record.stopped = True
+        record.note = "Closed."
 
     def _scrubber(self) -> PathScrubber:
         options = self.context.options
@@ -335,7 +401,8 @@ class DemoSession:
                 "file": ctx.options.manifest_path.name,
                 "sha256": self._manifest_sha256,
             },
-            seeds=ctx.manifest.seeds(),
+            # In the window the service chooses the seeds and stores them with each result.
+            seeds={} if ctx.options.form == "interactive" else ctx.manifest.seeds(),
             input_sha256=ctx.input_sha256,
             versions=ctx.versions,
             ports=ports,

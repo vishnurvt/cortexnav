@@ -191,6 +191,49 @@ def layout_record(widget: Any) -> dict[str, Any]:
     }
 
 
+def view_record() -> dict[str, Any]:
+    """The settings of the first 3D view that the module changes while it shows a scene."""
+    node = slicer.app.layoutManager().threeDWidget(0).mrmlViewNode()
+    return {
+        "background": list(node.GetBackgroundColor()),
+        "background_2": list(node.GetBackgroundColor2()),
+        "box": bool(node.GetBoxVisible()),
+        "axis_labels": bool(node.GetAxisLabelsVisible()),
+    }
+
+
+def view_camera() -> Any:
+    """The camera node of the first 3D view."""
+    node = slicer.app.layoutManager().threeDWidget(0).mrmlViewNode()
+    return slicer.modules.cameras.logic().GetViewActiveCameraNode(node)
+
+
+def camera_record() -> dict[str, list[float]]:
+    """Where the camera of the first 3D view is and what it looks at, millimetres."""
+    camera = view_camera()
+    return {"position": list(camera.GetPosition()), "focal_point": list(camera.GetFocalPoint())}
+
+
+def position_in_view(node: Any) -> list[float]:
+    """The extent of a model in the first 3D view, as shares of its width and height.
+
+    Returns left, right, bottom, top of the corners of its bounding box: 0 and 1 are the
+    edges of the view.
+    """
+    view = slicer.app.layoutManager().threeDWidget(0).threeDView()
+    renderer = view.renderWindow().GetRenderers().GetFirstRenderer()
+    bounds = [0.0] * 6
+    node.GetRASBounds(bounds)
+    across, up = [], []
+    for x, y, z in itertools.product(bounds[0:2], bounds[2:4], bounds[4:6]):
+        renderer.SetWorldPoint(x, y, z, 1.0)
+        renderer.WorldToView()
+        seen = renderer.GetViewPoint()
+        across.append((seen[0] + 1.0) / 2.0)
+        up.append((seen[1] + 1.0) / 2.0)
+    return [min(across), max(across), min(up), max(up)]
+
+
 def set_theme(dark: bool) -> None:
     """Switch Slicer between its light and dark styles."""
     slicer.app.setStyle("Dark Slicer" if dark else "Light Slicer")

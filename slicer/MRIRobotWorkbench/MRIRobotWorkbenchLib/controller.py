@@ -50,7 +50,18 @@ TRANSPORT_CODES = (
 
 
 SAMPLE_EVENTS_HZ = 10
-"""How often the service is asked to publish tracking samples, per second."""
+"""How often the service is asked to publish tracking samples, per second: its maximum."""
+SAMPLE_GAP_S = 0.15
+"""Without a sample event for this long, in seconds, the tracking status is read instead."""
+MOVING_ACTIONS = ("EXECUTING", "STOPPING")
+
+
+DRAIN_BUDGET_S = 0.03
+"""Longest time one tick applies queued answers and events, seconds."""
+DRAW_INTERVAL_S = 0.1
+"""Shortest time between two updates of the live objects in the views, seconds."""
+REDRAW_WAIT_S = 2.0
+"""How long an update waits for views that do not draw at all, seconds."""
 
 
 class Scene(Protocol):
@@ -88,6 +99,14 @@ class Scene(Protocol):
 
     def show_approach(self, geometry: vm.ApproachGeometry | None) -> None:
         """Draw the standoff pose, the surface point and the pointer ray, in ``base_link``."""
+
+    def frame_scene(self, *, asked: bool) -> bool:
+        """Point the 3D camera at the phantom and the approach. Unless the user asked for it
+        the camera is left alone once the user has moved it. Returns whether it moved."""
+
+    def last_redraw_s(self) -> float | None:
+        """Seconds the views took to draw the last :meth:`place_frames`; ``None`` while they
+        have not drawn it yet."""
 
     def clear(self) -> None:
         """Remove everything the module put into the scene."""
@@ -134,6 +153,13 @@ class Controller:
         self._dirty: set[str] = set()
         self._show_after: set[str] = set()
         self._polled: dict[str, int] = {}
+        self._last_sample_ns: int | None = None
+        self._framed = 0
+        self._draw_wanted = False
+        self._drawn_ns: int | None = None
+        self._drawn_aligned = False
+        self._draw_cost_s = 0.0
+        self._panel_cost_s = 0.0
         self.camera_wanted = False
 
     # ------------------------------------------------------------------ main-thread loop
@@ -145,7 +171,7 @@ class Controller:
         """
         if self._closed:
             return
-        self.queue.drain()
+        self.queue.drain(budget_s=DRAIN_BUDGET_S)
         now = self._clock()
         due = (
             self._last_health_ns is None
@@ -155,15 +181,23 @@ class Controller:
             self._check_health()
         if self.state.connected and self.state.project is not None:
             self._poll_live(now)
+            self._draw_live()
+            now = self._clock()
         # Ages shown in the interface grow by themselves, so it is refreshed twice a second.
         # Changes are reported at most ten times a second: live tracking changes the state
-        # more often than a redraw of the whole panel is worth.
+        # more often than a redraw of the whole panel is worth. On a machine where a redraw is
+        # slow they are reported less often, so that it takes a fifth of the time at most. The
+        # moment at which the last frame becomes too old is reported at once.
         since_s = seconds_between(self._last_notify_ns, now)
-        if (self._changed and since_s >= 0.1) or since_s >= 0.5:
+        stale_ns = vm.tracking_turns_stale_ns(self.state)
+        turned_stale = stale_ns is not None and self._last_notify_ns < stale_ns <= now
+        pause_s = max(0.1, 4.0 * self._panel_cost_s)
+        if (self._changed and since_s >= pause_s) or since_s >= max(0.5, pause_s) or turned_stale:
             self._changed = False
             self._last_notify_ns = now
             if self._on_change is not None:
                 self._on_change()
+                self._panel_cost_s = seconds_between(now, self._clock())
 
     def changed(self) -> None:
         """Mark the interface as out of date; :meth:`tick` then reports the change."""
@@ -174,6 +208,7 @@ class Controller:
         points again and let the images be shown again on request."""
         self.state.shown_volume_ids = ()
         self.state.display = None
+        self._framed = 0
         self._polled.pop("display", None)
         self._sync_scene()
         self._show_registration()
@@ -451,6 +486,8 @@ class Controller:
         self._dirty.clear()
         self._show_after.clear()
         self._polled.clear()
+        self._last_sample_ns = None
+        self._framed = 0
         self.state.clear_project()
         if self.scene is not None:
             self.scene.clear()
@@ -469,7 +506,7 @@ class Controller:
         self._stream = EventStreamReader(
             self.state.base_url,
             project_id,
-            on_event=lambda event: self.queue.put(lambda: self._on_event(project_id, event)),
+            on_event=lambda event: self.receive_event(project_id, event),
             on_status=lambda status: self.queue.put(lambda: self._on_stream(project_id, status)),
             last_event_id=int(document.get("latest_event_sequence", 0)),
             backoff=self._stream_backoff(),
@@ -517,9 +554,26 @@ class Controller:
                 self._refresh(name)
         self.changed()
 
+    def receive_event(self, project_id: str, event: StreamEvent) -> None:
+        """Take over an event of the stream, on any thread, for the next :meth:`tick`.
+
+        Of the tracked poses only the newest waits: an older one would be out of date
+        before it could be drawn.
+        """
+
+        def apply() -> None:
+            self._on_event(project_id, event)
+
+        if event.type == "tracking.sample":
+            self.queue.put_latest(event.type, apply)
+        else:
+            self.queue.put(apply)
+
     def _on_event(self, project_id: str, event: StreamEvent) -> None:
         if project_id != self.state.project_id:
             return
+        if event.type == "tracking.sample":
+            self._last_sample_ns = self._clock()
         for name in sorted(self.state.apply_event(event.type, event.data)):
             self._refresh(name)
         self.changed()
@@ -530,6 +584,8 @@ class Controller:
         """Make a target the selected one (shown in the accent colour)."""
         if target_id != self.state.selected_target_id:
             self.state.selected_target_id = target_id
+            self.state.clear_error("approach")
+            self._polled.pop("navigation", None)
             if target_id is not None:
                 self.state.selected_fiducial_id = None
             self._sync_scene()
@@ -961,20 +1017,25 @@ class Controller:
         timeout_s: float | None = None,
         key: str | None = None,
         quiet: bool = False,
+        on_refused: Callable[[ApiError], None] | None = None,
     ) -> None:
         """Send a request that belongs to a feature the service may not offer.
 
         When the service answers that it has no such route, that is remembered and the
         section states it; it is not shown as a failure of the action. A ``quiet`` request
         is a periodic read: a refusal is not shown, because the documents it reads already
-        say why something is not available.
+        say why something is not available. ``on_refused`` is told of such a refusal.
         """
 
         def missing(error: ApiError) -> bool:
             if error.is_route_missing:
                 self.state.note_route_missing(feature_key, error)
                 return True
-            return quiet and not error.is_transport
+            if quiet and not error.is_transport:
+                if on_refused is not None:
+                    on_refused(error)
+                return True
+            return False
 
         def received(value: Any) -> None:
             if on_result is not None:
@@ -1240,14 +1301,21 @@ class Controller:
         """Read the documents that change by themselves: tracking, navigation, robot.
 
         Each read is keyed, so a slow answer is never asked for twice. While tracking runs
-        its status is read four times a second and navigation twice; otherwise once a
-        second and every two seconds. The robot is read twice a second. The phantom pose
-        itself arrives with the tracking sample events, not through these reads.
+        its newest frame arrives with the sample events; whenever those pause, the status is
+        read ten times a second instead, so that a frame is never called too old for want
+        of news. Navigation is read twice a second then and every two seconds otherwise.
+        The robot is read twice a second, and ten times while it moves.
         """
         project_id = self.state.project_id
         base = f"/projects/{project_id}"
         running = self.state.tracking is not None and self.state.tracking.running
-        fast = 0.25 if running else 1.0
+        tracking_s, navigation_s = (0.5, 0.5) if running else (1.0, 2.0)
+        if running and (
+            self._last_sample_ns is None
+            or seconds_between(self._last_sample_ns, now_ns) > SAMPLE_GAP_S
+        ):
+            tracking_s = 0.1
+        moving = self.state.robot is not None and self.state.robot.action_state in MOVING_ACTIONS
 
         def read(
             feature: str, name: str, path: str, apply: Callable[[Any], None], **more: Any
@@ -1265,15 +1333,19 @@ class Controller:
 
         if self._offered("navigation_setup") and self._due("setup", now_ns, 5.0):
             read("navigation_setup", "setup", f"{base}/navigation/setup", self._setup_read)
-        if self._offered("tracking") and self._due("tracking", now_ns, fast):
+        if self._offered("tracking") and self._due("tracking", now_ns, tracking_s):
             read("tracking", "tracking", f"{base}/tracking", self.state.set_tracking)
-        if self._offered("robot") and self._due("robot", now_ns, 0.5):
+        if self._offered("robot") and self._due("robot", now_ns, 0.1 if moving else 0.5):
             read("robot", "robot", f"{base}/robot", self._robot_read)
-        if self._offered("navigation") and self._due("navigation", now_ns, 2 * fast):
-            target_id = self.state.selected_target_id
-            query = {"target_id": target_id} if target_id else None
+        if self._offered("navigation") and self._due("navigation", now_ns, navigation_s):
+            query = vm.approach_query(self.state)
             read(
-                "navigation", "navigation", f"{base}/navigation", self._navigation_read, query=query
+                "navigation",
+                "navigation",
+                f"{base}/navigation",
+                lambda document: self._navigation_read(document, query),
+                query=query or None,
+                on_refused=lambda error: self._navigation_refused(error, query),
             )
         usable = bool((self.state.setup or {}).get("usable"))
         wanted = usable and self.state.display is None and self._offered("navigation_display")
@@ -1303,19 +1375,98 @@ class Controller:
         self.state.set_robot(document, self._clock())
         self._place_frames()
 
-    def _navigation_read(self, document: dict[str, Any]) -> None:
+    def _navigation_read(self, document: dict[str, Any], query: dict[str, Any]) -> None:
+        if query != vm.approach_query(self.state):
+            self._polled.pop("navigation", None)  # asked before the user's last choice
+            return
+        self.state.clear_error("approach")
         self.state.navigation = document
         self._place_frames()
+
+    def _navigation_refused(self, error: ApiError, query: dict[str, Any]) -> None:
+        """Show the refusal of an approach the user entered, and nothing drawn for it."""
+        entered = {"standoff_m", "approach_direction"} & set(query)
+        if query != vm.approach_query(self.state):
+            self._polled.pop("navigation", None)
+            return
+        if not entered:
+            return
+        shown = self.state.errors.get("approach")
+        if shown is None or (shown.code, shown.message) != (error.code, error.message):
+            self.state.set_error("approach", error)
+        if self.state.navigation is not None:
+            self.state.navigation = {**self.state.navigation, "approach": None}
+        self._place_frames()
+
+    def _frame_scene_when_new(self) -> None:
+        """Point the 3D camera when more of the scene has become known for the first time.
+
+        First the workcell, then the workcell in the image, then the approach. Each happens
+        once in a project, and only while the user has not moved the camera.
+        """
+        if self.scene is None or self.state.display is None:
+            return
+        level = 1
+        if vm.image_from_base_link(self.state.navigation, self.state.tracked_pose) is not None:
+            level = 3 if vm.approach_geometry(self.state.navigation) is not None else 2
+        if level > self._framed:
+            self._framed = level
+            self.scene.frame_scene(asked=False)
+
+    def frame_scene(self) -> None:
+        """Point the 3D camera at the phantom, the approach and the tool, on request."""
         if self.scene is not None:
-            self.scene.show_approach(vm.approach_geometry(document))
+            self.scene.frame_scene(asked=True)
 
     def _display_read(self, document: dict[str, Any]) -> None:
         self.state.display = document
         if self.scene is not None:
             self.scene.show_display(document)
+        self._drawn_ns = None
         self._place_frames()
 
     def _place_frames(self) -> None:
+        """Have the scene brought up to date by :meth:`_draw_live` when it is due."""
+        self._draw_wanted = True
+
+    def _draw_live(self) -> None:
+        """Give the scene the newest frames and approach, as often as the views can draw them.
+
+        Moving the frames and drawing the views happen on the interface thread. So one
+        update waits until the views have drawn the one before it, and then until twice the
+        time that both took has passed. Whatever happened meanwhile is drawn in one step
+        from the newest state, and two thirds of the thread's time stay free for input.
+        Only the end of a valid alignment does not wait: what is no longer true is taken out
+        of the image at once, and that happens once per loss.
+        """
+        if not self._draw_wanted or self.scene is None or self.state.display is None:
+            return
+        started_ns = self._clock()
+        if self._drawn_ns is not None and not self._alignment_was_lost():
+            since_s = seconds_between(self._drawn_ns, started_ns)
+            redraw_s = self.scene.last_redraw_s()
+            if redraw_s is None:
+                # A view that is not on the screen never draws.
+                if since_s < REDRAW_WAIT_S:
+                    return
+                redraw_s = 0.0
+            pause_s = redraw_s + max(DRAW_INTERVAL_S, 2.0 * (self._draw_cost_s + redraw_s))
+            if since_s < pause_s:
+                return
+        self._draw_wanted = False
+        self._draw_frames()
+        self.scene.show_approach(vm.approach_geometry(self.state.navigation))
+        self._frame_scene_when_new()
+        self._drawn_ns = self._clock()
+        self._draw_cost_s = seconds_between(started_ns, self._drawn_ns)
+
+    def _alignment_was_lost(self) -> bool:
+        """Whether the scene still shows an alignment with the image that no longer holds."""
+        return self._drawn_aligned and (
+            vm.image_from_base_link(self.state.navigation or {}, self.state.tracked_pose) is None
+        )
+
+    def _draw_frames(self) -> None:
         """Give the scene the newest transform of every frame the workcell is drawn in."""
         if self.scene is None or self.state.display is None:
             return
@@ -1332,6 +1483,7 @@ class Controller:
         if tool is not None:
             transforms[tool["child_frame"]] = tool
         image_from_base = vm.image_from_base_link(navigation, self.state.tracked_pose)
+        self._drawn_aligned = image_from_base is not None
         self.scene.place_frames(image_from_base, list(transforms.values()))
 
     def _read_camera(self, base: str) -> None:
@@ -1420,17 +1572,29 @@ class Controller:
         whole = {"u_min": 0.0, "v_min": 0.0, "u_max": 1.0, "v_max": 1.0}
         self._simulate({"cover": whole} if covered else {"clear_cover": True})
 
+    def set_plan_options(self, options: vm.PlanOptions) -> None:
+        """Take over the standoff, approach direction and speed the user chose.
+
+        Navigation is read again at once, so that the approach is drawn as entered or the
+        service's refusal is shown beside it.
+        """
+        if options != self.state.plan_options:
+            self.state.plan_options = options
+            self.state.clear_error("approach")
+            self._polled.pop("navigation", None)
+            self.changed()
+
     def plan_approach(self) -> None:
         """Ask for a motion plan to the standoff pose of the selected target, as a job."""
-        project_id, target_id = self.state.project_id, self.state.selected_target_id
-        if target_id is None:
+        project_id = self.state.project_id
+        if self.state.selected_target_id is None:
             return
         self.call_feature(
             "robot_plan",
             "POST",
             f"/projects/{project_id}/robot/plans",
             section="plan",
-            body={"target_id": target_id},
+            body=vm.plan_body(self.state),
             on_result=lambda submitted: self.state.upsert_job(submitted["job"]),
         )
 

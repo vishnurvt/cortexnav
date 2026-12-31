@@ -101,10 +101,10 @@ class StepResult(_Record):
 class ProcessRecord(_Record):
     """A process the run used: whether the run started it and whether it was stopped."""
 
-    name: Literal["service", "robot_stack"]
+    name: Literal["service", "robot_stack", "slicer"]
     started_by_demo: bool
     pid: int | None
-    port: int
+    port: int | None
     ros_domain_id: int | None = None
     display: str | None = None
     stopped: bool = Field(description="True when the demo stopped it and saw it gone.")

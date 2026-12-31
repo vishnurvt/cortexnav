@@ -24,6 +24,7 @@ result: dict = {"layout": {}}
 widget = driver.open_module()
 harness.set_panel_width(int(plan["panel_width"]))
 driver.wait_connected(widget)
+result["view_before"] = driver.view_record()
 state = driver.state(widget)
 controller, adapter = widget.logic.controller, widget.logic.adapter
 sections = widget.sections
@@ -160,11 +161,33 @@ ray_bounds = [0.0] * 6
 ray.GetRASBounds(ray_bounds)
 result["ray_bounds_mm"] = ray_bounds
 result["target_world_mm"] = adapter.point_position_world_mm(f"target:{state.selected_target_id}")
-track.simulation_box.collapsed = False
+track.simulation_box.set_open(True)
 harness.process_events(0.6)
 result["layout"]["tracking_light"] = driver.layout_record(widget)
 harness.screenshot_window(out / "workflow_tracking_light.png")
 harness.screenshot_3d(out / "workflow_tracking_3d.png")
+result["scene_in_view"] = {
+    key: driver.position_in_view(adapter.item(key))
+    for key in ("model:cell:phantom_body", "model:Pointer ray")
+}
+
+# The camera is the user's: once turned by hand it stays, until the button is pressed.
+camera_node = driver.view_camera()
+camera_node.GetCamera().Azimuth(25.0)
+camera_node.GetCamera().Dolly(0.7)
+turned = driver.camera_record()
+harness.process_events(2.0)
+result["camera_turned"] = turned
+result["camera_turned_after"] = driver.camera_record()
+press(track.frame, "Frame scene in 3D")
+harness.process_events(0.3)
+result["camera_framed_again"] = driver.camera_record()
+result["framed_scene_in_view"] = {
+    key: driver.position_in_view(adapter.item(key))
+    for key in ("model:cell:phantom_body", "model:Pointer ray")
+}
+tool = adapter.item("model:cell:pointer_tool")
+result["tool_shown_without_robot"] = bool(tool.GetDisplayNode().GetVisibility())
 
 # 5b. The simulated camera: cover the markers, uncover them, move the phantom.
 press(track.cover, "Cover markers")
@@ -205,6 +228,26 @@ harness.process_events(0.6)
 result["plan_target_text"] = planning.target.text
 result["plan_base_readout"] = planning.base.values()
 result["plan_standoff"] = planning.standoff.text
+# A standoff and a direction entered by the user: taken over, and refused in place.
+result["standoff_limit_mm"] = planning.standoff_mm.maximum
+planning.standoff_mm.setValue(72.5)
+driver.choose(planning.direction, "user")
+for spin, value in zip(planning.direction_xyz, plan["direction"], strict=True):
+    spin.setValue(value)
+harness.wait_until(lambda: "72.50 mm" in planning.standoff.text, 30, "the entered standoff")
+harness.wait_until(lambda: "entered" in planning.standoff.text, 30, "the entered direction")
+harness.process_events(0.6)
+result["plan_standoff_entered"] = planning.standoff.text
+result["approach_entered"] = {
+    "standoff_m": state.navigation["approach"]["standoff_m"],
+    "direction_phantom": state.navigation["approach"]["approach_direction_phantom"],
+}
+result["layout"]["approach_entered_light"] = driver.layout_record(widget)
+harness.screenshot_window(out / "workflow_approach_entered.png")
+driver.choose(planning.direction, "default")
+planning.standoff_mm.setValue(50.0)
+harness.wait_until(lambda: "50.00 mm" in planning.standoff.text, 30, "the first standoff again")
+harness.wait_until(lambda: "entered" not in planning.standoff.text, 30, "the default direction")
 press(planning.plan, "Plan approach")
 harness.wait_until(
     lambda: driver.error_message(widget, "Plan", "plan") != "", 30, "the plan request's answer"
@@ -233,6 +276,10 @@ harness.screenshot_window(out / "workflow_plan_execute_light.png")
 driver.expand(widget, "Track", "Plan", "Execute")
 driver.set_theme(True)
 harness.process_events(0.6)
+track.chain.selectRow(1)
+harness.process_events(0.6)
+result["chain_row_written_out"] = track.chain_detail.text
+result["chain_row_matrix"] = track.chain_matrix.text
 result["layout"]["live_dark"] = driver.layout_record(widget)
 harness.screenshot_window(out / "workflow_live_dark.png")
 harness.set_panel_width(300)
@@ -290,6 +337,8 @@ driver.set_theme(False)
 
 result["project_id"] = state.project_id
 result["application_errors"] = driver.application_errors()
+result["view_with_module"] = driver.view_record()
 result["shutdown"] = widget.logic.shutdown()
+result["view_after"] = driver.view_record()
 harness.write_result(out / "result.json", result)
 harness.finish(0)

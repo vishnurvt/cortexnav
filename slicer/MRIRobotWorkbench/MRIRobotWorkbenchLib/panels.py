@@ -22,6 +22,7 @@ from . import formatting, scene, styles
 from . import view_model as vm
 from .units import mm_to_m
 from .widgets import (
+    Disclosure,
     ErrorBox,
     ReadoutGrid,
     StatusLabel,
@@ -92,23 +93,33 @@ def _combo_key(combo: Any) -> str:
     return "" if combo.count == 0 else str(combo.itemData(combo.currentIndex) or "")
 
 
-def _group(title: str, collapsed: bool = True) -> tuple[Any, Any]:
-    box = ctk.ctkCollapsibleGroupBox()
-    box.title = title
-    box.collapsed = collapsed
-    box.collapsedHeight = 0
-    box.flat = True
-    layout = qt.QVBoxLayout(box)
-    layout.setSpacing(styles.SPACE_2)
+def _group(title: str) -> tuple[Any, Any]:
+    """A closed group for detail on demand, and the layout of its content."""
+    box = Disclosure(title)
+    return box, box.content_layout
 
-    def fit(expanded: bool) -> None:
-        # A collapsed group keeps its margins and would show them as an empty frame.
-        margin = styles.SPACE_2 if expanded else 0
-        layout.setContentsMargins(margin, margin, margin, margin)
 
-    _connect(box, "toggled(bool)", fit)
-    fit(not collapsed)
-    return box, layout
+def _axis_spin(axis: str, tip: str, limit: float, decimals: int, suffix: str = "") -> Any:
+    """A spin box for one component of a vector, named by its axis."""
+    spin = qt.QDoubleSpinBox()
+    spin.setRange(-limit, limit)
+    spin.setDecimals(decimals)
+    spin.setSuffix(suffix)
+    spin.setPrefix(f"{axis} ")
+    spin.setFont(mono_font())
+    spin.setAlignment(qt.Qt.AlignRight)
+    spin.setToolTip(tip)
+    spin.setKeyboardTracking(False)
+    spin.setSizePolicy(qt.QSizePolicy.Ignored, qt.QSizePolicy.Fixed)
+    return spin
+
+
+def _set_silently(spin: Any, value: float) -> None:
+    """Show a value in a spin box without taking it for a choice of the user."""
+    if abs(float(spin.value) - value) > 0.5 * 10.0 ** -int(spin.decimals):
+        blocked = spin.blockSignals(True)
+        spin.setValue(value)
+        spin.blockSignals(blocked)
 
 
 def _mono_text() -> Any:
@@ -339,7 +350,10 @@ class ProjectSection(Section):
                 if key in ("Directory", "Files"):
                     self.fact_labels[key].setCursorPosition(0)
         self.integrity.set_status(
-            project.integrity_level, f"Files {project.integrity_word}", "", view.theme
+            project.integrity_level,
+            f"Project files: {project.integrity_word}",
+            project.integrity_detail,
+            view.theme,
         )
         set_text(self.integrity_detail, project.integrity_detail)
         set_enabled(self.save, allowed["save_project"], "Write the project to disk now")
@@ -388,7 +402,13 @@ class ImportSection(Section):
         self.series = make_table(("Series", "Size", "Readable"))
         self.series.hide()
         self.layout.addWidget(self.series)
+        self.series_detail = make_note()
+        self.layout.addWidget(self.series_detail)
         self.layout.addLayout(button_row(self.list_series, self.import_button))
+        self.outcome = StatusLabel()
+        self.outcome_detail = make_note()
+        self.layout.addWidget(self.outcome)
+        self.layout.addWidget(self.outcome_detail)
         box, layout = _group("Import options")
         self.affine = qt.QComboBox()
         self.unit = qt.QComboBox()
@@ -436,6 +456,20 @@ class ImportSection(Section):
             affine_selection=_combo_key(self.affine),
             unit_override=_combo_key(self.unit),
         )
+
+    def _update_outcome(self, view: PanelView) -> None:
+        """Say how the newest import goes, or why it failed."""
+        running = view.state.active_jobs("volume_import")
+        failure = vm.failed_attempt(view.state, "volume_import", "volumes")
+        if running:
+            message = str(running[0].get("progress_message") or "The import job is running.")
+            self.outcome.set_status(vm.LEVEL_WORKING, "Importing the image", message, view.theme)
+            set_text(self.outcome_detail, message)
+        elif failure:
+            self.outcome.set_status(vm.LEVEL_FAILED, "Import failed", failure, view.theme)
+            set_text(self.outcome_detail, failure)
+        for widget in (self.outcome, self.outcome_detail):
+            widget.setVisible(bool(running or failure))
 
     def _volume_selected(self) -> None:
         self._selected = selected_row_key(self.volumes)
@@ -485,8 +519,9 @@ class ImportSection(Section):
             listing = vm.Permission(False, series_offered.statement)
         set_enabled(self.list_series, listing, "List the DICOM series under the folder")
         series = vm.series_rows(state)
-        if series != self._series_rows:
-            self._series_rows = series
+        listed = (series, state.series is not None)
+        if listed != self._series_rows:
+            self._series_rows = listed
             fill_table(
                 self.series,
                 [
@@ -495,6 +530,13 @@ class ImportSection(Section):
                 ],
             )
             self.series.setVisible(bool(series))
+            reasons = [f"{row.description}: {row.reason}" for row in series if row.reason]
+            text = "\n".join(reasons)
+            if state.series is not None and not series:
+                text = "No DICOM series was found under this folder."
+            set_text(self.series_detail, text)
+        self.series_detail.setVisible(bool(self.series_detail.text) and state.series is not None)
+        self._update_outcome(view)
         known = {row.volume_id for row in rows}
         if self._selected not in known:
             self._selected = next((row.volume_id for row in rows if row.active), None)
@@ -577,15 +619,8 @@ class RegisterSection(Section):
         coordinates.setSpacing(styles.SPACE_1)
         self.phantom_xyz = []
         for axis in "xyz":
-            spin = qt.QDoubleSpinBox()
-            spin.setRange(-1000.0, 1000.0)
-            spin.setDecimals(2)
-            spin.setSuffix(" mm")
-            spin.setPrefix(f"{axis} ")
-            spin.setFont(mono_font())
-            spin.setAlignment(qt.Qt.AlignRight)
-            spin.setToolTip(f"Phantom {axis} coordinate of the landmark, in the phantom frame")
-            spin.setSizePolicy(qt.QSizePolicy.Ignored, qt.QSizePolicy.Fixed)
+            tip = f"Phantom {axis} coordinate of the landmark, in the phantom frame"
+            spin = _axis_spin(axis, tip, 1000.0, 2, " mm")
             coordinates.addWidget(spin, 1)
             self.phantom_xyz.append(spin)
         self.refine = qt.QCheckBox("Refine click to marker centre")
@@ -908,21 +943,26 @@ class RegisterSection(Section):
         registration = vm.registration_view(state, view.now_ns)
         self.registration.setVisible(registration is not None)
         self.matrix_box.setVisible(registration is not None and bool(registration.matrix_lines))
+        status = vm.registration_status(state, view.now_ns)
         if registration is None:
+            # Nothing is stored yet, but a job may be running or may have failed.
+            attempted = status.level in (vm.LEVEL_WORKING, vm.LEVEL_FAILED)
             statement = offered.statement if offered.offered is False else ""
-            set_text(self.registration_facts, statement)
-            self.registration_facts.setVisible(bool(statement))
+            text = status.detail if attempted else statement
+            self.registration.set_status(status.level, status.headline, status.detail, view.theme)
+            self.registration.setVisible(attempted)
+            set_text(self.registration_facts, text)
+            self.registration_facts.setVisible(bool(text))
             return
-        status = registration.status
-        self.registration.set_status(
-            status.level, f"Fiducial registration {status.word}", status.detail, view.theme
-        )
-        lines = [status.detail, f"Fiducial registration error {registration.fre_mm} mm RMS"]
+        self.registration.set_status(status.level, status.headline, status.detail, view.theme)
+        lines = [status.detail]
+        if status.level != vm.LEVEL_VALID:
+            lines.append(f"Fiducial registration error {registration.fre_mm} mm RMS")
         independent = vm.independent_error_view(state)
         if independent is not None and independent.count:
             lines.append(
-                f"Independent error at {independent.count} points: {independent.rms_mm} mm "
-                f"RMS, {independent.max_mm} mm maximum"
+                f"Error at {independent.count} independent points: {independent.rms_mm} mm "
+                f"RMS, {independent.max_mm} mm at most"
             )
         elif independent is not None and independent.absent_reason:
             lines.append(f"No independent error: {independent.absent_reason}")
@@ -944,14 +984,14 @@ class RegisterSection(Section):
         if permission.allowed and not moving:
             permission = vm.Permission(False, "Import a moving image first.")
         set_enabled(self.register_images, permission, "Align the moving image with the reference")
-        summary = vm.image_registration_summary(state)
+        summary = vm.image_registration_summary(state, view.now_ns)
         self.image_registration.setVisible(summary is not None)
         self.image_facts.setVisible(summary is not None)
         self.blend_row.setVisible(len(state.shown_volume_ids) > 1)
         if summary is not None:
             status, facts = summary
             self.image_registration.set_status(
-                status.level, f"Image registration {status.word}", status.detail, view.theme
+                status.level, status.headline, status.detail, view.theme
             )
             set_text(self.image_facts, "\n".join((status.detail, *facts)))
 
@@ -959,6 +999,11 @@ class RegisterSection(Section):
 # --------------------------------------------------------------------------------------
 # Track, Plan, Execute
 # --------------------------------------------------------------------------------------
+
+
+def _versioned(row: Any) -> str:
+    """The source of a transform with its version; live tracking has no version."""
+    return row.source if row.version == formatting.MISSING else f"{row.source} v{row.version}"
 
 
 class _Readouts(qt.QWidget):
@@ -1005,6 +1050,13 @@ class _Readouts(qt.QWidget):
         ]
 
 
+def _framing(state: vm.AppState) -> vm.Permission:
+    """Whether there is a workcell in the 3D view that the camera can be pointed at."""
+    if state.display is None:
+        return vm.Permission(False, "The workcell is not drawn yet. Start tracking first.")
+    return vm.Permission(True)
+
+
 class TrackSection(Section):
     """Navigation setup, camera tracking, the camera image and the frame chain."""
 
@@ -1037,24 +1089,25 @@ class TrackSection(Section):
         self.chain = make_table(("Transform", "Source", "Age", "Validity"), (2,))
         # A name that does not fit keeps both of its frames in sight: T_base…camera.
         self.chain.setTextElideMode(qt.Qt.ElideMiddle)
+        _connect(self.chain, "itemSelectionChanged()", self._chain_selected)
         self.layout.addWidget(self.chain)
+        # The selected row written out: the whole name, the reason and the matrix.
+        self.chain_detail = make_note()
+        self.chain_matrix = _mono_text()
+        self.layout.addWidget(self.chain_detail)
+        self.layout.addWidget(self.chain_matrix)
         self.alignment = make_note()
         self.layout.addWidget(self.alignment)
+        self.frame = _button("Frame scene in 3D", self.controller.frame_scene)
+        self.layout.addWidget(self.frame)
         self.simulation_box, simulation = _group("Simulated camera")
         simulation.addWidget(make_note("Move the phantom along the robot base axes"))
         shift = qt.QHBoxLayout()
         shift.setSpacing(styles.SPACE_1)
         self.shift_mm = []
         for axis in "xyz":
-            spin = qt.QDoubleSpinBox()
-            spin.setRange(-200.0, 200.0)
-            spin.setDecimals(1)
-            spin.setSuffix(" mm")
-            spin.setPrefix(f"{axis} ")
-            spin.setFont(mono_font())
-            spin.setAlignment(qt.Qt.AlignRight)
-            spin.setToolTip(f"Shift along the {axis} axis of base_link, in millimetres")
-            spin.setSizePolicy(qt.QSizePolicy.Ignored, qt.QSizePolicy.Fixed)
+            tip = f"Shift along the {axis} axis of base_link, in millimetres"
+            spin = _axis_spin(axis, tip, 200.0, 1, " mm")
             shift.addWidget(spin, 1)
             self.shift_mm.append(spin)
         simulation.addLayout(shift)
@@ -1067,7 +1120,23 @@ class TrackSection(Section):
         layout.addWidget(self.matrices)
         self.layout.addWidget(self.matrix_box)
         self._rows: Any = None
+        self._chosen_link: str | None = None
         self._camera_shown: Any = None
+
+    def _chain_selected(self) -> None:
+        self._chosen_link = selected_row_key(self.chain)
+        self.controller.changed()
+
+    def _show_link(self, rows: Sequence[vm.ChainRowView]) -> None:
+        """Write out the selected link of the chain; a link that breaks the chain otherwise."""
+        chosen = next((row for row in rows if row.name == self._chosen_link), None)
+        if chosen is None:
+            chosen = next((row for row in rows if row.level != vm.LEVEL_VALID), None)
+        self.chain_detail.setVisible(chosen is not None)
+        self.chain_matrix.setVisible(chosen is not None and bool(chosen.matrix_lines))
+        if chosen is not None:
+            set_text(self.chain_detail, chosen.description)
+            set_text(self.chain_matrix, "\n".join(chosen.matrix_lines))
 
     def _start(self) -> None:
         self.controller.start_tracking(_combo_key(self.source), self.sequence.text)
@@ -1112,7 +1181,9 @@ class TrackSection(Section):
         self.controller.camera_wanted = not self.button.collapsed
         offered = vm.availability(state, "tracking")
         status = vm.tracking_status(state, view.now_ns)
-        self.status.set_status(status.level, f"Tracking {status.word}", status.detail, view.theme)
+        self.status.set_status(status.level, status.headline, status.detail, view.theme)
+        set_enabled(self.frame, _framing(state), "Point the 3D camera at the phantom and the tool")
+        self.frame.setVisible(state.display is not None)
         rows = vm.chain_rows(state.navigation)
         setup = state.setup or {}
         running = state.tracking is not None and state.tracking.running
@@ -1155,6 +1226,7 @@ class TrackSection(Section):
             "drawn at the scene origin and is not aligned with the image.",
         )
         self.alignment.setVisible(bool(self.alignment.text))
+        self._show_link(rows)
         shown = (rows, view.theme.window)
         if shown != self._rows:
             self._rows = shown
@@ -1166,13 +1238,13 @@ class TrackSection(Section):
             }
             fill_table(
                 self.chain,
-                [(row.name, (row.name, row.source, row.age, row.word)) for row in rows],
-                None,
+                [(row.name, (row.name, _versioned(row), row.age, row.word)) for row in rows],
+                self._chosen_link,
                 colors,
             )
             for index, row in enumerate(rows):
-                self.chain.item(index, 0).setToolTip(row.name)
-                self.chain.item(index, 3).setToolTip(row.reason)
+                for column in range(4):
+                    self.chain.item(index, column).setToolTip(row.description)
             self.chain.setVisible(bool(rows))
             blocks = [
                 f"{row.name}\n" + "\n".join(row.matrix_lines) for row in rows if row.matrix_lines
@@ -1185,7 +1257,7 @@ class PlanSection(Section):
     """The navigation state of the selected target and the plan to its standoff pose."""
 
     title = "Plan"
-    error_keys = ("plan",)
+    error_keys = ("plan", "approach")
 
     def build(self) -> None:
         self.target = make_note()
@@ -1196,12 +1268,15 @@ class PlanSection(Section):
         self.base = ReadoutGrid(("x", "y", "z"), "mm")
         self.standoff = make_note()
         self.reasons = make_note()
+        self._build_approach()
         for widget in (
             self.phantom_title,
             self.phantom,
             self.base_title,
             self.base,
+            self.approach,
             self.standoff,
+            self.errors["approach"],
             self.reasons,
         ):
             self.layout.addWidget(widget)
@@ -1211,6 +1286,113 @@ class PlanSection(Section):
         self.layout.addWidget(self.status)
         self.facts = make_note()
         self.layout.addWidget(self.facts)
+        self.frame = _button("Frame scene in 3D", self.controller.frame_scene)
+        self.layout.addWidget(self.frame)
+
+    def _build_approach(self) -> None:
+        """The user's choices for the approach; what is left alone the service decides."""
+        self.approach = qt.QWidget()
+        form = qt.QFormLayout(self.approach)
+        form.setContentsMargins(0, 0, 0, 0)
+        form.setRowWrapPolicy(qt.QFormLayout.WrapLongRows)
+        form.setFieldGrowthPolicy(qt.QFormLayout.AllNonFixedFieldsGrow)
+        self.standoff_mm = qt.QDoubleSpinBox()
+        self.standoff_mm.setDecimals(1)
+        self.standoff_mm.setSingleStep(5.0)
+        self.standoff_mm.setSuffix(" mm")
+        self.speed = qt.QDoubleSpinBox()
+        self.speed.setDecimals(1)
+        self.speed.setSingleStep(5.0)
+        self.speed.setSuffix(" %")
+        # The lowest value stands for no choice: the robot stack then uses its own speed.
+        self.speed.setSpecialValueText("Robot default")
+        for spin in (self.standoff_mm, self.speed):
+            spin.setFont(mono_font())
+            spin.setAlignment(qt.Qt.AlignRight)
+            spin.setKeyboardTracking(False)
+        self.direction = qt.QComboBox()
+        self.direction.addItem("Through nearest surface point", "default")
+        self.direction.addItem("Entered below", "user")
+        self.direction.setSizeAdjustPolicy(qt.QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.direction.setToolTip("The line on which the pointer approaches the target")
+        self.vector = qt.QWidget()
+        row = qt.QHBoxLayout(self.vector)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(styles.SPACE_1)
+        self.direction_xyz = []
+        for axis in "xyz":
+            tip = f"{axis} component of the direction from the target outward, frame phantom"
+            spin = _axis_spin(axis, tip, 1.0, 3)
+            spin.setSingleStep(0.1)
+            row.addWidget(spin, 1)
+            self.direction_xyz.append(spin)
+        form.addRow("Standoff", self.standoff_mm)
+        form.addRow("Direction", self.direction)
+        form.addRow(self.vector)
+        form.addRow("Speed", self.speed)
+        self._standoff_chosen = False
+        _connect(self.standoff_mm, "valueChanged(double)", self._standoff_entered)
+        _connect(self.speed, "valueChanged(double)", lambda _value: self._choose())
+        _connect(self.direction, "activated(int)", self._direction_chosen)
+        for spin in self.direction_xyz:
+            _connect(spin, "valueChanged(double)", lambda _value: self._choose())
+
+    def _standoff_entered(self, _value: float) -> None:
+        self._standoff_chosen = True
+        self._choose()
+
+    def _direction_chosen(self, _index: int) -> None:
+        facts = vm.navigation_facts(self.controller.state)
+        if facts is not None and facts.direction_phantom is not None:
+            # Editing starts from the direction the approach has now.
+            for spin, value in zip(self.direction_xyz, facts.direction_phantom, strict=True):
+                _set_silently(spin, value)
+        self._choose()
+
+    def _entered_direction(self) -> tuple[float, float, float] | None:
+        """The entered direction as a unit vector, or ``None`` when it is zero."""
+        x, y, z = (float(spin.value) for spin in self.direction_xyz)
+        length = (x * x + y * y + z * z) ** 0.5
+        return None if length < 1e-6 else (x / length, y / length, z / length)
+
+    def _choose(self) -> None:
+        """Hand the choices to the controller, which asks the service about them."""
+        entered = _combo_key(self.direction) == "user"
+        direction = self._entered_direction() if entered else None
+        if entered and direction is None:
+            self.controller.changed()  # the note under the fields says what is missing
+            return
+        speed = float(self.speed.value)
+        self.controller.set_plan_options(
+            vm.PlanOptions(
+                standoff_m=mm_to_m(self.standoff_mm.value) if self._standoff_chosen else None,
+                direction=direction,
+                speed=speed / 100.0 if speed > 0.0 else None,
+            )
+        )
+
+    def _update_approach(self, view: PanelView, facts: vm.NavigationFacts | None) -> None:
+        """Show the limits the service states and the values in force."""
+        limits, options = view.state.plan_limits, view.state.plan_options
+        if options == vm.PlanOptions() and self._standoff_chosen:
+            # Another project was opened: nothing is chosen in it yet.
+            self._standoff_chosen = False
+            _set_silently(self.speed, 0.0)
+            self.direction.setCurrentIndex(0)
+        if limits.standoff_max_m is not None:
+            most = limits.standoff_max_m * 1000.0
+            self.standoff_mm.setRange(0.1, most)
+            self.standoff_mm.setToolTip(
+                f"Distance of the pointer tip from the phantom surface, up to {most:g} mm"
+            )
+        most_speed = 100.0 if limits.speed_max is None else limits.speed_max * 100.0
+        self.speed.setRange(0.0, most_speed)
+        self.speed.setToolTip(
+            f"Share of the joint speed limits of the robot, up to {most_speed:g} %"
+        )
+        if not self._standoff_chosen and facts is not None and facts.standoff_m is not None:
+            _set_silently(self.standoff_mm, facts.standoff_m * 1000.0)
+        self.vector.setVisible(_combo_key(self.direction) == "user")
 
     def update(self, view: PanelView) -> None:
         state = view.state
@@ -1238,13 +1420,18 @@ class PlanSection(Section):
             self.phantom.set_values(formatting.align(facts.target_phantom_mm))
         if facts is not None and facts.target_base_mm is not None:
             self.base.set_values(formatting.align(facts.target_base_mm))
+        self.approach.setVisible(target is not None and offered.offered is not False)
+        self._update_approach(view, facts)
         standoff = ""
-        if facts is not None and reachable:
+        if _combo_key(self.direction) == "user" and self._entered_direction() is None:
+            standoff = "Enter a direction with at least one component other than zero."
+        elif facts is not None and reachable and facts.standoff_m is not None:
             standoff = (
-                f"Standoff {facts.standoff_mm} mm from the surface, direction: {facts.direction}"
+                f"The pointer stops {facts.standoff_mm} mm before the surface, on the line "
+                f"{facts.direction}."
             )
             if facts.workspace:
-                standoff += f". {facts.workspace}"
+                standoff += f" {facts.workspace}"
         set_text(self.standoff, standoff)
         self.standoff.setVisible(bool(standoff))
         reasons = "" if facts is None or facts.valid else "\n".join(facts.reasons)
@@ -1252,8 +1439,12 @@ class PlanSection(Section):
         self.reasons.setVisible(bool(reasons))
         set_enabled(self.plan, view.permissions["plan"], "Plan a motion to the standoff pose")
         status = vm.plan_status(state, view.now_ns)
-        self.status.set_status(status.level, f"Plan {status.word}", status.detail, view.theme)
+        self.status.set_status(status.level, status.headline, status.detail, view.theme)
+        set_enabled(self.frame, _framing(state), "Point the 3D camera at the phantom and the tool")
+        self.frame.setVisible(state.display is not None)
         lines = vm.plan_facts(state)
+        if status.level != vm.LEVEL_VALID and status.level != vm.LEVEL_UNAVAILABLE:
+            lines = (status.detail, *(line for line in lines if line not in status.detail))
         set_text(self.facts, "\n".join(lines))
         self.facts.setVisible(bool(lines))
 
@@ -1276,13 +1467,21 @@ class ExecuteSection(Section):
         self.execute = _button("Execute plan", self.controller.execute_plan)
         self.stop = _button("Stop robot", self.controller.stop_robot)
         self.layout.addLayout(button_row(self.execute, self.stop))
+        self.record_title = make_note("Last motion")
+        self.record = make_note()
+        self.layout.addWidget(self.record_title)
+        self.layout.addWidget(self.record)
 
     def update(self, view: PanelView) -> None:
         state = view.state
         offered = vm.availability(state, "robot_execution")
         status = vm.robot_status(state, view.now_ns)
-        self.status.set_status(status.level, f"Robot {status.word}", status.detail, view.theme)
+        self.status.set_status(status.level, status.headline, status.detail, view.theme)
         set_text(self.reasons, status.detail)
+        record = vm.execution_facts(state)
+        set_text(self.record, "\n".join(record))
+        for widget in (self.record_title, self.record):
+            widget.setVisible(bool(record))
         if state.project is None:
             self.show_note("Open or create a project first.")
         elif offered.offered is False:
@@ -1381,6 +1580,9 @@ class ResultsSection(Section):
             self.show_note(f"{lead} {offered.statement}" if offered.offered is False else lead)
         else:
             self.show_note(offered.statement if offered.offered is False else "")
+        failure = vm.failed_attempt(state, "report", "reports")
+        if failure:
+            self.show_note(f"The last report could not be made. {failure}")
         shown = (comparison, view.theme.window)
         if shown != self._comparison_rows:
             self._comparison_rows = shown

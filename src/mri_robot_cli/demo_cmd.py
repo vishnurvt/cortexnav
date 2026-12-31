@@ -33,10 +33,21 @@ def _checkout() -> Path:
 
 
 def demo_command(
-    headless: Annotated[
+    interactive: Annotated[
         bool,
-        typer.Option("--headless", help="Run without any window. This is the default."),
-    ] = True,
+        typer.Option(
+            "--interactive/--headless",
+            help="Work through the 3D Slicer module, with RViz beside it, or run without any "
+            "window (the default).",
+        ),
+    ] = False,
+    record: Annotated[
+        bool,
+        typer.Option(
+            "--record",
+            help="Run the windows on a private screen and film them (implies --interactive).",
+        ),
+    ] = False,
     out: Annotated[
         Path | None,
         typer.Option("--out", help="Folder for the summary; artifacts/evidence by default."),
@@ -75,7 +86,7 @@ def demo_command(
     ] = None,
     keep_running: Annotated[
         bool,
-        typer.Option("--keep-running", help="Leave the service and the robot running at the end."),
+        typer.Option("--keep-running", help="Leave everything running at the end."),
     ] = False,
     json_mode: JsonOption = False,
 ) -> None:
@@ -84,11 +95,11 @@ def demo_command(
     Starts the service and the simulated robot when they are not running, imports two
     phantom images, registers them, tracks the phantom, plans and executes real motions,
     refuses a stale plan, stops a motion, restarts the service and renders the report.
+    With --interactive the user's part is done with the controls of the Slicer module.
     What the command started is stopped at the end. Exit codes: 0 when every step
     succeeded, 1 when a step failed or the run was interrupted, 69 when a prerequisite is
     missing.
     """
-    del headless  # the only form there is; the option states it in scripts
     with handled(json_mode):
         # The service's packages are loaded only here, so other commands start without them.
         from mri_robot_cli.demo.context import DemoOptions
@@ -119,6 +130,8 @@ def demo_command(
             ros_domain=domain,
             bridge_url=bridge_url,
             keep_running=keep_running,
+            form="interactive" if interactive or record else "headless",
+            record=record,
         )
 
         def show(result: StepResult) -> None:
@@ -147,7 +160,8 @@ def demo_command(
         lines += [f"clean-up problem: {problem}" for problem in summary.cleanup_problems]
         if keep_running:
             lines += [
-                f"left running: {process.name} on port {process.port}"
+                f"left running: {process.name} on "
+                + (f"display {process.display}" if process.port is None else f"port {process.port}")
                 for process in summary.processes
                 if process.started_by_demo and not process.stopped
             ]

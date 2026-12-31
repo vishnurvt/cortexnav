@@ -88,6 +88,9 @@ The module is built from native Slicer and Qt controls and follows whichever Sli
 | Standoff pose | `#F08A3C` | Markups and TCP glyph |
 | Phantom surface | `#9AA7B1` at 30% opacity | Model |
 | Robot | `#C9CED3` | Model |
+| Other navigation target | `#DADFE4` on dark views | Markups; neutral, so that only the selected target carries the accent |
+| Workcell | `#6E747C` at 35% opacity | Table, camera and mounts; context that must not compete with the phantom |
+| 3D view background | `#1E2126` | The same as in RViz; the user's own background, box and axis labels come back when the module's scene is closed |
 | Spacing | 4 px grid: 4, 8, 12, 16, 24 | Panel layout |
 | Numeric font | The platform's monospace (`QFontDatabase.FixedFont`) | Readouts and tables |
 | Report width | 960 px maximum | HTML report |

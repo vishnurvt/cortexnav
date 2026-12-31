@@ -16,6 +16,7 @@ from collections.abc import Callable
 from typing import Any
 
 from .api_client import ApiError
+from .clock import monotonic_ns, seconds_between
 
 __all__ = ["CODE_MODULE_ERROR", "MainThreadQueue", "TaskRunner"]
 
@@ -27,19 +28,42 @@ class MainThreadQueue:
 
     def __init__(self) -> None:
         self._items: queue.Queue[Callable[[], None]] = queue.Queue()
+        self._latest: dict[str, Callable[[], None]] = {}
+        self._lock = threading.Lock()
 
     def put(self, item: Callable[[], None]) -> None:
         """Queue ``item`` for the next drain."""
         self._items.put(item)
 
-    def drain(self, limit: int = 500) -> int:
+    def put_latest(self, key: str, item: Callable[[], None]) -> None:
+        """Queue ``item`` in place of an item of the same ``key`` that has not run yet.
+
+        For news that only counts while it is the newest, such as a tracked pose: however
+        fast it arrives, at most one item of a key waits.
+        """
+        with self._lock:
+            waiting = key in self._latest
+            self._latest[key] = item
+        if not waiting:
+            self._items.put(lambda: self._run_latest(key))
+
+    def _run_latest(self, key: str) -> None:
+        with self._lock:
+            item = self._latest.pop(key)
+        item()
+
+    def drain(self, limit: int = 500, budget_s: float | None = None) -> int:
         """Run up to ``limit`` queued callables in order; return how many ran.
 
-        Call this on the main thread only. The limit keeps one drain short when many
-        results arrive at once; the rest runs on the next drain.
+        Call this on the main thread only. ``limit``, and ``budget_s`` seconds when it is
+        given, keep one drain short however fast new items arrive; the rest runs on the
+        next drain. One item always runs.
         """
-        done = 0
+        done, started_ns = 0, monotonic_ns()
         while done < limit:
+            spent = budget_s is not None and done > 0
+            if spent and seconds_between(started_ns, monotonic_ns()) >= (budget_s or 0.0):
+                break
             try:
                 item = self._items.get_nowait()
             except queue.Empty:

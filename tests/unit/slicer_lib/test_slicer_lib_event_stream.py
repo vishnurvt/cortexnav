@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+import time
 from typing import Any
 
 import pytest
@@ -384,6 +385,36 @@ def _drain_until(queue: MainThreadQueue, done: Any, timeout_s: float = 10.0) -> 
         if monotonic_ns() > deadline:
             raise AssertionError("the expected results did not arrive")
         threading.Event().wait(0.005)
+
+
+def test_of_news_that_replaces_itself_only_the_newest_runs() -> None:
+    queue = MainThreadQueue()
+    seen: list[Any] = []
+    for number in range(1000):
+        queue.put_latest("pose", lambda number=number: seen.append(number))
+    queue.put(lambda: seen.append("answer"))
+    assert queue.pending() == 2
+    assert queue.drain() == 2
+    assert seen == [999, "answer"]
+    queue.put_latest("pose", lambda: seen.append(1000))  # a new one after that is queued again
+    assert queue.drain() == 1
+    assert seen[-1] == 1000
+
+
+def test_a_drain_ends_in_time_although_every_item_brings_the_next() -> None:
+    queue = MainThreadQueue()
+    ran: list[int] = []
+
+    def slow() -> None:
+        time.sleep(0.02)
+        ran.append(1)
+        queue.put(slow)
+
+    queue.put(slow)
+    started = time.monotonic()
+    queue.drain(budget_s=0.05)
+    assert time.monotonic() - started < 1.0
+    assert 1 <= len(ran) <= 4
 
 
 def test_results_are_applied_only_by_the_thread_that_drains() -> None:

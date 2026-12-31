@@ -63,8 +63,8 @@ def test_module_loads_shows_its_states_and_creates_a_project(
     assert result["project_facts"]["Identifier"] == project_id
     assert result["project_facts"]["Directory"] == stored["path"]
     assert result["project_facts"]["Contents"] == "Nothing stored yet"
-    assert result["strip_words_with_project"]["registration"] == "none"
-    assert result["strip_words_with_project"]["plan"] == "no plan"
+    assert result["strip_words_with_project"]["registration"] == "not registered"
+    assert result["strip_words_with_project"]["plan"] == "none yet"
     assert result["connection_with_project"] == "Service connected \u00b7 live updates on"
     states = result["states_with_project"]
     # The service of this test runs no import handler; the module says so from what the

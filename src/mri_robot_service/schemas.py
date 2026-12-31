@@ -206,10 +206,17 @@ class ClockStatus(ApiModel):
 
 
 class JobKindCapability(ApiModel):
-    """One job kind and whether this service can run it."""
+    """One job kind and whether this service queues jobs of it."""
 
     kind: JobKind
-    available: bool = Field(description="True when a handler is registered for the kind.")
+    available: bool = Field(
+        description="True when this service can queue a job of the kind. False with a `note` "
+        "means that the work is offered in another way."
+    )
+    note: str = Field(
+        default="",
+        description="How the work is done when it is not done by a job; empty otherwise.",
+    )
 
 
 class ImagingCapabilities(ApiModel):

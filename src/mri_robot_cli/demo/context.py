@@ -14,17 +14,18 @@ from typing import Any, Final, Literal, TypeVar
 import numpy as np
 from numpy.typing import NDArray
 
+from mri_robot_cli.demo.actions import DemoActions, ServiceActions, pose_body
 from mri_robot_cli.demo.client import ServiceClient, wait_until
 from mri_robot_cli.demo.interrupts import InterruptGuard
 from mri_robot_cli.demo.kinematics import UrdfChain
 from mri_robot_cli.demo.manifest import DemoManifest, MotionSpeed
 from mri_robot_cli.demo.processes import RobotStack, ServiceProcess
 from mri_robot_cli.demo.results import StepRecorder
+from mri_robot_cli.demo.window import DemoWindow
 from mri_robot_core.errors import CortexNavError, ErrorCode
 from mri_robot_core.geometry import pointing_error_m, tcp_endpoint_error, transform_delta
 from mri_robot_core.models import (
     FRAME_BASE_LINK,
-    FRAME_PHANTOM,
     FRAME_POINTER_TIP,
     Point,
     Transform,
@@ -42,9 +43,6 @@ __all__ = [
 T = TypeVar("T")
 Matrix = NDArray[np.float64]
 
-IMPORT_TIMEOUT_S: Final = 180.0
-REGISTRATION_TIMEOUT_S: Final = 600.0
-PLAN_TIMEOUT_S: Final = 120.0
 MOTION_TIMEOUT_S: Final = 180.0
 TRACKING_TIMEOUT_S: Final = 60.0
 REST_OBSERVATION_S: Final = 0.5
@@ -68,6 +66,9 @@ class StepSkippedError(Exception):
 class DemoOptions:
     """How the demonstration was started. ``None`` lets it choose a free port or domain.
 
+    ``record`` runs the windows of the interactive form on a private virtual screen and
+    films it; without it they open on the display of the session.
+
     ``bridge_url`` names a robot bridge that already runs; the demonstration then neither
     starts nor stops a robot stack.
     """
@@ -84,15 +85,7 @@ class DemoOptions:
     bridge_url: str | None = None
     keep_running: bool = False
     form: Literal["headless", "interactive"] = "headless"
-
-
-def pose_body(T_base_link_from_phantom: Matrix) -> dict[str, Any]:
-    """The request body of a phantom pose, metres."""
-    return {
-        "parent_frame": FRAME_BASE_LINK,
-        "child_frame": FRAME_PHANTOM,
-        "matrix": [[float(value) for value in row] for row in T_base_link_from_phantom],
-    }
+    record: bool = False
 
 
 @dataclass
@@ -105,6 +98,8 @@ class DemoContext:
     service: ServiceProcess
     stack: RobotStack
     note: Callable[[str], None] = lambda _message: None
+    actions: DemoActions = field(default_factory=ServiceActions)
+    slicer: DemoWindow | None = None
 
     client: ServiceClient | None = None
     bridge: BridgeClient | None = None
@@ -114,8 +109,12 @@ class DemoContext:
     project_id: str = ""
     project_dir: Path | None = None
     image_manifest: dict[str, Any] = field(default_factory=dict)
+    ids: dict[str, str] = field(default_factory=dict)
+    """The id in the project of each volume, target, registration and report of the manifest,
+    where the service chose another one than the manifest names."""
     refined_m: dict[str, dict[str, Matrix]] = field(default_factory=dict)
-    """Refined fiducial positions by volume id and fiducial id, in the volume's frame."""
+    """Refined fiducial positions by volume and fiducial of the manifest, in the volume's
+    frame."""
     design_target_m: dict[str, Matrix] = field(default_factory=dict)
     phantom_pose: Matrix = field(default_factory=lambda: np.eye(4))
     """The declared ``T_base_link_from_phantom`` of the simulated phantom."""
@@ -145,6 +144,15 @@ class DemoContext:
             )
         return self.bridge
 
+    @property
+    def window(self) -> DemoWindow:
+        """The Slicer window; an error in the form without windows."""
+        if self.slicer is None:
+            raise CortexNavError(
+                ErrorCode.INVALID_STATE, "This form of the demonstration has no window.", "slicer"
+            )
+        return self.slicer
+
     def connect(self) -> None:
         """Open a client for the service's present address."""
         if self.client is not None:
@@ -154,6 +162,45 @@ class DemoContext:
     def project_path(self, path: str = "") -> str:
         """An API path below the demonstration's project."""
         return f"/projects/{self.project_id}{path}"
+
+    def id_of(self, name: str) -> str:
+        """The id in the project of something the manifest names."""
+        return self.ids.get(name, name)
+
+    def named(self, value: Any) -> Any:
+        """A text, or a list of texts, with ids of this run written as in the manifest."""
+        if isinstance(value, list):
+            return [self.named(item) for item in value]
+        text = str(value)
+        for name, chosen in self.ids.items():
+            text = text.replace(chosen, name)
+        return text
+
+    def localize(self, volume_id: str, click: dict[str, Any]) -> dict[str, Any]:
+        """Refine a simulated click in an image to the centre of its marker."""
+        found: dict[str, Any] = self.api.post(
+            self.project_path("/fiducials/localize"),
+            {
+                "volume_id": volume_id,
+                "frame": self.click_frame(volume_id, click),
+                "position_m": click["position_m"],
+                "id": click["id"],
+                "label": click["label"],
+                "radius_m": self.manifest.fiducials.search_radius_m,
+            },
+        )["localization"]
+        if not found["converged"]:
+            raise CortexNavError(
+                ErrorCode.INVALID_STATE,
+                f"The search for the marker of {click['id']} did not settle.",
+                f"volume:{volume_id}",
+            )
+        return found
+
+    def click_frame(self, volume_id: str, marked: dict[str, Any]) -> str:
+        """The frame of a simulated annotation, with the id its volume has in the project."""
+        frame = str(marked["frame"])
+        return f"image_moving:{volume_id}" if frame.startswith("image_moving:") else frame
 
     # ------------------------------------------------------------------ tracking
 
@@ -230,17 +277,13 @@ class DemoContext:
 
     def request_plan(self, target_id: str, speed: MotionSpeed) -> dict[str, Any]:
         """Plan a motion to a target's standoff pose and return the stored plan's view."""
-        submitted = self.api.post(
-            self.project_path("/robot/plans"),
-            {"target_id": target_id, **speed.model_dump()},
-        )
-        self.api.wait_for_job(submitted["job"], timeout_s=PLAN_TIMEOUT_S)
-        view = self.plan_view(submitted["plan_id"])
+        plan_id = self.actions.plan(self, target_id, speed)
+        view = self.plan_view(plan_id)
         if view["plan"]["state"] != "READY":
             raise CortexNavError(
                 ErrorCode.INVALID_STATE,
                 f"The planning job succeeded, but the plan is {view['plan']['state']}.",
-                f"robot_plan:{submitted['plan_id']}",
+                f"robot_plan:{plan_id}",
             )
         return view
 
@@ -249,11 +292,11 @@ class DemoContext:
         view: dict[str, Any] = self.api.get(self.project_path(f"/robot/plans/{plan_id}"))
         return view
 
-    def start_motion(self, plan_id: str) -> None:
-        """Ask the service to execute a plan; a refusal raises its reason."""
+    def start_motion(self, plan_id: str, actions: DemoActions | None = None) -> None:
+        """Have a plan executed; a refusal raises its reason."""
         self.motion_may_run = True
         try:
-            self.api.post(self.project_path(f"/robot/plans/{plan_id}/execute"))
+            (actions or self.actions).execute(self, plan_id)
         except CortexNavError as error:
             if error.affected != "service":  # the service answered: nothing was started
                 self.motion_may_run = False

@@ -41,8 +41,9 @@ from mri_robot_cli.demo.results import (
     StepStatus,
     compare_summaries,
 )
-from mri_robot_cli.demo.runner import STEPS, DemoSession, DemoStep
+from mri_robot_cli.demo.runner import STEPS, WINDOW_STEPS, DemoSession, DemoStep
 from mri_robot_cli.demo.steps_data import start_service
+from mri_robot_cli.demo.window import DemoWindow, window_problem
 from mri_robot_cli.demo_cmd import EXIT_BLOCKED
 from mri_robot_core.errors import CortexNavError, ErrorCode
 
@@ -221,6 +222,32 @@ def test_a_state_directory_inside_the_checkout_is_refused(
 
 def test_the_named_steps_are_the_whole_workflow_in_order() -> None:
     assert [step.id for step in STEPS] == STEP_IDS
+
+
+def test_the_window_adds_its_own_steps_and_leaves_the_others_as_they_are() -> None:
+    added = ["window", "window_capture", "recording"]
+    ids = [step.id for step in WINDOW_STEPS]
+    assert [name for name in ids if name not in added] == STEP_IDS
+    assert ids.index("window") == ids.index("fixtures") + 1
+    assert ids.index("window_capture") == ids.index("rviz_capture") + 1
+    assert ids[-1] == "recording"
+
+
+def test_a_missing_display_is_named_and_a_private_screen_needs_none(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("DISPLAY", raising=False)
+    assert "DISPLAY is not set" in str(window_problem(record=False))
+    monkeypatch.setenv("DISPLAY", ":4093")
+    assert "does not answer" in str(window_problem(record=False))
+    monkeypatch.setenv("PATH", "")
+    assert "Xvfb" in str(window_problem(record=True))
+
+
+def test_a_window_that_is_gone_ends_the_wait_for_its_answer(tmp_path: Path) -> None:
+    window = DemoWindow(REPOSITORY, tmp_path, tmp_path, InterruptGuard())
+    with pytest.raises(CortexNavError, match="window was closed"):
+        window.ask("connect", timeout_s=5.0)
 
 
 def test_a_front_end_can_run_one_step_at_a_time(tmp_path: Path) -> None:

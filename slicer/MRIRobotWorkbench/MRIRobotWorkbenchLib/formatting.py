@@ -18,12 +18,14 @@ from .units import MM_PER_M
 __all__ = [
     "MISSING",
     "age",
+    "age_ms",
     "align",
     "angle_deg",
     "byte_size",
     "fixed",
     "index",
     "length_mm",
+    "limit_ms",
     "matrix_lines",
     "percent",
     "point_mm",
@@ -99,6 +101,25 @@ def age(seconds: float | None) -> str:
     if minutes < 120.0:
         return f"{minutes:.0f} min"
     return f"{minutes / 60.0:.1f} h"
+
+
+def limit_ms(limit_s: float) -> str:
+    """Format an age limit given in seconds as milliseconds, with every digit it has."""
+    return f"{limit_s * 1000.0:.10g}"
+
+
+def age_ms(age_s: float, limit_s: float) -> str:
+    """Format an age in milliseconds so that the number never contradicts its limit.
+
+    Both arguments are seconds. An age above the limit is rounded up and any other age
+    down to a whole millisecond, so that 250.3 ms against a limit of 250 ms reads 251 and
+    249.7 ms reads 249.
+    """
+    value = max(0.0, age_s) * 1000.0
+    if age_s > limit_s:
+        # With a limit that is not a whole number the next whole number is above it too.
+        return str(math.ceil(value))
+    return str(math.floor(value))
 
 
 def byte_size(size_bytes: int | None) -> str:

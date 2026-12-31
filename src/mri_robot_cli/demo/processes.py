@@ -333,12 +333,14 @@ class RobotStack:
     def __init__(self, checkout: Path, home: Path, guard: InterruptGuard) -> None:
         self.record: StackRecord | None = None
         self.started_here = False
+        self.display_environment: dict[str, str] = {}
+        """Variables for a screen of the caller's; RViz then draws there."""
         self._checkout = checkout
         self._home = home
         self._guard = guard
 
     def _environment(self) -> dict[str, str]:
-        environment = dict(os.environ)
+        environment = {**os.environ, **self.display_environment}
         environment["CORTEXNAV_HOME"] = str(self._home)
         prefix = location("CORTEXNAV_ROS_PREFIX", root=self._checkout).path
         if prefix is not None:

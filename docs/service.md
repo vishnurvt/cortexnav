@@ -471,8 +471,10 @@ No other change is possible; the database layer refuses it. `SUCCEEDED`, `FAILED
 history with the reason of each change.
 
 The kinds this service runs are `volume_import`, `point_registration`, `image_registration`,
-`report` and `robot_plan`. `GET /capabilities` lists every kind with whether a handler is
-registered for it.
+`report` and `robot_plan`. `GET /capabilities` lists every kind with whether this service
+queues jobs of it. `robot_execution` is listed as not available as a job: a motion is
+supervised by the service itself while it runs. The entry's `note` names the routes that run
+and stop it, `POST .../robot/plans/{plan_id}/execute` and `POST .../robot/stop`.
 
 ### The job log
 
@@ -746,7 +748,8 @@ more than files, a committer that stores it.
 6. Test it through the running service: success with committed outputs, a structured
    failure, cancellation in the middle of the computation, and a rerun.
 
-`GET /capabilities` lists every job kind and whether a handler is registered for it.
+`GET /capabilities` lists every job kind with `available`, true when a handler is registered
+for it, and `note`, which says how the work is done when it is not done by a job.
 
 ## Routes
 

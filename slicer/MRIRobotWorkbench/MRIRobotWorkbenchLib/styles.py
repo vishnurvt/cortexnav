@@ -24,11 +24,14 @@ __all__ = [
     "COLOR_SURFACE_POINT",
     "COLOR_TARGET_UNSELECTED",
     "COLOR_VALID",
+    "COLOR_VIEW_BACKGROUND",
+    "COLOR_WORKCELL",
     "ICON_CONTRAST",
     "ICON_SIZE_PX",
     "ICON_STROKE_PX",
     "LEGEND",
     "OPACITY_PHANTOM",
+    "OPACITY_WORKCELL",
     "SPACE_1",
     "SPACE_2",
     "SPACE_3",
@@ -73,6 +76,11 @@ COLOR_STANDOFF = "#F08A3C"
 COLOR_PHANTOM = "#9AA7B1"
 COLOR_ROBOT = "#C9CED3"
 OPACITY_PHANTOM = 0.3
+# The bench around the phantom: there for orientation, never competing with it.
+COLOR_WORKCELL = "#6E747C"
+OPACITY_WORKCELL = 0.35
+COLOR_VIEW_BACKGROUND = "#1E2126"
+"""Background of the 3D view while the workcell is drawn; the robot's own view uses it too."""
 
 LEGEND: tuple[tuple[str, str], ...] = (
     ("Selected target, pointer ray", ACCENT_ON_DARK),
@@ -83,7 +91,8 @@ LEGEND: tuple[tuple[str, str], ...] = (
     ("Surface point", COLOR_SURFACE_POINT),
     ("Standoff pose (commanded tool tip)", COLOR_STANDOFF),
     ("Phantom surface", COLOR_PHANTOM),
-    ("Robot", COLOR_ROBOT),
+    ("Robot tool and its axis", COLOR_ROBOT),
+    ("Workcell", COLOR_WORKCELL),
 )
 """What each scene colour means, in the order the legend lists them.
 

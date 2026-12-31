@@ -21,6 +21,7 @@ from . import formatting, styles
 from . import view_model as vm
 
 __all__ = [
+    "Disclosure",
     "ErrorBox",
     "ReadoutGrid",
     "StatusLabel",
@@ -195,6 +196,42 @@ class StatusLabel(qt.QWidget):
     def word(self) -> str:
         """The word currently shown."""
         return str(self._word.text)
+
+
+class Disclosure(qt.QWidget):
+    """A titled group that opens and closes: only its title takes space while closed."""
+
+    def __init__(self, title: str) -> None:
+        super().__init__()
+        self._toggle = qt.QToolButton()
+        self._toggle.setText(title)
+        self._toggle.setCheckable(True)
+        self._toggle.setAutoRaise(True)
+        self._toggle.setToolButtonStyle(qt.Qt.ToolButtonTextBesideIcon)
+        self._toggle.setSizePolicy(qt.QSizePolicy.Preferred, qt.QSizePolicy.Fixed)
+        self._content = qt.QWidget()
+        self.content_layout = qt.QVBoxLayout(self._content)
+        self.content_layout.setContentsMargins(styles.SPACE_4, 0, 0, styles.SPACE_1)
+        self.content_layout.setSpacing(styles.SPACE_2)
+        layout = qt.QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(styles.SPACE_1)
+        layout.addWidget(self._toggle, 0, qt.Qt.AlignLeft)
+        layout.addWidget(self._content)
+        self._toggle.connect("toggled(bool)", self._show)
+        self._show(False)
+
+    def _show(self, opened: bool) -> None:
+        self._toggle.setArrowType(qt.Qt.DownArrow if opened else qt.Qt.RightArrow)
+        self._content.setVisible(opened)
+
+    def set_open(self, opened: bool) -> None:
+        """Open or close the group."""
+        self._toggle.setChecked(opened)
+
+    def is_open(self) -> bool:
+        """Whether the content is shown."""
+        return bool(self._toggle.checked)
 
 
 class ErrorBox(qt.QFrame):
@@ -392,6 +429,17 @@ class StatusStrip(qt.QFrame):
         grid.setColumnStretch(0, 1)
         grid.setColumnStretch(1, 1)
 
+        self.notice_icon = qt.QLabel()
+        self.notice_icon.setFixedSize(styles.ICON_SIZE_PX, styles.ICON_SIZE_PX)
+        self.notice_text = make_note()
+        self.notice = qt.QWidget()
+        notice_row = qt.QHBoxLayout(self.notice)
+        notice_row.setContentsMargins(0, 0, 0, 0)
+        notice_row.setSpacing(styles.SPACE_2)
+        notice_row.addWidget(self.notice_icon, 0, qt.Qt.AlignTop)
+        notice_row.addWidget(self.notice_text, 1)
+        self.notice.hide()
+
         self.connection = StatusLabel()
         self.reconnect = qt.QPushButton("Reconnect")
         self.reconnect.setToolTip("Try to reach the service again now")
@@ -423,8 +471,27 @@ class StatusStrip(qt.QFrame):
         layout.setContentsMargins(styles.SPACE_2, styles.SPACE_2, styles.SPACE_2, styles.SPACE_2)
         layout.setSpacing(styles.SPACE_2)
         layout.addLayout(grid)
+        layout.addWidget(self.notice)
         layout.addLayout(connection_row)
         layout.addWidget(self.job_row)
+
+    def _show_notice(self, notice: vm.Status | None, theme: Theme) -> None:
+        if notice is None:
+            self.notice.hide()
+            return
+        text = f"{notice.headline}. {notice.detail}"
+        if self.notice_text.text != text or self.notice.isHidden():
+            color = styles.status_color(
+                notice.level, theme.window, theme.disabled, styles.ICON_CONTRAST
+            )
+            self.notice_icon.setPixmap(status_pixmap(notice.level, color))
+            set_text(self.notice_text, text)
+            self.notice.show()
+        # A wrapped label guesses its height; it gets what its text needs at its width.
+        width = self.notice_text.width
+        needed = self.notice_text.heightForWidth(width) if width > 0 else 0
+        if needed > 0 and self.notice_text.height != needed:
+            self.notice_text.setFixedHeight(needed)
 
     def show_state(
         self,
@@ -433,8 +500,13 @@ class StatusStrip(qt.QFrame):
         job: vm.JobRow | None,
         cancel: vm.Permission,
         theme: Theme,
+        notice: vm.Status | None = None,
     ) -> None:
-        """Show the four statuses, the connection and the newest running job."""
+        """Show the four statuses, the connection and the newest running job.
+
+        ``notice`` is a result that is no longer valid; its reason is written out.
+        """
+        self._show_notice(notice, theme)
         for status in statuses:
             self.cells[status.key].set_status(status.level, status.word, status.detail, theme)
         text = f"Service {connection.word}"

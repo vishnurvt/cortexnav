@@ -18,6 +18,9 @@ FIXTURES_ARGS ?=
 ROBOT_ARGS ?=
 SLICER_ARGS ?=
 DEMO_ARGS ?=
+# The demonstration opens Slicer and RViz when the session has a display. DEMO_ARGS comes
+# after this, so DEMO_ARGS=--headless or DEMO_ARGS=--record chooses otherwise.
+DEMO_FORM ?= $(if $(DISPLAY),--interactive,--headless)
 BENCHMARK_ARGS ?=
 VERIFY_ARGS ?=
 # quick (a few minutes) or full (every declared case)
@@ -39,7 +42,7 @@ help:
 	@echo "  make test-robot        robot and system tests (tests/robot, tests/system; need ROS 2 Humble)"
 	@echo "  make slicer-up         start 3D Slicer with the CortexNav module (needs a Slicer binary)"
 	@echo "  make test-slicer       tests inside the real 3D Slicer (tests/slicer; need Slicer and Xvfb)"
-	@echo "  make demo              the end-to-end demonstration (cortexnav demo)"
+	@echo "  make demo              the end-to-end demonstration, with Slicer and RViz when a display exists"
 	@echo "  make benchmark         benchmark suites; BENCHMARK_MODE=quick (default) or full"
 	@echo "  make report            render the reports again from the tables in artifacts/evidence"
 	@echo "  make verify            every acceptance level in order: passed, failed or blocked"
@@ -81,7 +84,7 @@ test-slicer:
 	$(IN_ENV) python -m pytest tests/slicer $(PYTEST_ARGS)
 
 demo:
-	$(IN_ENV) cortexnav demo $(DEMO_ARGS)
+	$(IN_ENV) cortexnav demo $(DEMO_FORM) $(DEMO_ARGS)
 
 benchmark:
 	$(IN_ENV) cortexnav benchmark --$(BENCHMARK_MODE) $(BENCHMARK_ARGS)

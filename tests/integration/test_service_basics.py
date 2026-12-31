@@ -134,6 +134,19 @@ def test_capabilities_describe_the_installation(plain_service, shared_services):
     assert body["limits"]["event_payload_max_bytes"] == 65536
 
 
+def test_capabilities_say_how_a_motion_is_run_since_it_is_not_a_job(plain_service):
+    kinds = {item["kind"]: item for item in plain_service.ok("GET", "/capabilities")["job_kinds"]}
+    motion = kinds["robot_execution"]
+    assert motion["available"] is False
+    routes = plain_service.ok("GET", "/openapi.json")["paths"]
+    named = re.findall(r"POST (/\S+?)(?=[\s.]*(?:\s|$))", motion["note"])
+    assert len(named) == 2
+    for path in named:
+        assert "post" in routes[path], path
+    # Every kind that is queued as a job needs no such note.
+    assert all(item["note"] == "" for item in kinds.values() if item["available"])
+
+
 def test_capabilities_only_claim_what_a_handler_is_registered_for(plain_service, service):
     plain = plain_service.ok("GET", "/capabilities")
     # The installed service imports images, registers them and renders reports.

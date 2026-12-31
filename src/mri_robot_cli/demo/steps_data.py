@@ -14,8 +14,6 @@ from typing import Any, Final
 import numpy as np
 
 from mri_robot_cli.demo.context import (
-    IMPORT_TIMEOUT_S,
-    REGISTRATION_TIMEOUT_S,
     DemoBlockedError,
     DemoContext,
     Matrix,
@@ -23,6 +21,7 @@ from mri_robot_cli.demo.context import (
 from mri_robot_cli.demo.kinematics import UrdfChain
 from mri_robot_cli.demo.processes import HOST, choose_domain, choose_port, port_in_use
 from mri_robot_cli.demo.results import StepRecorder
+from mri_robot_cli.demo.window import window_problem
 from mri_robot_cli.doctor import DoctorContext, run_checks
 from mri_robot_cli.fixtures_cmd import run_fixtures
 from mri_robot_core.errors import CortexNavError, ErrorCode
@@ -89,6 +88,9 @@ def check_prerequisites(ctx: DemoContext, rec: StepRecorder) -> str:
     needed = _PYTHON_NEEDS + (() if options.bridge_url is not None else _ROBOT_NEEDS)
     if options.form == "interactive":
         needed += ("slicer",)
+        problem = window_problem(record=options.record)
+        if problem is not None:
+            raise DemoBlockedError([problem])
     checks = {check.id: check for check in run_checks(DoctorContext(checkout=options.checkout))}
     missing = [checks[name] for name in needed if checks[name].status == "missing"]
     for name in needed:
@@ -158,6 +160,15 @@ def start_service(ctx: DemoContext, rec: StepRecorder) -> str:
     return f"service {'found' if found else 'started'} on port {ctx.service.port}"
 
 
+def _rviz_display(ctx: DemoContext) -> str | None:
+    """Where RViz opens: beside the Slicer window, or on a private screen of its own."""
+    if ctx.options.form == "interactive":
+        if ctx.options.record:
+            ctx.stack.display_environment = ctx.window.open_screen()
+        return "--rviz"
+    return None if ctx.capture_problem else "--headless-display"
+
+
 def start_robot_stack(ctx: DemoContext, rec: StepRecorder) -> str:
     """Use the robot stack that runs, or start one, and read the robot's description."""
     options, choice = ctx.options, ctx.manifest.service
@@ -178,7 +189,7 @@ def start_robot_stack(ctx: DemoContext, rec: StepRecorder) -> str:
             domain=domain,
             port=port,
             timeout_s=choice.robot_start_timeout_s,
-            display=None if ctx.capture_problem else "--headless-display",
+            display=_rviz_display(ctx),
         )
     record = ctx.stack.record
     if own and record is not None and record.port != port:
@@ -262,7 +273,7 @@ def _corners(affine: Any, shape: Any) -> Matrix:
 
 def import_volumes(ctx: DemoContext, rec: StepRecorder) -> str:
     """Create the project and import both volumes, each from its own file format."""
-    project = ctx.api.post("/projects", {"name": ctx.manifest.project_name})
+    project = ctx.actions.create_project(ctx, ctx.manifest.project_name)
     ctx.project_id, ctx.project_dir = project["id"], Path(project["path"])
     rec.reference("project_id", ctx.project_id)
     folder = ctx.options.data_dir / _OBSERVATION
@@ -270,21 +281,11 @@ def import_volumes(ctx: DemoContext, rec: StepRecorder) -> str:
     for role, choice in (("fixed", choices.fixed), ("moving", choices.moving)):
         entry = _volume_entry(ctx, choice.volume_id)
         source = entry[choice.source_format]
-        job = ctx.api.post(
-            ctx.project_path("/volumes/import"),
-            {
-                "path": str(
-                    folder / source["directory" if choice.source_format == "dicom" else "path"]
-                ),
-                "role": role,
-                "volume_id": choice.volume_id,
-                "label": entry["label"],
-                "data_origin": entry["data_origin"],
-            },
-        )
-        done = ctx.api.wait_for_job(job, timeout_s=IMPORT_TIMEOUT_S)
-        rec.reference(f"{role}_job_id", done["id"])
-        view = ctx.api.get(ctx.project_path(f"/volumes/{choice.volume_id}"))
+        path = folder / source["directory" if choice.source_format == "dicom" else "path"]
+        stored_id, job_id = ctx.actions.import_volume(ctx, role, choice.volume_id, path, entry)
+        ctx.ids[choice.volume_id] = stored_id
+        rec.reference(f"{role}_job_id", job_id)
+        view = ctx.api.get(ctx.project_path(f"/volumes/{stored_id}"))
         volume = view["volume"]
         rec.fact(f"{role}_source_format", volume["source_format"])
         rec.fact(f"{role}_shape_ijk", volume["shape_ijk"])
@@ -327,62 +328,36 @@ def _annotations(ctx: DemoContext, volume_id: str) -> dict[str, Any]:
 
 def refine_fiducials(ctx: DemoContext, rec: StepRecorder) -> str:
     """Refine every click in the image and pair it with the phantom's design."""
-    settings = ctx.manifest.fiducials
-    choices = ctx.manifest.volumes
-    refined: dict[str, dict[str, Any]] = {}
-    shifts: list[float] = []
-    contrasts: list[float] = []
-    for volume_id in (choices.fixed.volume_id, choices.moving.volume_id):
-        refined[volume_id] = {}
-        for click in _annotations(ctx, volume_id)["fiducials"]:
-            found = ctx.api.post(
-                ctx.project_path("/fiducials/localize"),
-                {
-                    "volume_id": volume_id,
-                    "frame": click["frame"],
-                    "position_m": click["position_m"],
-                    "id": click["id"],
-                    "label": click["label"],
-                    "radius_m": settings.search_radius_m,
-                },
-            )["localization"]
-            refined[volume_id][click["id"]] = found
-            shifts.append(found["shift_m"])
-            contrasts.append(found["contrast_to_noise"])
-        ctx.refined_m[volume_id] = {
-            name: np.array(found["point"]["position_m"], dtype=np.float64)
-            for name, found in refined[volume_id].items()
-        }
+    settings, choices = ctx.manifest.fiducials, ctx.manifest.volumes
+    fixed, moving = choices.fixed.volume_id, choices.moving.volume_id
+    ctx.actions.mark_fiducials(
+        ctx,
+        ctx.id_of(fixed),
+        _annotations(ctx, fixed)["fiducials"],
+        list(settings.evaluation_only),
+    )
+    stored = ctx.api.get(ctx.project_path("/fiducials"))["pairs"]
+    ctx.refined_m[fixed] = {
+        pair["phantom_fiducial_id"]: np.array(pair["image_point"]["position_m"], dtype=np.float64)
+        for pair in stored
+    }
+    # The clicks in the second image serve the check of the image registration only.
+    clicks = _annotations(ctx, moving)["fiducials"]
+    found = {click["id"]: ctx.localize(ctx.id_of(moving), click) for click in clicks}
+    ctx.refined_m[moving] = {
+        name: np.array(item["point"]["position_m"], dtype=np.float64)
+        for name, item in found.items()
+    }
+    measured = [pair["measurement"] for pair in stored]
+    shifts = [item["shift_m"] for item in (*measured, *found.values())]
+    contrasts = [item["contrast_to_noise"] for item in (*measured, *found.values())]
+    for volume_id, count in ((fixed, len(stored)), (moving, len(found))):
         rec.require(
-            f"every fiducial of {volume_id} converged",
-            all(found["converged"] for found in refined[volume_id].values()),
-            f"{len(refined[volume_id])} fiducials",
+            f"every fiducial of {volume_id} was found",
+            count == len(_annotations(ctx, volume_id)["fiducials"])
+            and max(shifts) <= settings.search_radius_m,
+            f"{count} fiducials",
         )
-    fixed = refined[choices.fixed.volume_id]
-    pairs = [
-        {
-            "id": name,
-            "label": found["point"]["label"],
-            "image_point": {
-                "frame": found["point"]["frame"],
-                "position_m": found["point"]["position_m"],
-                "provenance": "simulated_annotation_refined",
-                "source_volume_id": choices.fixed.volume_id,
-            },
-            "phantom_fiducial_id": name,
-            "evaluation_only": name in settings.evaluation_only,
-            "measurement": {
-                "shift_m": found["shift_m"],
-                "contrast_to_noise": found["contrast_to_noise"],
-                "quality": found["quality"],
-            },
-        }
-        for name, found in fixed.items()
-    ]
-    revision = ctx.api.get(ctx.project_path("/fiducials"))["collection_revision"]
-    stored = ctx.api.put(
-        ctx.project_path("/fiducials"), {"expected_revision": revision, "pairs": pairs}
-    )["pairs"]
     held_out = sorted(pair["id"] for pair in stored if pair["evaluation_only"])
     rec.fact("held_out_pairs", held_out)
     rec.require(
@@ -399,10 +374,9 @@ def refine_fiducials(ctx: DemoContext, rec: StepRecorder) -> str:
 
 def register_points(ctx: DemoContext, rec: StepRecorder) -> str:
     """Register the reference image to the phantom and measure it at the held-out pairs."""
-    body = ctx.manifest.point_registration.model_dump()
-    job = ctx.api.post(ctx.project_path("/registrations/points"), body)
-    ctx.api.wait_for_job(job, timeout_s=REGISTRATION_TIMEOUT_S)
-    view = ctx.api.get(ctx.project_path(f"/registrations/points/{body['registration_id']}"))
+    registration_id = ctx.actions.register_points(ctx)
+    ctx.ids[ctx.manifest.point_registration.registration_id] = registration_id
+    view = ctx.api.get(ctx.project_path(f"/registrations/points/{registration_id}"))
     result, error = view["registration"], view["independent_error"]
     rec.fact("status", result["status"])
     rec.fact("inliers", sorted(result["inlier_ids"]))
@@ -437,13 +411,9 @@ def register_points(ctx: DemoContext, rec: StepRecorder) -> str:
 def register_images(ctx: DemoContext, rec: StepRecorder) -> str:
     """Align the second image and check it at the fiducials found in both images."""
     choices = ctx.manifest.volumes
-    body = {
-        **ctx.manifest.image_registration.model_dump(),
-        "moving_volume_id": choices.moving.volume_id,
-    }
-    job = ctx.api.post(ctx.project_path("/registrations/images"), body)
-    ctx.api.wait_for_job(job, timeout_s=REGISTRATION_TIMEOUT_S)
-    view = ctx.api.get(ctx.project_path(f"/registrations/images/{body['registration_id']}"))
+    registration_id = ctx.actions.register_images(ctx, ctx.id_of(choices.moving.volume_id))
+    ctx.ids[ctx.manifest.image_registration.registration_id] = registration_id
+    view = ctx.api.get(ctx.project_path(f"/registrations/images/{registration_id}"))
     result = view["registration"]
     rec.fact("status", result["status"])
     rec.require("registration is usable", view["usable"], f"status {result['status']}")
@@ -491,19 +461,14 @@ def place_targets(ctx: DemoContext, rec: StepRecorder) -> str:
                 f"target:{target.id}",
                 action="Correct the target id in the demonstration manifest.",
             )
-        stored = ctx.api.post(
-            ctx.project_path("/targets"),
-            {
-                "id": target.id,
-                "label": target.label,
-                "frame": marked[target.id]["frame"],
-                "position_m": marked[target.id]["position_m"],
-                "source_volume_id": volume_id,
-                "role": "navigation",
-            },
-        )["target"]
-        ctx.design_target_m[target.id] = np.array(design[target.id]["position_m"], dtype=np.float64)
-        rec.fact(f"{role}_target", {"id": stored["id"], "frame": stored["frame"]})
+        target_id = ctx.actions.place_target(
+            ctx, target.id, target.label, marked[target.id], ctx.id_of(volume_id)
+        )
+        ctx.ids[target.id] = target_id
+        listed = ctx.api.get(ctx.project_path("/targets"))["targets"]
+        stored = next(item for item in listed if item["id"] == target_id)
+        ctx.design_target_m[target_id] = np.array(design[target.id]["position_m"], dtype=np.float64)
+        rec.fact(f"{role}_target", {"id": target.id, "frame": ctx.named(stored["frame"])})
     return (
         f"{targets.reference.id} in {choices.fixed.volume_id}, "
         f"{targets.moving.id} in {choices.moving.volume_id}"

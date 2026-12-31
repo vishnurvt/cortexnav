@@ -78,6 +78,17 @@ An error is shown in the section it belongs to, with what happened, how to recov
 error code and the trace identifier, as the service sent them. It stays until the user
 dismisses it or the action succeeds.
 
+## The 3D view
+
+The camera is pointed at the phantom when it is first placed, and at the phantom with its
+approach when that is first known; a robot tool within reach of the phantom is included. A
+tool that is still far away is left out, so that the phantom stays large. The camera is not
+moved again once the user has turned it; "Frame scene in 3D" in Track and Plan points it anew
+and always includes the tool. The phantom surface is translucent, the
+workcell is quiet, and only navigation targets carry a label in 3D; the labels of fiducials
+are in the slice views. The module gives the 3D views a dark background without box and axis
+labels, and gives the former settings back when its scene is closed.
+
 ## Units and frames
 
 The service speaks metres and radians; Slicer and the panel show millimetres and degrees.
@@ -129,15 +140,30 @@ answer is shown.
 ## Never blocking the interface
 
 Requests and the event stream run on worker threads. Their answers are put into a queue
-that a 20 ms Qt timer drains on the main thread; only the main thread touches widgets and
-the scene. A request that changes something is never repeated by the module. The event
-stream reconnects with `Last-Event-ID` and backs off; while it is down for more than three
-seconds, statuses that rest on events read "unconfirmed".
+that a Qt timer drains on the main thread; only the main thread touches widgets and the
+scene. A request that changes something is never repeated by the module. The event stream
+reconnects with `Last-Event-ID` and backs off; while it is down for more than three seconds,
+statuses that rest on events read "not confirmed".
 
-While a project is open the module reads the tracking status four times a second and the
-navigation state twice a second while tracking runs, and the robot twice a second. The
-phantom pose arrives with the `tracking.sample` events, which the module asks for ten times
-a second.
+Moving the workcell and drawing the views also happen on the main thread, and on a machine
+without a graphics processor they can take longer than the time between two camera frames.
+The module therefore keeps up by leaving out, not by queueing:
+
+- Of the tracked poses only the newest waits (`MainThreadQueue.put_latest`).
+- One turn applies queued answers for 30 ms at most. The timer is started again after each
+  turn, so 20 ms are always left for input.
+- The scene is updated once per draw. The next update waits until the views have drawn the
+  last one, and then for twice the time that the update and the draw took, 0.1 s at least.
+- The panel is redrawn ten times a second at most, and takes a fifth of the time at most.
+
+Status, Stop robot and staleness do not wait for the views.
+`tests/slicer/module/test_slicer_module_slow_views.py` holds up every draw by 0.4 s, sends
+several hundred poses a second, and checks that a mouse click is handled within 3 s.
+
+While a project is open the module reads the navigation state twice a second while tracking
+runs, and the robot twice a second, ten times while it moves. The phantom pose arrives with
+the `tracking.sample` events, which the module asks for ten times a second. When they pause
+for more than 0.15 s the tracking status is read ten times a second instead.
 
 ## Staleness
 
@@ -145,14 +171,15 @@ Ages are measured on the raw monotonic clock, the clock the service uses on the 
 machine.
 
 - Tracking is "current" while the service calls the pose usable and the newest accepted
-  frame the module knows of is no older than the service's limit plus 0.25 s, the module's
-  own report interval. The service applies its limit without that allowance, and it is the
-  service that refuses a plan or an execution. A session that has not delivered a frame
-  yet reads "no pose", a pose the service refuses reads "invalid" with its reason.
+  frame the module knows of is no older than the service's limit. There is no allowance on
+  top of it: the word and the age beside it never contradict each other, and the panel is
+  redrawn at the moment the limit passes. The age and the limit are both shown. A session
+  that has not delivered a frame yet reads "waiting", a pose the service refuses reads "pose
+  rejected" with its reason.
 - The robot's state is "stale" when it was last read more than six seconds ago.
-- A registration is "invalidated" when the project marks it, when the service reports it
+- A registration is "no longer valid" when the project marks it, when the service reports it
   stale, or when the navigation state refuses it, with the service's reason.
-- A plan is "invalidated" with the reason the service stored.
+- A plan is "no longer valid" with the reason the service stored.
 
 ## Tests
 
@@ -176,3 +203,20 @@ screenshots.
 No robot stack runs in these tests. Planning, executing and stopping are tested as
 refusals with the reason the service gives; the run against the robot stack belongs to the
 system tests.
+
+## The run through the window as evidence
+
+`cortexnav demo --record` works through this module against the real robot stack (see the
+developer guide). Its `demo_summary.json` has `form` "interactive"; `first_motion` and
+`final_motion` are the normal motions and `stop_motion` the interrupted one. The benchmark
+takes this file over as `slicer_window_run.json` in the evidence directory.
+
+`demo_interface_timing.json` beside it (`schema` "cortexnav.interface_timing", version 1) holds
+`count`, `median_s`, `p95_s` and `max_s`, in seconds of `CLOCK_MONOTONIC_RAW`, for:
+
+| Measurement | From | To |
+|---|---|---|
+| `event_to_panel` | The service puts a tracking event into the stream (`emitted_ns`) | The panel has been redrawn with it; events replaced by a newer one are not counted |
+| `other_event_to_panel` | The same for every other event | The same |
+| `blocked_image_registration` | A 10 ms timer was due, while an image registration ran | It fired |
+| `blocked_tracking_live` | The same while tracking was live | The same |

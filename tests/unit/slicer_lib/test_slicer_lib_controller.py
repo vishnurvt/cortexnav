@@ -52,6 +52,7 @@ class RecordingScene:
         self.frames: dict[str, Any] = {}
         self.approach: vm.ApproachGeometry | None = None
         self.cleared = 0
+        self.framed: list[bool] = []
 
     def sync_points(self, targets: Any, fiducials: Any, selected_target_id: Any, held: Any) -> None:
         self.points = [*targets, *fiducials]
@@ -74,6 +75,13 @@ class RecordingScene:
 
     def show_approach(self, geometry: vm.ApproachGeometry | None) -> None:
         self.approach = geometry
+
+    def frame_scene(self, *, asked: bool) -> bool:
+        self.framed.append(asked)
+        return True
+
+    def last_redraw_s(self) -> float | None:
+        return 0.0
 
     def clear(self) -> None:
         self.cleared += 1
@@ -156,6 +164,39 @@ def _truth(observation: Path) -> dict[str, Any]:
         (observation.parent / "oracle" / "truth.json").read_text(encoding="utf-8")
     )
     return found
+
+
+def choose_approach(session: Session) -> dict[str, Any]:
+    """Enter a standoff and a direction, one the service accepts and one it refuses."""
+    state, controller = session.state, session.controller
+    seen: dict[str, Any] = {"default": vm.navigation_facts(state)}
+    entered = vm.PlanOptions(standoff_m=0.081, direction=(0.48, 0.36, 0.8))
+    controller.set_plan_options(entered)
+
+    def taken() -> bool:
+        facts = vm.navigation_facts(state)
+        return facts is not None and facts.standoff_m == 0.081
+
+    session.pump(taken, "navigation with the entered approach")
+    session.settle(0.5)  # the scene follows a moment later
+    seen["entered"] = vm.navigation_facts(state)
+    seen["entered_geometry"] = session.scene.approach
+    controller.set_plan_options(vm.PlanOptions(standoff_m=0.081, direction=(0.5, 0.5, 0.5)))
+    session.pump(lambda: session.error("approach") is not None, "the refusal of the direction")
+    session.settle(1.2)  # the refusal is met again at every read
+    seen["refusal"] = session.error("approach")
+    seen["refusal_log_lines"] = sum(
+        1 for entry in state.log if entry.text == seen["refusal"]["message"]
+    )
+    session.settle(0.5)
+    seen["refused_geometry"] = session.scene.approach
+    seen["refused_plan"] = vm.controls(state, monotonic_ns())["plan"]
+    controller.set_plan_options(vm.PlanOptions())
+    session.pump(lambda: session.scene.approach is not None, "the default approach again")
+    seen["refusal_after"] = session.error("approach")
+    seen["default_again"] = vm.navigation_facts(state)
+    session.pump(lambda: (state.navigation or {}).get("valid"), "valid navigation")
+    return seen
 
 
 @pytest.fixture(scope="module")
@@ -245,15 +286,28 @@ def workflow(real_service: tuple[Any, Path], tmp_path_factory: pytest.TempPathFa
     seen["camera"] = state.camera
     seen["tracking_readouts"] = vm.tracking_readouts(state, monotonic_ns())
     seen["navigation_facts"] = vm.navigation_facts(state)
-    seen["statuses_tracking"] = vm.status_strip(state, monotonic_ns())
-    seen["controls_tracking"] = vm.controls(state, monotonic_ns())
+    seen["framed_on_first_navigation"] = list(session.scene.framed)
+    controller.frame_scene()
+    seen["framed_on_request"] = list(session.scene.framed)
+    seen["approach_choices"] = choose_approach(session)
+
+    def tracked() -> bool:
+        # Status and permissions of one moment: on a busy machine a frame can be late.
+        now_ns = monotonic_ns()
+        seen["statuses_tracking"] = vm.status_strip(state, now_ns)
+        seen["controls_tracking"] = vm.controls(state, now_ns)
+        return vm.tracking_status(state, now_ns).level == vm.LEVEL_VALID
+
+    session.pump(tracked, "current tracking after the choices")
 
     # The simulated camera: hide the markers, show them again, move the phantom.
     controller.cover_markers(True)
+    session.pump(lambda: vm.markers_covered(state), "the markers to be covered")
     session.pump(
         lambda: vm.tracking_status(state, monotonic_ns()).level != vm.LEVEL_VALID,
         "tracking to lose the covered markers",
     )
+    session.settle(1.0)
     seen["tracking_covered"] = vm.tracking_status(state, monotonic_ns())
     seen["covered"] = vm.markers_covered(state)
     session.pump(lambda: not (state.navigation or {}).get("valid", True), "navigation to notice")
@@ -369,7 +423,7 @@ def test_clicks_near_markers_are_refined_to_the_marker_centres(workflow: Any) ->
         assert pair["evaluation_only"] is (fiducial_id in EVALUATION_IDS)
     uses = {row.label: row.use for row in workflow["fiducial_rows"]}
     assert sorted(uses.values()).count("evaluation") == len(EVALUATION_IDS)
-    assert workflow["status_before_registration"].word == "none"
+    assert workflow["status_before_registration"].word == "not registered"
 
 
 def test_registration_results_reach_the_status_the_table_and_the_scene(workflow: Any) -> None:
@@ -464,7 +518,7 @@ def test_setup_and_tracking_controls_say_what_is_missing(workflow: Any) -> None:
     assert running["stop_tracking"].allowed
     assert running["simulate"].allowed
     assert running["execute"].allowed is False
-    assert "no executable plan" in running["execute"].reason
+    assert running["execute"].reason.startswith("No motion plan yet.")
 
 
 def test_without_a_robot_stack_planning_and_stopping_are_refused_with_the_reason(
@@ -516,7 +570,7 @@ def test_a_later_target_keeps_the_registration_and_a_changed_fiducial_does_not(
     kept = workflow["registration_after_target_change"]
     assert (kept.level, kept.word) == (vm.LEVEL_VALID, "valid")
     marked = workflow["registration_after_fiducial_change"]
-    assert (marked.level, marked.word) == (vm.LEVEL_STALE, "invalidated")
+    assert (marked.level, marked.word) == (vm.LEVEL_STALE, "no longer valid")
     assert "fiducials" in marked.detail
     assert marked.detail.endswith("Register the fiducials again.")
 
@@ -543,3 +597,33 @@ def test_a_moved_phantom_moves_in_the_robot_frame_and_stays_put_in_the_image(
     true = np.array(workflow["truth"]["transforms"]["T_image_reference_from_phantom"]["matrix"])
     corner = np.array([0.06, -0.07, 0.07, 1.0])
     assert np.linalg.norm((T_image_from_phantom @ corner - true @ corner)[:3]) < 0.0005
+
+
+def test_the_camera_is_pointed_once_per_step_and_again_on_request(workflow: Any) -> None:
+    framed = workflow["framed_on_first_navigation"]
+    # The workcell, its place in the image and the approach become known in at most three
+    # steps; tracking then runs on for many frames without another call.
+    assert 1 <= len(framed) <= 3
+    assert not any(framed)
+    assert workflow["framed_on_request"] == [*framed, True]
+
+
+def test_an_entered_approach_is_taken_over_or_refused_in_place(workflow: Any) -> None:
+    seen = workflow["approach_choices"]
+    assert seen["default"].standoff_m == 0.05
+    entered = seen["entered"]
+    assert entered.standoff_m == 0.081
+    assert entered.direction_phantom == pytest.approx((0.48, 0.36, 0.8))
+    assert entered.direction == "as entered"
+    geometry = seen["entered_geometry"]
+    gap = np.linalg.norm(np.subtract(geometry.standoff_m, geometry.surface_m))
+    assert gap == pytest.approx(0.081, abs=1e-9)
+    assert "unit" in seen["refusal"]["message"]
+    assert seen["refusal"]["action"]
+    assert seen["refusal_log_lines"] == 1
+    assert seen["refused_geometry"] is None
+    assert not seen["refused_plan"].allowed
+    assert seen["refusal_after"] is None
+    assert seen["default_again"].direction_phantom == pytest.approx(
+        seen["default"].direction_phantom, abs=1e-6
+    )

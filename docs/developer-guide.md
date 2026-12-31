@@ -60,7 +60,7 @@ Every command has `--help`, prints text for a person or one JSON document with `
 | `cortexnav register images FIXED MOVING [--out DIR] [--no-overlays] ...` | Rigid image registration; writes the result, both transforms, the ITK transform file, the resampled image and overlays |
 | `cortexnav tracking replay SEQUENCE_DIR [--manifest FILE] [--no-frames]` | Replays a recorded sequence through the tracker at its recorded cadence; prints per-frame validity, latency and rate statistics |
 | `cortexnav serve [--home DIR] [--host H] [--port N] [--data-root DIR]... [--bridge-url URL] [--log-level L] [--check]` | Runs the service with its settings (`docs/service.md`) |
-| `cortexnav demo [--headless] [--out DIR] [--home DIR] [--keep-running] [--bridge-url URL] ...` | Runs the whole workflow end to end with the real service and the simulated robot, and writes a summary (see below) |
+| `cortexnav demo [--interactive\|--headless] [--record] [--out DIR] [--home DIR] [--keep-running] [--bridge-url URL] ...` | Runs the whole workflow end to end with the real service and the simulated robot, and writes a summary (see below) |
 | `cortexnav benchmark [--quick\|--full] [--only SUITE]... [--out DIR] [--work-dir DIR] [--manifest FILE]` | Runs the benchmark suites (`docs/evaluation.md`) |
 | `cortexnav report [--out DIR]` | Renders the reports again from the tables in the evidence directory |
 
@@ -108,7 +108,9 @@ Every input, pose, seed and limit is in `fixtures/manifests/demo_default.json`. 
 
 A motion that is refused or stopped because the newest camera frame was too old is planned again, at most `motion.attempts` times; each attempt is recorded in its step. The command stops what it started, also after a failure or Ctrl+C, and leaves alone what was running before. `--keep-running` keeps the service and the robot after a run that succeeded; `make down` stops them. `--service-port`, `--bridge-port` and `--domain` ask for a particular place and fail when it is taken. `--bridge-url` uses a robot bridge that already runs.
 
-In code, `mri_robot_cli.demo.runner.STEPS` is the list of steps and `DemoSession` runs them: `run_step()` runs the next one and returns its typed result, `context` holds the addresses and the project between two steps, and `finish()` stops what was started and writes the summary.
+With `--interactive` the user's part of the same steps is done in 3D Slicer, with the controls of the CortexNav module and RViz beside it: project, import, every fiducial click, both registrations, the targets, tracking, planning, execution, stop and report. The checks stay the same and read the service, not the window. The service then chooses ids and seeds, and the phantom is shifted without being turned, because the module offers no more. Three steps are added: `window` opens Slicer, `window_capture` writes `demo_slicer.png`, and `recording` writes `demo_interface_timing.json` (`docs/slicer-module.md`). `--record` runs the windows on a private virtual screen of 1920 x 1080 and films them in real time as `demo_recording.mp4`; it needs no display. With `--keep-running` Slicer stays open too.
+
+In code, `mri_robot_cli.demo.runner.STEPS` is the list of steps (`WINDOW_STEPS` for the interactive form) and `DemoSession` runs them: `run_step()` runs the next one and returns its typed result, `context` holds the addresses and the project between two steps, and `finish()` stops what was started and writes the summary.
 
 ## `make` targets
 
@@ -125,7 +127,7 @@ In code, `mri_robot_cli.demo.runner.STEPS` is the list of steps and `DemoSession
 | `make test-robot` | `python -m pytest tests/robot tests/system` | ROS 2 Humble, built workspace |
 | `make slicer-up` | `scripts/slicer_up.sh` with the CortexNav module | Slicer binary, a display |
 | `make test-slicer` | `python -m pytest tests/slicer` | Slicer binary, Xvfb |
-| `make demo` | `cortexnav demo` | ROS 2 Humble, built workspace; Xvfb and the capture tools for the RViz picture |
+| `make demo` | `cortexnav demo --interactive` when `DISPLAY` is set, `--headless` otherwise; `DEMO_ARGS` comes after it | ROS 2 Humble, built workspace; Slicer for the interactive form; Xvfb and the capture tools for the RViz picture |
 | `make benchmark` | `cortexnav benchmark --quick`; `BENCHMARK_MODE=full` for every case | Python environment |
 | `make report` | `cortexnav report` | Tables in `artifacts/evidence` |
 | `make verify` | `scripts/verify.sh` | See below |

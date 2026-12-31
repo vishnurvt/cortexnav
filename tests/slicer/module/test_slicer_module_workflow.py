@@ -23,6 +23,8 @@ EVALUATION_IDS = ("F07", "F11")
 MISSES_MM = ((0.9, -0.7), (-0.8, 0.6), (0.7, 0.9))
 # How far the simulated phantom is moved, x, y, z along base_link, in millimetres.
 PHANTOM_SHIFT_MM = (12.5, -8.0, 4.0)
+# An approach direction as a user would enter it, not of unit length, frame phantom.
+DIRECTION = (0.3, -0.2, 0.9)
 ACCENT_ON_DARK = (0x16 / 255, 0xB8 / 255, 0xD4 / 255)
 
 
@@ -43,7 +45,7 @@ def _mm(position_m: Any) -> list[float]:
 # One session from import to report in the real application. It takes about two minutes on
 # a quiet machine and several times that on a busy one, where the camera simulation, the
 # tracker and the software renderer compete for the processor; the limits allow for that.
-@pytest.mark.timeout(1000)
+@pytest.mark.timeout(420)
 def test_import_register_track_and_report_through_the_panel(
     run_module: Any, imaging_service: tuple[Any, Path], tmp_path: Path
 ) -> None:
@@ -65,12 +67,13 @@ def test_import_register_track_and_report_through_the_panel(
         "target_ras_mm": _mm(true_target_m),
         "panel_width": 460,
         "shift_mm": list(PHANTOM_SHIFT_MM),
+        "direction": list(DIRECTION),
     }
     session_file = tmp_path / "session.json"
     session_file.write_text(json.dumps(session), encoding="utf-8")
 
     run, result, out = run_module(
-        "module_workflow.py", service.url, str(session_file), timeout_s=900
+        "module_workflow.py", service.url, str(session_file), timeout_s=360
     )
     assert run.status == 0, run.output + run.log[-4000:]
     project_id = result["project_id"]
@@ -119,7 +122,7 @@ def test_import_register_track_and_report_through_the_panel(
         "registration": "valid",
         "tracking": "current",
         "robot": "not connected",
-        "plan": "no plan",
+        "plan": "none yet",
     }
     assert result["layout"]["tracking_light"]["panel_width"] >= 440
     chain = result["chain_table"]
@@ -167,15 +170,36 @@ def test_import_register_track_and_report_through_the_panel(
     assert np.all(ray[:, 0] - 1.0 < shown_target)
     assert np.all(shown_target < ray[:, 1] + 1.0)
 
+    # The 3D view: the phantom and the ray lie inside it, and the phantom is not lost in it. A
+    # camera the user has turned stays where it is until the button is pressed. No robot is
+    # connected here, so nothing is known about the tool and it is not drawn.
+    assert result["tool_shown_without_robot"] is False
+    views = [*result["scene_in_view"].items(), *result["framed_scene_in_view"].items()]
+    for key, (left, right, bottom, top) in views:
+        assert -0.02 <= left < right <= 1.02, (key, left, right)
+        assert -0.02 <= bottom < top <= 1.02, (key, bottom, top)
+    left, right, bottom, top = result["scene_in_view"]["model:cell:phantom_body"]
+    assert max(right - left, top - bottom) > 0.25
+    assert result["camera_turned_after"] == result["camera_turned"]
+    moved = np.subtract(
+        result["camera_framed_again"]["position"], result["camera_turned"]["position"]
+    )
+    assert float(np.linalg.norm(moved)) > 20.0
+    # The view settings the module changes are given back when its scene is closed.
+    assert result["view_with_module"] != result["view_before"]
+    assert result["view_after"] == result["view_before"]
+
     # Covered markers: tracking is no longer current, the chain row says why, and the
     # workcell is no longer drawn as aligned. Uncovered, tracking is current again.
-    assert result["words_covered"]["tracking"] in ("stale", "invalid")
+    assert result["words_covered"]["tracking"] in ("stale", "pose rejected")
     assert result["cover_button_covered"] == "Uncover markers"
     assert result["chain_covered"][1][3] != "valid"
     assert result["alignment_note_covered"].startswith(
         "The chain from the robot base to the image is not valid"
     )
     assert result["words_after_move"]["tracking"] == "current"
+    assert result["chain_row_written_out"].startswith("T_camera_from_marker_board\nValid: source")
+    assert len(result["chain_row_matrix"].splitlines()) >= 4
     # The moved phantom moved by the commanded shift in the robot frame and stayed where
     # it is in the image, which is fixed to it.
     before = np.array(result["phantom_in_base_before_mm"])
@@ -187,16 +211,24 @@ def test_import_register_track_and_report_through_the_panel(
     # Plan and Execute without a robot stack.
     assert result["plan_target_text"].startswith("Target:")
     assert all(text.strip() for text in result["plan_base_readout"])
-    assert "mm from the surface" in result["plan_standoff"]
+    assert result["plan_standoff"].startswith(
+        "The pointer stops 50.00 mm before the surface, on the line through the nearest point"
+    )
+    assert result["standoff_limit_mm"] == 500.0
+    entered = result["approach_entered"]
+    assert entered["standoff_m"] == pytest.approx(0.0725)
+    unit = np.array(DIRECTION) / np.linalg.norm(DIRECTION)
+    assert entered["direction_phantom"] == pytest.approx(unit.tolist(), abs=1e-9)
+    assert "72.50 mm before the surface, on the line as entered" in result["plan_standoff_entered"]
     assert "robot bridge" in result["plan_error"]["message"]
     assert result["plan_error"]["action"].startswith("Start the robot stack")
     assert "ROBOT_NOT_READY" in result["plan_error"]["support"]
-    assert result["plan_word"].endswith("no plan")
+    assert result["plan_word"] == "No motion plan yet"
     assert result["robot_label"] == "Kinematic simulation (mock hardware)"
     assert result["robot_word"].endswith("not connected")
     assert "does not accept connections" in result["robot_detail"]
     assert result["execute_enabled"] is False
-    assert "no executable plan" in result["execute_reason"]
+    assert result["execute_reason"].startswith("No motion plan yet.")
     assert "does not accept connections" in result["stop_error"]
 
     # Stopping tracking ends the alignment, and the panel says so.
@@ -236,6 +268,7 @@ def test_import_register_track_and_report_through_the_panel(
         "workflow_tracking_light",
         "workflow_tracking_3d",
         "workflow_markers_covered",
+        "workflow_approach_entered",
         "workflow_plan_execute_light",
         "workflow_live_dark",
         "workflow_live_dark_narrow",

@@ -14,6 +14,9 @@ reading a label:
 * fiducials used in the fit: yellow, excluded ones grey;
 * fiducials kept for evaluation only: purple crosses.
 
+While the workcell is drawn the 3D view has a plain dark background. Its former settings
+come back when the module's objects are cleared or the scene is closed.
+
 Each control point carries the key of its service object (``target:<id>`` or
 ``fiducial:<id>``) in its description. What the user does to a point list is noticed by
 observers that only take notes; :meth:`SceneAdapter.flush`, called from the module's timer,
@@ -32,7 +35,7 @@ import vtk
 
 import slicer
 
-from . import styles
+from . import camera, styles
 from .clock import monotonic_ns, seconds_between
 from .units import affine_m_to_ijk_to_ras_mm, transform_m_to_mm, transform_point_m
 from .view_model import USE_EVALUATION, USE_FIT, fiducial_use
@@ -61,12 +64,21 @@ BASE_FRAME = "base_link"
 
 _ATTRIBUTE = "CortexNav.role"
 _IDENTITY = np.eye(4)
+_WORKCELL_STYLE = (styles.COLOR_WORKCELL, styles.OPACITY_WORKCELL)
 _ROLE_STYLES = {
     "phantom_surface": (styles.COLOR_PHANTOM, styles.OPACITY_PHANTOM),
-    "phantom_base_plate": (styles.COLOR_PHANTOM, styles.OPACITY_PHANTOM),
-    "marker_plate": (styles.COLOR_PHANTOM, 1.0),
+    "phantom_base_plate": _WORKCELL_STYLE,
+    "marker_plate": _WORKCELL_STYLE,
     "pointer_tool": (styles.COLOR_ROBOT, 1.0),
 }
+TOOL_FRAME = "pointer_tip"
+_TOOL_WIDTH_MM = 4.0
+_POINTER_AXIS_KEY = "cell:pointer_axis"
+_AXIS_DASHES = 10
+_AXIS_DASH_M = 0.005
+"""The pointer axis runs on from the tip as dashes of this length with equal gaps, metres."""
+_TOOL_NEAR_M = 0.3
+"""The tool is part of the first view when it is this close to the phantom, in metres."""
 _BOX_CORNERS = np.array(
     [[x, y, z] for x in (-0.5, 0.5) for y in (-0.5, 0.5) for z in (-0.5, 0.5)], dtype=float
 )
@@ -116,20 +128,27 @@ class _ListStyle:
     selected_color: str
     unselected_color: str
     glyph: str
+    size_mm: float
+    named_in_3d: bool = False
 
 
 _LISTS = {
     LIST_TARGETS: _ListStyle(
-        "Navigation targets", styles.ACCENT_ON_DARK, styles.COLOR_TARGET_UNSELECTED, "Sphere3D"
+        "Navigation targets",
+        styles.ACCENT_ON_DARK,
+        styles.COLOR_TARGET_UNSELECTED,
+        "Sphere3D",
+        5.0,
+        named_in_3d=True,
     ),
     LIST_EVALUATION_TARGETS: _ListStyle(
-        "Evaluation targets", styles.COLOR_EVALUATION, styles.COLOR_EVALUATION, "Diamond2D"
+        "Evaluation targets", styles.COLOR_EVALUATION, styles.COLOR_EVALUATION, "Diamond2D", 4.0
     ),
     LIST_FIDUCIALS: _ListStyle(
-        "Fiducials", styles.COLOR_FIDUCIAL_INCLUDED, styles.COLOR_FIDUCIAL_EXCLUDED, "Sphere3D"
+        "Fiducials", styles.COLOR_FIDUCIAL_INCLUDED, styles.COLOR_FIDUCIAL_EXCLUDED, "Sphere3D", 3.0
     ),
     LIST_EVALUATION_FIDUCIALS: _ListStyle(
-        "Evaluation fiducials", styles.COLOR_EVALUATION, styles.COLOR_EVALUATION, "Cross2D"
+        "Evaluation fiducials", styles.COLOR_EVALUATION, styles.COLOR_EVALUATION, "Cross2D", 4.0
     ),
 }
 
@@ -169,6 +188,13 @@ class SceneAdapter:
         self._aligned = False
         self._active_frame = FRAME_REFERENCE
         self._blend = 0.5
+        self._placed_frames: frozenset[str] = frozenset()
+        self._approach: Any = None
+        self._view_settings: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {}
+        self._camera_set: camera.CameraPose | None = None
+        self._render_observers: list[tuple[Any, int]] = []
+        self._render_started_ns = 0
+        self._redraw_s: float | None = None
 
     # ------------------------------------------------------------------ frames
 
@@ -219,15 +245,7 @@ class SceneAdapter:
         style = _LISTS[name]
         node = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLMarkupsFiducialNode", style.title)
         node.SetAttribute(_ATTRIBUTE, name)
-        node.CreateDefaultDisplayNodes()
-        display = node.GetDisplayNode()
-        display.SetSelectedColor(*styles.rgb_unit(style.selected_color))
-        display.SetColor(*styles.rgb_unit(style.unselected_color))
-        # The colour of a point under the mouse stays within the list's own colours.
-        display.SetActiveColor(*styles.rgb_unit(style.selected_color))
-        display.SetGlyphTypeFromString(style.glyph)
-        display.SetGlyphScale(2.5)
-        display.SetTextScale(3.0)
+        self._make_list_displays(node, style)
         for event in (
             slicer.vtkMRMLMarkupsNode.PointModifiedEvent,
             slicer.vtkMRMLMarkupsNode.PointRemovedEvent,
@@ -247,6 +265,35 @@ class SceneAdapter:
         self._lists[name] = node
         return node
 
+    @staticmethod
+    def _make_list_displays(node: Any, style: _ListStyle) -> None:
+        """Give a point list one display for the slice views and one for the 3D view.
+
+        In a slice every point carries its label. In 3D the labels of many points would lie
+        over each other and over the target, so there the glyphs are small, sized in
+        millimetres, and only navigation targets are named.
+        """
+        node.CreateDefaultDisplayNodes()
+        in_slices = node.GetDisplayNode()
+        in_3d = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLMarkupsFiducialDisplayNode")
+        node.AddAndObserveDisplayNodeID(in_3d.GetID())
+        for display in (in_slices, in_3d):
+            display.SetSelectedColor(*styles.rgb_unit(style.selected_color))
+            display.SetColor(*styles.rgb_unit(style.unselected_color))
+            # The colour of a point under the mouse stays within the list's own colours.
+            display.SetActiveColor(*styles.rgb_unit(style.selected_color))
+            display.SetGlyphTypeFromString(style.glyph)
+            display.SetTextScale(3.0)
+        in_slices.SetGlyphScale(2.5)
+        in_slices.SetVisibility3D(False)
+        in_3d.SetVisibility2D(False)
+        in_3d.UseGlyphScaleOff()
+        in_3d.SetGlyphSize(style.size_mm)
+        in_3d.SetPointLabelsVisibility(style.named_in_3d)
+        # A point inside the phantom shows through its surface.
+        in_3d.SetOccludedVisibility(True)
+        in_3d.SetOccludedOpacity(0.6)
+
     def _observe(self, node: Any, event: int, handler: Any) -> None:
         self._observers.append((node, node.AddObserver(event, handler)))
 
@@ -260,11 +307,13 @@ class SceneAdapter:
         node = self._lists.get(name)
         if self._updating or node is None:
             return
-        index = node.GetDisplayNode().GetActiveControlPoint()
-        if 0 <= index < node.GetNumberOfControlPoints():
-            key = node.GetNthControlPointDescription(index)
-            if key:
-                self._picked = key
+        for number in range(node.GetNumberOfDisplayNodes()):
+            index = node.GetNthDisplayNode(number).GetActiveControlPoint()
+            if 0 <= index < node.GetNumberOfControlPoints():
+                key = node.GetNthControlPointDescription(index)
+                if key:
+                    self._picked = key
+                    return
 
     @staticmethod
     def _list_of_target(target: dict[str, Any]) -> str:
@@ -463,6 +512,7 @@ class SceneAdapter:
         ``array_kji`` holds the voxels indexed ``[k, j, i]``, as Slicer stores them. The
         reference image becomes the background layer and a moving image the foreground.
         """
+        self._style_views()
         volume_id = str(volume["id"])
         previous = self._volumes.pop(volume_id, None)
         if previous is not None:
@@ -531,9 +581,14 @@ class SceneAdapter:
         if node is None:
             node = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLLinearTransformNode", key)
             self._items[f"transform:{key}"] = node
-        slicer.util.updateTransformMatrixFromArray(node, transform_m_to_mm(T_parent_from_child_m))
+        # Every write moves all that hangs under the node, so what did not change is left alone.
+        matrix_mm = transform_m_to_mm(T_parent_from_child_m)
+        if not np.array_equal(slicer.util.arrayFromTransformMatrix(node), matrix_mm):
+            slicer.util.updateTransformMatrixFromArray(node, matrix_mm)
         parent_node = None if parent is None else self._items.get(f"transform:{parent}")
-        node.SetAndObserveTransformNodeID(None if parent_node is None else parent_node.GetID())
+        parent_id = None if parent_node is None else parent_node.GetID()
+        if node.GetTransformNodeID() != parent_id:
+            node.SetAndObserveTransformNodeID(parent_id)
         return node
 
     def _model(
@@ -547,6 +602,11 @@ class SceneAdapter:
         else:
             node.SetAndObservePolyData(polydata)
         display = node.GetDisplayNode()
+        display.SetAmbient(0.25)
+        display.SetDiffuse(0.75)
+        display.SetSpecular(0.25)
+        display.SetPower(20)
+        display.SetVisibility(self._frame_is_placed(parent))
         display.SetColor(*styles.rgb_unit(color))
         display.SetOpacity(opacity)
         # What hangs under a frame of the workcell is cut by the slices only while the
@@ -565,13 +625,15 @@ class SceneAdapter:
         color: str,
         opacity: float = 1.0,
         parent: str | None = None,
+        smooth: bool = False,
     ) -> Any:
         """Show a triangle mesh built in code.
 
         ``vertices_m`` is an N x 3 array in metres in the frame of ``parent`` (a transform
         set with :meth:`set_transform`; the world frame without one) and ``triangles`` an
         M x 3 array of vertex indices. Building the mesh here avoids file readers that
-        assume a coordinate convention.
+        assume a coordinate convention. ``smooth`` shades across the triangles' edges, for a
+        mesh that stands for a curved surface.
         """
         points = vtk.vtkPoints()
         for x, y, z in np.asarray(vertices_m, dtype=float) * 1000.0:
@@ -584,6 +646,7 @@ class SceneAdapter:
         polydata.SetPolys(cells)
         normals = vtk.vtkPolyDataNormals()
         normals.SetInputData(polydata)
+        normals.SetSplitting(not smooth)
         normals.Update()
         return self._model(key, normals.GetOutput(), color, opacity, parent)
 
@@ -660,27 +723,54 @@ class SceneAdapter:
         """
         for key in [key for key in self._items if key.startswith("model:cell:")]:
             self.remove_item(key)
+        self._style_views()
         self.set_transform(BASE_FRAME, _IDENTITY)
         for frame in document.get("frames", []):
             self._frame_node(str(frame["child_frame"]))
         for item in document.get("objects", []):
             frame = self._frame_node(str(item["frame"]))
-            color, opacity = _ROLE_STYLES.get(str(item.get("role")), (styles.COLOR_ROBOT, 0.5))
+            color, opacity = _ROLE_STYLES.get(str(item.get("role")), _WORKCELL_STYLE)
             key = f"cell:{item['id']}"
             pose = np.asarray(item["pose"]["matrix"], dtype=float)
             if item["kind"] == "segment":
                 ends = [(pose @ [*item[name], 1.0])[:3] for name in ("start_m", "end_m")]
                 self.show_segments(
-                    key, [(ends[0], ends[1])], color=color, width_mm=1.0, parent=frame
+                    key, [(ends[0], ends[1])], color=color, width_mm=_TOOL_WIDTH_MM, parent=frame
                 )
+                if frame == TOOL_FRAME:
+                    self._show_pointer_axis(ends[0], ends[1])
                 continue
-            if item["kind"] == "box":
+            box = item["kind"] == "box"
+            if box:
                 vertices, triangles = _box_mesh(item["size_m"])
             else:
                 vertices, triangles = np.asarray(item["vertices_m"], dtype=float), item["triangles"]
             placed = vertices @ pose[:3, :3].T + pose[:3, 3]
-            self.show_mesh(key, placed, triangles, color=color, opacity=opacity, parent=frame)
-        slicer.util.resetThreeDViews()
+            self.show_mesh(
+                key, placed, triangles, color=color, opacity=opacity, parent=frame, smooth=not box
+            )
+
+    def _show_pointer_axis(self, start_m: np.ndarray, end_m: np.ndarray) -> None:
+        """Draw where the tool points now: dashes that continue it beyond its tip.
+
+        ``start_m`` and ``end_m`` are the ends of the tool in ``pointer_tip``, in metres.
+        The commanded approach is a solid line; the dashes lie on it once the robot is there.
+        """
+        axis = (end_m - start_m) / np.linalg.norm(end_m - start_m)
+        dashes = [
+            (
+                end_m + axis * _AXIS_DASH_M * (2 * number + 1),
+                end_m + axis * _AXIS_DASH_M * (2 * number + 2),
+            )
+            for number in range(_AXIS_DASHES)
+        ]
+        self.show_segments(
+            _POINTER_AXIS_KEY, dashes, color=styles.COLOR_ROBOT, width_mm=0.8, parent=TOOL_FRAME
+        )
+
+    def _frame_is_placed(self, frame: str | None) -> bool:
+        """Whether the position of a frame is known. Nothing is drawn in an unknown place."""
+        return frame is None or frame == BASE_FRAME or frame in self._placed_frames
 
     def _frame_node(self, frame: str) -> str:
         """Make sure a transform node exists for ``frame``; frames hang under ``base_link``."""
@@ -704,6 +794,15 @@ class SceneAdapter:
             for key, node in self._items.items():
                 if key.startswith("model:") and node.GetParentTransformNode() is not None:
                     node.GetDisplayNode().SetVisibility2D(aligned)
+        placed = frozenset(str(transform["child_frame"]) for transform in transforms)
+        if placed != self._placed_frames:
+            self._placed_frames = placed
+            for key, node in self._items.items():
+                parent = node.GetParentTransformNode() if key.startswith("model:cell:") else None
+                if parent is not None:
+                    node.GetDisplayNode().SetVisibility(self._frame_is_placed(parent.GetName()))
+        self._watch_renders()
+        self._redraw_s = None
         base = _IDENTITY if T_image_from_base_m is None else T_image_from_base_m
         self.set_transform(BASE_FRAME, base)
         for transform in transforms:
@@ -712,8 +811,38 @@ class SceneAdapter:
                 self._frame_node(parent)
                 self.set_transform(child, transform["matrix"], parent=parent)
 
+    def _watch_renders(self) -> None:
+        """Measure from now on how long each view takes to draw."""
+        manager = slicer.app.layoutManager()
+        if self._render_observers or manager is None:
+            return
+        views = [manager.threeDWidget(i).threeDView() for i in range(manager.threeDViewCount)]
+        views += [manager.sliceWidget(name).sliceView() for name in manager.sliceViewNames()]
+        for view in views:
+            window = view.renderWindow()
+            for event, handler in (
+                (vtk.vtkCommand.StartEvent, self._render_began),
+                (vtk.vtkCommand.EndEvent, self._render_ended),
+            ):
+                self._render_observers.append((window, window.AddObserver(event, handler)))
+
+    def _render_began(self, _caller: Any, _event: Any) -> None:
+        self._render_started_ns = monotonic_ns()
+
+    def _render_ended(self, _caller: Any, _event: Any) -> None:
+        spent_s = seconds_between(self._render_started_ns, monotonic_ns())
+        self._redraw_s = (self._redraw_s or 0.0) + spent_s
+
+    def last_redraw_s(self) -> float | None:
+        """Seconds the views have spent on drawing since the last :meth:`place_frames`;
+        ``None`` before the first of them has drawn."""
+        return self._redraw_s
+
     def show_approach(self, geometry: Any | None) -> None:
         """Draw the standoff pose, the surface point and the pointer ray, in ``base_link``."""
+        if geometry == self._approach and (geometry is None or "model:Pointer ray" in self._items):
+            return
+        self._approach = geometry
         keys = ("Standoff pose", "Surface point", "Pointer ray")
         if geometry is None:
             for key in keys:
@@ -722,18 +851,150 @@ class SceneAdapter:
         if f"transform:{BASE_FRAME}" not in self._items:
             self.set_transform(BASE_FRAME, _IDENTITY)
         self.show_sphere(
-            keys[0], geometry.standoff_m, 0.002, color=styles.COLOR_STANDOFF, parent=BASE_FRAME
+            keys[0], geometry.standoff_m, 0.003, color=styles.COLOR_STANDOFF, parent=BASE_FRAME
         )
         self.show_sphere(
-            keys[1], geometry.surface_m, 0.0015, color=styles.COLOR_SURFACE_POINT, parent=BASE_FRAME
+            keys[1], geometry.surface_m, 0.002, color=styles.COLOR_SURFACE_POINT, parent=BASE_FRAME
         )
         self.show_segments(
             keys[2],
             [(geometry.ray_start_m, geometry.ray_end_m)],
             color=styles.ACCENT_ON_DARK,
-            width_mm=0.8,
+            width_mm=1.2,
             parent=BASE_FRAME,
         )
+
+    # ------------------------------------------------------------------ 3D view
+
+    def _style_views(self) -> None:
+        """Give the 3D views a quiet background without box and axis labels.
+
+        What the views had before is kept and given back by :meth:`_restore_views`.
+        """
+        background = styles.rgb_unit(styles.COLOR_VIEW_BACKGROUND)
+        ours = {
+            "BackgroundColor": background,
+            "BackgroundColor2": background,
+            "BoxVisible": 0,
+            "AxisLabelsVisible": 0,
+        }
+        for view in slicer.util.getNodesByClass("vtkMRMLViewNode"):
+            if view.GetID() in self._view_settings:
+                continue
+            before = {name: getattr(view, f"Get{name}")() for name in ours}
+            self._view_settings[view.GetID()] = (before, ours)
+            self._set_view(view, ours)
+
+    @staticmethod
+    def _set_view(view: Any, settings: dict[str, Any]) -> None:
+        changing = view.StartModify()
+        for name, value in settings.items():
+            getattr(view, f"Set{name}")(value)
+        view.EndModify(changing)
+
+    def _restore_views(self) -> None:
+        """Give each 3D view its former settings back, except those changed since."""
+        for view_id, (before, ours) in self._view_settings.items():
+            view = slicer.mrmlScene.GetNodeByID(view_id)
+            if view is None:
+                continue
+            unchanged = {
+                name: value
+                for name, value in before.items()
+                if np.allclose(getattr(view, f"Get{name}")(), ours[name], atol=1e-6)
+            }
+            self._set_view(view, unchanged)
+        self._view_settings.clear()
+
+    def _world_mm(self, frame: str, points_m: Sequence[Sequence[float]]) -> list[list[float]]:
+        """Points given in metres in a workcell frame, in millimetres in the scene."""
+        node = self._items.get(f"transform:{frame}")
+        to_world = vtk.vtkMatrix4x4()
+        if node is not None:
+            node.GetMatrixTransformToWorld(to_world)
+        return [
+            list(to_world.MultiplyPoint([*[float(v) * 1000.0 for v in point], 1.0])[:3])
+            for point in points_m
+        ]
+
+    def _points_of_interest(self, *, with_tool: bool) -> list[list[float]]:
+        """The corners of the phantom, the approach and the tool, in the scene, millimetres."""
+        points: list[list[float]] = []
+        phantom = self._items.get("model:cell:phantom_body")
+        if phantom is not None and phantom.GetDisplayNode().GetVisibility():
+            bounds = [0.0] * 6
+            phantom.GetRASBounds(bounds)
+            points += [[x, y, z] for x in bounds[0:2] for y in bounds[2:4] for z in bounds[4:6]]
+        if self._approach is not None:
+            ends = (self._approach.standoff_m, self._approach.ray_end_m)
+            points += self._world_mm(BASE_FRAME, ends)
+        tool = self._items.get("model:cell:pointer_tool")
+        if tool is not None and tool.GetDisplayNode().GetVisibility():
+            ends_m = [(0.0, 0.0, 0.0), (0.0, 0.0, -0.05)]
+            tip = self._world_mm(TOOL_FRAME, ends_m)
+            centre = np.mean(points, axis=0) if points else None
+            near = centre is not None and (
+                float(np.linalg.norm(np.asarray(tip[0]) - centre)) <= _TOOL_NEAR_M * 1000.0
+            )
+            if with_tool or near or not points:
+                points += tip
+        return points
+
+    def _camera(self) -> tuple[Any, Any] | None:
+        """The camera node of the first 3D view, and that view."""
+        manager = slicer.app.layoutManager()
+        if manager is None or manager.threeDViewCount == 0:
+            return None
+        view = manager.threeDWidget(0).threeDView()
+        node = slicer.modules.cameras.logic().GetViewActiveCameraNode(view.mrmlViewNode())
+        return None if node is None else (node, view)
+
+    def _camera_moved(self, node: Any) -> bool:
+        """Whether the camera is no longer where this adapter last put it."""
+        last = self._camera_set
+        if last is None:
+            return False
+        return not (
+            np.allclose(node.GetPosition(), last.position_mm, atol=0.01)
+            and np.allclose(node.GetFocalPoint(), last.focal_point_mm, atol=0.01)
+        )
+
+    def frame_scene(self, *, asked: bool) -> bool:
+        """Point the 3D camera at the phantom, the approach and the tool.
+
+        With ``asked`` the user pressed the button and the camera moves in any case.
+        Otherwise it stays where it is once the user has moved it. The approach is seen
+        from the side with the robot's vertical upright. Returns whether the camera moved.
+        """
+        points = self._points_of_interest(with_tool=asked)
+        found = self._camera()
+        if not points or found is None or (not asked and self._camera_moved(found[0])):
+            return False
+        node, view = found
+        origin, top = (np.asarray(p) for p in self._world_mm(BASE_FRAME, [(0, 0, 0), (0, 0, 1)]))
+        approach = None
+        if self._approach is not None:
+            ends = (self._approach.standoff_m, self._approach.ray_end_m)
+            first, last = (np.asarray(p) for p in self._world_mm(BASE_FRAME, ends))
+            approach = last - first
+        up = top - origin
+        pose = camera.frame_points(
+            points,
+            up=up,
+            toward_camera=camera.side_view_direction(
+                up, approach, np.mean(points, axis=0) - origin
+            ),
+            view_angle_deg=float(node.GetViewAngle()),
+            aspect=max(view.width, 1) / max(view.height, 1),
+        )
+        changing = node.StartModify()
+        node.SetPosition(*pose.position_mm)
+        node.SetFocalPoint(*pose.focal_point_mm)
+        node.SetViewUp(*pose.view_up)
+        node.EndModify(changing)
+        node.ResetClippingRange()
+        self._camera_set = pose
+        return True
 
     def remove_item(self, key: str) -> None:
         """Remove a model or transform created through this adapter (``model:<key>`` or
@@ -765,7 +1026,17 @@ class SceneAdapter:
                 slicer.mrmlScene.RemoveNode(node)
 
     def forget(self) -> None:
-        """Drop every reference to scene nodes, for example after the scene was closed."""
+        """Drop every reference to scene nodes, for example after the scene was closed.
+
+        The 3D views get back the background, box and labels they had before.
+        """
+        self._restore_views()
+        for window, tag in self._render_observers:
+            window.RemoveObserver(tag)
+        self._render_observers.clear()
+        self._placed_frames = frozenset()
+        self._approach = None
+        self._camera_set = None
         self._lists.clear()
         self._observers.clear()
         self._shown.clear()

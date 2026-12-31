@@ -73,8 +73,12 @@ class MRIRobotWorkbenchLogic(ScriptedLoadableModuleLogic):
         self.adapter = scene.SceneAdapter(self)
         self.controller = Controller(base_url, scene=self.adapter, on_change=on_change)
         self.ticks = 0
+        self._running = False
         self._timer = qt.QTimer()
         self._timer.setInterval(TICK_MS)
+        # Started again at the end of each turn: a turn that took long is followed by the same
+        # pause as any other, in which the application handles input and draws.
+        self._timer.setSingleShot(True)
         self._timer.connect("timeout()", self.tick)
         self._scene_observer = slicer.mrmlScene.AddObserver(
             slicer.mrmlScene.EndCloseEvent, self._scene_closed
@@ -83,16 +87,22 @@ class MRIRobotWorkbenchLogic(ScriptedLoadableModuleLogic):
     def start(self) -> None:
         """Connect to the service and start the timer."""
         self.controller.connect()
+        self._running = True
         self._timer.start()
 
     def tick(self) -> None:
         """One turn of the main-thread loop: read the point lists, apply queued answers."""
         self.ticks += 1
-        self.adapter.flush()
-        self.controller.tick()
+        try:
+            self.adapter.flush()
+            self.controller.tick()
+        finally:
+            if self._running:
+                self._timer.start()
 
     def shutdown(self) -> dict[str, bool]:
         """Stop the timer, the event stream and the worker threads, and clear the scene."""
+        self._running = False
         self._timer.stop()
         slicer.mrmlScene.RemoveObserver(self._scene_observer)
         ended = self.controller.shutdown()
@@ -208,7 +218,12 @@ class MRIRobotWorkbenchWidget(ScriptedLoadableModuleWidget):
         job = next((row for row in vm.job_rows(state) if row.active), None)
         cancel = vm.controls(state, now, None if job is None else job.job_id)["cancel_job"]
         self.strip.show_state(
-            vm.status_strip(state, now), vm.connection_view(state, now), job, cancel, view.theme
+            vm.status_strip(state, now),
+            vm.connection_view(state, now),
+            job,
+            cancel,
+            view.theme,
+            vm.invalidation_notice(state, now),
         )
         for section in self.sections.values():
             section.refresh(view)

@@ -16,16 +16,14 @@ from typing import Any, Final
 
 import numpy as np
 
+from mri_robot_cli.demo.actions import ServiceActions
 from mri_robot_cli.demo.client import wait_until
 from mri_robot_cli.demo.context import (
-    REGISTRATION_TIMEOUT_S,
     DemoContext,
     StepSkippedError,
     joint_change,
     motion_error,
-    pose_body,
 )
-from mri_robot_cli.demo.manifest import shifted_pose
 from mri_robot_cli.demo.processes import ServiceProcess
 from mri_robot_cli.demo.results import StepRecorder
 from mri_robot_cli.demo.steps_data import mm
@@ -46,7 +44,6 @@ __all__ = [
 ]
 
 CAPTURE_FILE: Final = "demo_rviz.png"
-_REPORT_ID: Final = "demo_report"
 _NO_RESUME_S: Final = 2.0
 _START_TIMEOUT_S: Final = 30.0
 
@@ -65,19 +62,7 @@ def track_phantom(ctx: DemoContext, rec: StepRecorder) -> str:
     """Start the synthetic camera on the phantom and hold its pose against the declared one."""
     choice, limits = ctx.manifest.tracking, ctx.manifest.limits
     workcell = load_workcell(ctx.options.manifests_dir / "workcell_default.json")
-    ctx.phantom_pose = shifted_pose(
-        workcell.nominal_phantom_pose().as_array(),
-        choice.phantom_translation_m,
-        choice.phantom_rotation_z_rad,
-    )
-    ctx.api.post(
-        ctx.project_path("/tracking/start"),
-        {
-            "source": "synthetic",
-            "seed": choice.seed,
-            "phantom_pose": pose_body(ctx.phantom_pose),
-        },
-    )
+    ctx.phantom_pose = ctx.actions.start_tracking(ctx, workcell.nominal_phantom_pose().as_array())
     ctx.wait_for_tracking()
     time.sleep(choice.observe_s)
     document = ctx.wait_for_tracking()
@@ -127,7 +112,8 @@ def navigate(ctx: DemoContext, rec: StepRecorder) -> str:
     """Read the frame chain, the target and the approach, and compute the chain again."""
     limits, targets = ctx.manifest.limits, ctx.manifest.targets
     errors: list[float] = []
-    for role, target_id in (("reference", targets.reference.id), ("moving", targets.moving.id)):
+    for role, name in (("reference", targets.reference.id), ("moving", targets.moving.id)):
+        target_id = ctx.id_of(name)
         document = _navigation(ctx, target_id)
         image_target = document["target"]["image"]
         product, links = np.eye(4), []
@@ -136,7 +122,7 @@ def navigate(ctx: DemoContext, rec: StepRecorder) -> str:
                 break
             product = product @ np.array(row["transform"]["matrix"], dtype=np.float64)
             links.append(row["name"])
-        rec.fact(f"{role}_chain", list(links))
+        rec.fact(f"{role}_chain", ctx.named(list(links)))
         rec.require(
             f"{role} chain reaches the target's image",
             bool(links) and document["chain_complete"],
@@ -178,8 +164,8 @@ def navigate(ctx: DemoContext, rec: StepRecorder) -> str:
 # --------------------------------------------------------------------------------------
 
 
-def _plan_and_execute(ctx: DemoContext, rec: StepRecorder, target_id: str) -> str:
-    start = ctx.joints()
+def _plan_and_execute(ctx: DemoContext, rec: StepRecorder, name: str) -> str:
+    target_id, start = ctx.id_of(name), ctx.joints()
 
     def attempt() -> dict[str, Any]:
         view = ctx.request_plan(target_id, ctx.manifest.motion.normal)
@@ -187,7 +173,7 @@ def _plan_and_execute(ctx: DemoContext, rec: StepRecorder, target_id: str) -> st
 
     view = ctx.with_attempts(rec, "motion", attempt)
     plan, execution = view["plan"], view["execution"]
-    rec.fact("target", target_id)
+    rec.fact("target", name)
     rec.fact("end_state", plan["state"])
     rec.reference("plan_id", plan["id"])
     rec.require("the robot confirmed the end", execution["confirmed"], plan["state"])
@@ -199,7 +185,7 @@ def _plan_and_execute(ctx: DemoContext, rec: StepRecorder, target_id: str) -> st
     ctx.check_at_rest(rec)
     numbers = rec.result.numbers
     return (
-        f"pointer at {target_id}'s standoff: "
+        f"pointer at {name}'s standoff: "
         f"{mm(numbers['endpoint_translation_error'].value)} and "
         f"{math.degrees(numbers['endpoint_rotation_error'].value):.4f} deg from the plan, "
         f"pointing error {mm(numbers['pointing_error'].value)} "
@@ -221,22 +207,20 @@ def move_to_target_again(ctx: DemoContext, rec: StepRecorder) -> str:
 def refuse_stale_plan(ctx: DemoContext, rec: StepRecorder) -> str:
     """Move the phantom after planning and show that the old plan is not executed."""
     move, motion = ctx.manifest.phantom_move, ctx.manifest.motion
-    target_id = ctx.manifest.targets.reference.id
+    target_id = ctx.id_of(ctx.manifest.targets.reference.id)
     view = ctx.with_attempts(rec, "plan", lambda: ctx.request_plan(target_id, motion.normal))
     plan_id = view["plan"]["id"]
     rec.reference("stale_plan_id", plan_id)
     joints = ctx.joints()
     sequence = ctx.robot.state().latest_event_seq
-    ctx.phantom_pose = shifted_pose(ctx.phantom_pose, move.translation_m, move.rotation_z_rad)
-    ctx.api.post(
-        ctx.project_path("/tracking/simulation"),
-        {"phantom_pose": pose_body(ctx.phantom_pose), "duration_s": move.duration_s},
-    )
+    ctx.phantom_pose = ctx.actions.move_phantom(ctx)
     ctx.wait_for_tracking()
+    ctx.actions.show_stale_plan(ctx, rec)
 
+    # Whatever a front end allows, the service itself has to refuse.
     refusal: CortexNavError | None = None
     try:
-        ctx.start_motion(plan_id)
+        ctx.start_motion(plan_id, ServiceActions())
     except CortexNavError as error:
         refusal = error
     rec.require(
@@ -279,7 +263,7 @@ def refuse_stale_plan(ctx: DemoContext, rec: StepRecorder) -> str:
 def stop_a_motion(ctx: DemoContext, rec: StepRecorder) -> str:
     """Start a slow motion, stop it on the way and follow the stop until the robot rests."""
     motion, limits = ctx.manifest.motion, ctx.manifest.limits
-    target_id = ctx.manifest.targets.reference.id
+    target_id = ctx.id_of(ctx.manifest.targets.reference.id)
 
     def attempt() -> dict[str, Any]:
         view = ctx.waiting_plan or ctx.request_plan(target_id, motion.slow)
@@ -296,14 +280,11 @@ def stop_a_motion(ctx: DemoContext, rec: StepRecorder) -> str:
         wait_until(
             on_the_way, timeout_s=_START_TIMEOUT_S, what="the robot to move", affected="robot"
         )
-        reply = ctx.api.post(
-            ctx.project_path("/robot/stop"), {"reason": "stop requested by the demonstration"}
-        )
+        ctx.actions.stop(ctx)
         ended = ctx.wait_for_end(plan_id)
         cause = ((ended["execution"] or {}).get("stop") or {}).get("cause", {}).get("kind")
         if ended["plan"]["state"] != "STOPPED" or cause != "user_request":
             raise motion_error(ended)
-        rec.fact("stop_accepted", reply["accepted"])
         rec.number("joint_travel_at_rest", joint_change(start, ctx.joints()), "rad")
         return ended
 
@@ -409,6 +390,7 @@ def reopen_project(ctx: DemoContext, rec: StepRecorder) -> str:
         )
         ctx.connect()
         _check_reopened(ctx, rec, before, joints, sequence)
+        ctx.actions.show_restart(ctx, rec)
         rec.reference("restarted", "the service of this run")
     else:
         _check_copy(ctx, rec, before, joints, sequence)
@@ -494,9 +476,8 @@ def _check_reopened(
 
 def make_report(ctx: DemoContext, rec: StepRecorder) -> str:
     """Render the project's report and check its files against their hashes."""
-    job = ctx.api.post(ctx.project_path("/reports"), {"report_id": _REPORT_ID})
-    ctx.api.wait_for_job(job, timeout_s=REGISTRATION_TIMEOUT_S)
-    view = ctx.api.get(ctx.project_path(f"/reports/{_REPORT_ID}"))
+    report_id = ctx.actions.make_report(ctx)
+    view = ctx.api.get(ctx.project_path(f"/reports/{report_id}"))
     rec.require(
         "the report is current", view["current"], ", ".join(view["changed_inputs"]) or "yes"
     )
@@ -508,8 +489,8 @@ def make_report(ctx: DemoContext, rec: StepRecorder) -> str:
         )
     page = Path(view["artifacts"]["html"]["path"]).read_text(encoding="utf-8")
     named = [
-        ctx.manifest.point_registration.registration_id,
-        ctx.manifest.image_registration.registration_id,
+        ctx.id_of(ctx.manifest.point_registration.registration_id),
+        ctx.id_of(ctx.manifest.image_registration.registration_id),
     ]
     rec.require("the report names both registrations", all(n in page for n in named), str(named))
     rec.fact("files", sorted(view["artifacts"]))

@@ -68,6 +68,7 @@ More: [robot stack](robot.md#what-the-kinematic-simulation-shows), [navigation](
 
 - This is desktop software on a general-purpose operating system. None of its timing is hard real-time.
 - Latencies were measured on one development machine under WSL 2, with a synthetic camera that has no exposure or transfer delay.
+- The Slicer panel judges freshness by what has reached it. Without a graphics processor, or on a busy machine, an update can reach the panel later than the 250 ms limit, and Tracking then briefly reads "stale" although the service still has a current pose. The service's own check decides whether the robot may move.
 - WSL ran the ordinary system clocks about 7 % slow on that machine. Ages, timeouts and measured durations use the raw monotonic clock, which was correct. The environment manifest beside each benchmark report records the state of the clocks.
 
 ## Running it
