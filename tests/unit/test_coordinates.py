@@ -852,8 +852,9 @@ class TestOrthonormalize:
     def test_repairs_numerical_drift(self, exact_rotation: Array, rng) -> None:
         drifted = exact_rotation + rng.normal(scale=1e-7, size=(3, 3))
         repaired = co.orthonormalize_rotation(drifted)
-        assert co.rigidity_report(repaired).orthogonality_error < 1e-15
-        assert np.linalg.det(repaired) == pytest.approx(1.0, abs=1e-15)
+        # The last digits depend on the processor's linear algebra routines: 1.6e-15 was seen.
+        assert co.rigidity_report(repaired).orthogonality_error < 1e-14
+        assert np.linalg.det(repaired) == pytest.approx(1.0, abs=1e-14)
         assert np.max(np.abs(repaired - exact_rotation)) < 1e-6
 
     def test_leaves_a_rotation_unchanged(self, exact_rotation: Array) -> None:

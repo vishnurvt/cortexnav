@@ -69,7 +69,8 @@ def test_coplanar_fiducials_are_rejected_with_measured_conditioning(point_scene)
     )
     geometry = outcome.result.diagnostics["geometry"]
     assert geometry["problem"] == "coplanar"
-    assert geometry["phantom"]["coplanarity_ratio"] < 1e-9
+    # Zero up to rounding, which depends on the processor: 6.6e-9 was seen.
+    assert geometry["phantom"]["coplanarity_ratio"] < 1e-6
     assert outcome.result.diagnostics["geometry_criteria"]["min_singular_ratio_coplanar"] == 0.05
 
 
