@@ -1,0 +1,18 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.12, pytest-9.2.0, pluggy-1.7.0
+rootdir: <repository>
+configfile: pyproject.toml
+plugins: anyio-4.16.0, timeout-2.4.0, hypothesis-6.168.5, cov-7.1.0
+timeout: 300.0s
+timeout method: signal
+timeout func_only: False
+collected 28 items
+
+tests/slicer/module/test_slicer_module_basics.py .                       [  3%]
+tests/slicer/module/test_slicer_module_connection.py ..                  [ 10%]
+tests/slicer/module/test_slicer_module_markups.py .                      [ 14%]
+tests/slicer/module/test_slicer_module_slow_views.py .                   [ 17%]
+tests/slicer/module/test_slicer_module_workflow.py .                     [ 21%]
+tests/slicer/test_slicer_runtime.py ......................               [100%]
+
+======================== 28 passed in 396.84s (0:06:36) ========================

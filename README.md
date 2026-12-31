@@ -47,6 +47,24 @@ make demo                             # the whole workflow, with Slicer and RViz
 From the full benchmark on the reference host, against declared limits. Truth is the generator's own geometry.
 
 <!-- results:start -->
+| Quantity | Measured | Limit | Cases |
+| --- | ---: | ---: | --- |
+| Coordinate algebra, largest error | 2.5e-15 m | 1e-9 m | 170 checks |
+| NIfTI against DICOM, largest landmark disagreement | 1.4e-08 m | 1e-6 m | 12 checks |
+| Injected flips, unit and calibration errors handled as expected | 19 of 19 | all | 14 errors, 5 controls |
+| Point registration with 0.25 mm noise, median target error | 0.149 mm | 1.5 mm | 20 seeds |
+| Same with 20 % outliers, robust fit better than ordinary | 20 of 20 (median 0.201 against 4.370 mm) | all | 20 seeds |
+| Image registration inside the capture range, median landmark error | 0.196 mm (max 0.402 mm) | 2 mm | 10 pairs |
+| Tracking on clean sequences, median error | 0.023 mm, 0.004° | 2 mm, 1° | 230 frames |
+| Oldest tracking still accepted | 250 ms | 250 ms | 129 frames, 7 losses in real time |
+| Robot endpoint against the plan, largest error | 0.001 mm, 0.0001° | 1 mm, 1° | 15 motions |
+| Pointer ray to target, largest distance | 0.001 mm | 1 mm | 15 motions |
+| Stale plans refused | 6 of 6 | all | changed target, registration, calibration, scene |
+| Persistence and cancellation checks met | 29 of 29, 13 of 13 | all | service killed during a registration and during a motion |
+
+All 18 acceptance gates passed. The fifteen failure scenarios of the specification, injected in 30 variants into the running system, each ended as declared beforehand. A stop request during motion was acknowledged in a median of 9 ms (at most 22 ms) and the arm was at rest after a median of 15 ms (at most 30 ms), over 20 stops.
+
+The endpoint and pointer rows compare the simulated arm with its own plan. The whole chain, from the image to the pointer, carries the registration and tracking errors above; in the recorded demonstration the pointer ray passed 0.69 mm and 0.42 mm from the designed position of the two targets.
 <!-- results:end -->
 
 The complete report, with every case, failure and test condition, is [benchmark_report.md](artifacts/evidence/benchmark_report.md) (and `benchmark_report.html` beside it). [docs/evaluation.md](docs/evaluation.md) explains how each number is obtained. The robot figures describe planning and mock hardware, which has no dynamics, friction or calibration error; a real arm would do worse.

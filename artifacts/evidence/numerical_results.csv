@@ -1,0 +1,190 @@
+suite,check,case_id,sample_count,max_error_m,scale_m,detail
+coordinate_algebra,apply_to_points,transforms-1-10,320,3.302009405302271e-16,3.091250265873079,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse,transforms-1-10,320,4.974012469670492e-16,4.2462860059232055,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse_round_trip,transforms-1-10,320,8.08254562088053e-16,0.9991756997893335,reference in 64-bit significand arithmetic
+coordinate_algebra,composition,transforms-1-10,320,9.689579052176042e-16,6.016901564121941,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_to_ras_m,transforms-1-10,320,5.061387176407064e-16,3.091250265873079,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_round_trip,transforms-1-10,320,5.061387176407064e-16,3.091250265873079,reference in 64-bit significand arithmetic
+coordinate_algebra,quaternion_round_trip,transforms-1-10,320,9.82151846465851e-16,1.5425876958631597,reference in 64-bit significand arithmetic
+coordinate_algebra,affine_lps_mm_to_ras_m,transforms-1-10,320,6.152436870610631e-16,3.7539300804162288,reference in 64-bit significand arithmetic
+coordinate_algebra,apply_to_points,transforms-11-20,320,3.29584763612966e-16,3.081933636061253,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse,transforms-11-20,320,5.919554818373569e-16,3.69376122171381,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse_round_trip,transforms-11-20,320,6.674335893081556e-16,0.9992395898086306,reference in 64-bit significand arithmetic
+coordinate_algebra,composition,transforms-11-20,320,8.589637813078631e-16,5.0087030787828235,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_to_ras_m,transforms-11-20,320,4.840763460239754e-16,3.081933636061253,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_round_trip,transforms-11-20,320,4.840763460239754e-16,3.081933636061253,reference in 64-bit significand arithmetic
+coordinate_algebra,quaternion_round_trip,transforms-11-20,320,5.431424069053988e-16,1.4055313923526322,reference in 64-bit significand arithmetic
+coordinate_algebra,affine_lps_mm_to_ras_m,transforms-11-20,320,5.003625916119254e-16,3.241182548099977,reference in 64-bit significand arithmetic
+coordinate_algebra,apply_to_points,transforms-21-30,320,5.038731585896366e-16,3.369651763044148,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse,transforms-21-30,320,5.824986558457135e-16,3.967873276911507,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse_round_trip,transforms-21-30,320,7.447602459741819e-16,0.9994390012529644,reference in 64-bit significand arithmetic
+coordinate_algebra,composition,transforms-21-30,320,6.804918908018746e-16,5.220217057264741,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_to_ras_m,transforms-21-30,320,5.038731585896366e-16,3.369651763044148,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_round_trip,transforms-21-30,320,5.038731585896366e-16,3.369651763044148,reference in 64-bit significand arithmetic
+coordinate_algebra,quaternion_round_trip,transforms-21-30,320,8.191660886233107e-16,1.4203472625575464,reference in 64-bit significand arithmetic
+coordinate_algebra,affine_lps_mm_to_ras_m,transforms-21-30,320,5.310733901075851e-16,3.7378511993413377,reference in 64-bit significand arithmetic
+coordinate_algebra,apply_to_points,transforms-31-40,320,3.7664127421331035e-16,2.97495654465962,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse,transforms-31-40,320,5.045827988624639e-16,3.44793648715924,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse_round_trip,transforms-31-40,320,6.843874359417885e-16,0.9976383986320159,reference in 64-bit significand arithmetic
+coordinate_algebra,composition,transforms-31-40,320,1.093831196496365e-15,5.499770131180296,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_to_ras_m,transforms-31-40,320,4.834834718340662e-16,2.97495654465962,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_round_trip,transforms-31-40,320,4.834834718340662e-16,2.97495654465962,reference in 64-bit significand arithmetic
+coordinate_algebra,quaternion_round_trip,transforms-31-40,320,9.975171390153795e-16,1.3943583346659343,reference in 64-bit significand arithmetic
+coordinate_algebra,affine_lps_mm_to_ras_m,transforms-31-40,320,6.222827081854653e-16,2.806616203378217,reference in 64-bit significand arithmetic
+coordinate_algebra,apply_to_points,transforms-41-50,320,4.3185502373634663e-16,3.3577053397498213,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse,transforms-41-50,320,5.287483370115773e-16,3.699795624326667,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse_round_trip,transforms-41-50,320,7.447602459741819e-16,0.9997905994527152,reference in 64-bit significand arithmetic
+coordinate_algebra,composition,transforms-41-50,320,9.573746639070288e-16,5.179995150552968,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_to_ras_m,transforms-41-50,320,6.394492517239222e-16,3.3577053397498213,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_round_trip,transforms-41-50,320,6.394492517239222e-16,3.3577053397498213,reference in 64-bit significand arithmetic
+coordinate_algebra,quaternion_round_trip,transforms-41-50,320,6.985850089513234e-16,1.515772415122105,reference in 64-bit significand arithmetic
+coordinate_algebra,affine_lps_mm_to_ras_m,transforms-41-50,320,4.2722887555088583e-16,3.4597201680940337,reference in 64-bit significand arithmetic
+coordinate_algebra,apply_to_points,transforms-51-60,320,3.7339903931856404e-16,3.3057663374227966,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse,transforms-51-60,320,6.223343514042431e-16,3.7839422310859225,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse_round_trip,transforms-51-60,320,7.448895334061035e-16,0.9995133067965032,reference in 64-bit significand arithmetic
+coordinate_algebra,composition,transforms-51-60,320,8.391523100581378e-16,5.729978604980198,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_to_ras_m,transforms-51-60,320,3.9682065008310012e-16,3.3057663374227966,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_round_trip,transforms-51-60,320,3.9682065008310012e-16,3.3057663374227966,reference in 64-bit significand arithmetic
+coordinate_algebra,quaternion_round_trip,transforms-51-60,320,6.98908976798916e-16,1.3981276335978268,reference in 64-bit significand arithmetic
+coordinate_algebra,affine_lps_mm_to_ras_m,transforms-51-60,320,4.175280760584117e-16,3.99034292901527,reference in 64-bit significand arithmetic
+coordinate_algebra,apply_to_points,transforms-61-70,320,2.960291533055537e-16,2.968991580961673,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse,transforms-61-70,320,6.34996840500054e-16,2.9671841217382675,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse_round_trip,transforms-61-70,320,7.021666937153402e-16,0.9996037556401858,reference in 64-bit significand arithmetic
+coordinate_algebra,composition,transforms-61-70,320,1.0513605235970275e-15,6.3518008254225995,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_to_ras_m,transforms-61-70,320,4.695270418162475e-16,2.968991580961673,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_round_trip,transforms-61-70,320,4.695270418162475e-16,2.968991580961673,reference in 64-bit significand arithmetic
+coordinate_algebra,quaternion_round_trip,transforms-61-70,320,3.577210714914962e-16,1.506144668456372,reference in 64-bit significand arithmetic
+coordinate_algebra,affine_lps_mm_to_ras_m,transforms-61-70,320,5.428512795867987e-16,2.954202793230986,reference in 64-bit significand arithmetic
+coordinate_algebra,apply_to_points,transforms-71-80,320,3.6751543536618843e-16,3.1334717892253106,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse,transforms-71-80,320,4.832167330462864e-16,3.5305854345525254,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse_round_trip,transforms-71-80,320,5.551115123125783e-16,0.999055797861768,reference in 64-bit significand arithmetic
+coordinate_algebra,composition,transforms-71-80,320,7.791444640941048e-16,6.654333116131465,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_to_ras_m,transforms-71-80,320,4.253885427306274e-16,3.1334717892253106,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_round_trip,transforms-71-80,320,4.253885427306274e-16,3.1334717892253106,reference in 64-bit significand arithmetic
+coordinate_algebra,quaternion_round_trip,transforms-71-80,320,8.256937700526909e-16,1.418761662974608,reference in 64-bit significand arithmetic
+coordinate_algebra,affine_lps_mm_to_ras_m,transforms-71-80,320,4.1422194794408693e-16,3.4224884158246787,reference in 64-bit significand arithmetic
+coordinate_algebra,apply_to_points,transforms-81-90,320,4.702004826564604e-16,3.156378220113494,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse,transforms-81-90,320,5.661806516684927e-16,3.789198668997334,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse_round_trip,transforms-81-90,320,7.447602459741819e-16,0.9992895947981393,reference in 64-bit significand arithmetic
+coordinate_algebra,composition,transforms-81-90,320,1.1140631253453582e-15,4.816449418288381,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_to_ras_m,transforms-81-90,320,5.854565641366853e-16,3.156378220113494,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_round_trip,transforms-81-90,320,5.854565641366853e-16,3.156378220113494,reference in 64-bit significand arithmetic
+coordinate_algebra,quaternion_round_trip,transforms-81-90,320,6.01148405040554e-16,1.4705439977649406,reference in 64-bit significand arithmetic
+coordinate_algebra,affine_lps_mm_to_ras_m,transforms-81-90,320,4.960981334636867e-16,3.9052312303423835,reference in 64-bit significand arithmetic
+coordinate_algebra,apply_to_points,transforms-91-100,320,3.6397112622872577e-16,3.254765619870605,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse,transforms-91-100,320,5.235715456389114e-16,3.7843410568767304,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse_round_trip,transforms-91-100,320,7.691850745534255e-16,0.9995913920439266,reference in 64-bit significand arithmetic
+coordinate_algebra,composition,transforms-91-100,320,9.54055134124364e-16,6.558245430505549,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_to_ras_m,transforms-91-100,320,5.442500908252485e-16,3.254765619870605,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_round_trip,transforms-91-100,320,5.442500908252485e-16,3.254765619870605,reference in 64-bit significand arithmetic
+coordinate_algebra,quaternion_round_trip,transforms-91-100,320,6.101211325868875e-16,1.5068481914296588,reference in 64-bit significand arithmetic
+coordinate_algebra,affine_lps_mm_to_ras_m,transforms-91-100,320,4.515786519065847e-16,3.115164580508412,reference in 64-bit significand arithmetic
+coordinate_algebra,apply_to_points,transforms-101-110,320,4.2458492204635695e-16,3.032168771698014,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse,transforms-101-110,320,5.277048991198944e-16,3.0868341185558825,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse_round_trip,transforms-101-110,320,4.965068306494546e-16,0.9973479376556857,reference in 64-bit significand arithmetic
+coordinate_algebra,composition,transforms-101-110,320,1.3565510892992402e-15,5.2652535895303085,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_to_ras_m,transforms-101-110,320,5.054047007186829e-16,3.032168771698014,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_round_trip,transforms-101-110,320,5.054047007186829e-16,3.032168771698014,reference in 64-bit significand arithmetic
+coordinate_algebra,quaternion_round_trip,transforms-101-110,320,3.9027974264687555e-16,1.5664155664400325,reference in 64-bit significand arithmetic
+coordinate_algebra,affine_lps_mm_to_ras_m,transforms-101-110,320,4.0839609796445616e-16,3.1490071689000287,reference in 64-bit significand arithmetic
+coordinate_algebra,apply_to_points,transforms-111-120,320,3.8034400976228332e-16,3.1369266717906683,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse,transforms-111-120,320,5.741069899048178e-16,3.6587096579949376,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse_round_trip,transforms-111-120,320,9.742167503148516e-16,0.9956629417068148,reference in 64-bit significand arithmetic
+coordinate_algebra,composition,transforms-111-120,320,9.109384066632419e-16,4.4815971450903245,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_to_ras_m,transforms-111-120,320,3.8034400976228332e-16,3.1369266717906683,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_round_trip,transforms-111-120,320,3.8034400976228332e-16,3.1369266717906683,reference in 64-bit significand arithmetic
+coordinate_algebra,quaternion_round_trip,transforms-111-120,320,6.153490276107115e-16,1.5124132675148463,reference in 64-bit significand arithmetic
+coordinate_algebra,affine_lps_mm_to_ras_m,transforms-111-120,320,5.570444985585155e-16,3.259605703699962,reference in 64-bit significand arithmetic
+coordinate_algebra,apply_to_points,transforms-121-130,320,3.2871722980267867e-16,3.0149015623182978,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse,transforms-121-130,320,5.202558811144912e-16,3.3594640942051206,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse_round_trip,transforms-121-130,320,5.978733960281817e-16,0.9978982476852285,reference in 64-bit significand arithmetic
+coordinate_algebra,composition,transforms-121-130,320,9.662988950131532e-16,4.817442958450566,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_to_ras_m,transforms-121-130,320,4.340443580738939e-16,3.0149015623182978,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_round_trip,transforms-121-130,320,4.340443580738939e-16,3.0149015623182978,reference in 64-bit significand arithmetic
+coordinate_algebra,quaternion_round_trip,transforms-121-130,320,8.432873078680495e-16,1.3487538376523238,reference in 64-bit significand arithmetic
+coordinate_algebra,affine_lps_mm_to_ras_m,transforms-121-130,320,4.209269545749226e-16,3.1027113304648584,reference in 64-bit significand arithmetic
+coordinate_algebra,apply_to_points,transforms-131-140,320,3.220503199495136e-16,2.9500319666401182,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse,transforms-131-140,320,6.665727155950717e-16,3.309438767662422,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse_round_trip,transforms-131-140,320,7.108895957933346e-16,0.9985125102752259,reference in 64-bit significand arithmetic
+coordinate_algebra,composition,transforms-131-140,320,9.703799389261223e-16,5.296538058820961,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_to_ras_m,transforms-131-140,320,4.1568102030802346e-16,2.9500319666401182,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_round_trip,transforms-131-140,320,4.1568102030802346e-16,2.9500319666401182,reference in 64-bit significand arithmetic
+coordinate_algebra,quaternion_round_trip,transforms-131-140,320,5.137670317716754e-16,1.5084972269098278,reference in 64-bit significand arithmetic
+coordinate_algebra,affine_lps_mm_to_ras_m,transforms-131-140,320,7.176013776782017e-16,3.814577078633206,reference in 64-bit significand arithmetic
+coordinate_algebra,apply_to_points,transforms-141-150,320,4.1754316614750103e-16,3.1460895632087347,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse,transforms-141-150,320,5.366533776067135e-16,3.546857665935338,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse_round_trip,transforms-141-150,320,6.661338147750939e-16,0.9995163309750614,reference in 64-bit significand arithmetic
+coordinate_algebra,composition,transforms-141-150,320,1.0473451348897226e-15,5.243813594079168,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_to_ras_m,transforms-141-150,320,4.622003359714787e-16,3.1460895632087347,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_round_trip,transforms-141-150,320,4.622003359714787e-16,3.1460895632087347,reference in 64-bit significand arithmetic
+coordinate_algebra,quaternion_round_trip,transforms-141-150,320,4.669462403174428e-16,1.598662745275398,reference in 64-bit significand arithmetic
+coordinate_algebra,affine_lps_mm_to_ras_m,transforms-141-150,320,4.1519186344691605e-16,3.979128965121843,reference in 64-bit significand arithmetic
+coordinate_algebra,apply_to_points,transforms-151-160,320,4.2818091338910005e-16,3.057494750620028,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse,transforms-151-160,320,5.060023257283212e-16,3.378025298308293,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse_round_trip,transforms-151-160,320,6.661338147750939e-16,0.9998122721623732,reference in 64-bit significand arithmetic
+coordinate_algebra,composition,transforms-151-160,320,9.176640661032132e-16,4.984272238009187,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_to_ras_m,transforms-151-160,320,4.2818091338910005e-16,3.057494750620028,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_round_trip,transforms-151-160,320,4.2818091338910005e-16,3.057494750620028,reference in 64-bit significand arithmetic
+coordinate_algebra,quaternion_round_trip,transforms-151-160,320,3.603511036287735e-16,1.4074699613504824,reference in 64-bit significand arithmetic
+coordinate_algebra,affine_lps_mm_to_ras_m,transforms-151-160,320,3.7740645077712123e-16,3.0937208648044177,reference in 64-bit significand arithmetic
+coordinate_algebra,apply_to_points,transforms-161-170,320,3.5187580651934253e-16,3.2679574450250666,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse,transforms-161-170,320,5.358539235869461e-16,3.62672397963122,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse_round_trip,transforms-161-170,320,7.364386412590295e-16,0.9993792856284998,reference in 64-bit significand arithmetic
+coordinate_algebra,composition,transforms-161-170,320,1.3296521994944737e-15,5.47966791640745,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_to_ras_m,transforms-161-170,320,4.1875222911458523e-16,3.2679574450250666,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_round_trip,transforms-161-170,320,4.1875222911458523e-16,3.2679574450250666,reference in 64-bit significand arithmetic
+coordinate_algebra,quaternion_round_trip,transforms-161-170,320,4.620077044963426e-16,1.4297753958309458,reference in 64-bit significand arithmetic
+coordinate_algebra,affine_lps_mm_to_ras_m,transforms-161-170,320,3.95130159722772e-16,3.171595749546841,reference in 64-bit significand arithmetic
+coordinate_algebra,apply_to_points,transforms-171-180,320,3.7953216771011693e-16,2.950882660064067,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse,transforms-171-180,320,5.875207941081745e-16,3.4728360253705657,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse_round_trip,transforms-171-180,320,7.108895957933346e-16,0.9998235623397336,reference in 64-bit significand arithmetic
+coordinate_algebra,composition,transforms-171-180,320,8.596279053134426e-16,6.504395195564562,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_to_ras_m,transforms-171-180,320,6.499199800237583e-16,2.950882660064067,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_round_trip,transforms-171-180,320,6.499199800237583e-16,2.950882660064067,reference in 64-bit significand arithmetic
+coordinate_algebra,quaternion_round_trip,transforms-171-180,320,5.215449922942816e-16,1.6356102631126523,reference in 64-bit significand arithmetic
+coordinate_algebra,affine_lps_mm_to_ras_m,transforms-171-180,320,4.866093574970086e-16,4.266644279263426,reference in 64-bit significand arithmetic
+coordinate_algebra,apply_to_points,transforms-181-190,320,3.4646569350971787e-16,3.131675244881332,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse,transforms-181-190,320,5.326443871319509e-16,2.95702355095243,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse_round_trip,transforms-181-190,320,6.843874359417885e-16,0.9992384006148356,reference in 64-bit significand arithmetic
+coordinate_algebra,composition,transforms-181-190,320,7.70086517348806e-16,4.4483686029096425,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_to_ras_m,transforms-181-190,320,4.73721813917814e-16,3.131675244881332,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_round_trip,transforms-181-190,320,4.73721813917814e-16,3.131675244881332,reference in 64-bit significand arithmetic
+coordinate_algebra,quaternion_round_trip,transforms-181-190,320,3.5815532416123954e-16,1.3651134245242476,reference in 64-bit significand arithmetic
+coordinate_algebra,affine_lps_mm_to_ras_m,transforms-181-190,320,3.669678898301046e-16,3.1896891254529405,reference in 64-bit significand arithmetic
+coordinate_algebra,apply_to_points,transforms-191-200,320,3.745057792158908e-16,3.311281900649704,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse,transforms-191-200,320,4.3147495180280393e-16,3.421565990283563,reference in 64-bit significand arithmetic
+coordinate_algebra,inverse_round_trip,transforms-191-200,320,8.08254562088053e-16,0.9999480856171008,reference in 64-bit significand arithmetic
+coordinate_algebra,composition,transforms-191-200,320,9.357739843469954e-16,5.312538334473267,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_to_ras_m,transforms-191-200,320,4.734523686740589e-16,3.311281900649704,reference in 64-bit significand arithmetic
+coordinate_algebra,lps_mm_round_trip,transforms-191-200,320,4.734523686740589e-16,3.311281900649704,reference in 64-bit significand arithmetic
+coordinate_algebra,quaternion_round_trip,transforms-191-200,320,6.143719917031253e-16,1.3402411074740137,reference in 64-bit significand arithmetic
+coordinate_algebra,affine_lps_mm_to_ras_m,transforms-191-200,320,5.640634194919571e-16,3.607854381555465,reference in 64-bit significand arithmetic
+coordinate_algebra,chain_base_from_voxel,chains-1-10,320,1.6638311230503956e-15,7.094409490068551,reference in 64-bit significand arithmetic
+coordinate_algebra,chain_voxel_from_base,chains-1-10,320,2.144915255004782e-15,1.994711608817499,reference in 64-bit significand arithmetic
+coordinate_algebra,chain_base_from_voxel,chains-11-20,320,1.5400589592734118e-15,8.71403552690526,reference in 64-bit significand arithmetic
+coordinate_algebra,chain_voxel_from_base,chains-11-20,320,2.318213734067276e-15,1.9390329807643452,reference in 64-bit significand arithmetic
+coordinate_algebra,chain_base_from_voxel,chains-21-30,320,1.683182082469156e-15,8.930865317560055,reference in 64-bit significand arithmetic
+coordinate_algebra,chain_voxel_from_base,chains-21-30,320,2.2447723952540853e-15,1.9130911605746062,reference in 64-bit significand arithmetic
+coordinate_algebra,chain_base_from_voxel,chains-31-40,320,1.5612277726826315e-15,6.950670045100675,reference in 64-bit significand arithmetic
+coordinate_algebra,chain_voxel_from_base,chains-31-40,320,2.4901253078809395e-15,1.9293354744081117,reference in 64-bit significand arithmetic
+coordinate_algebra,chain_base_from_voxel,chains-41-50,320,1.8471562308356188e-15,6.244096125913386,reference in 64-bit significand arithmetic
+coordinate_algebra,chain_voxel_from_base,chains-41-50,320,2.370503279630433e-15,1.9555019605718182,reference in 64-bit significand arithmetic
+import_equivalence,nifti_import_vs_definition,oblique-lps,24,2.309225544584793e-09,0.079002496433916,"24x30x18 voxels, axes LPS tilted 0.35 rad"
+import_fixture,nifti_file_read_by_simpleitk,oblique-lps,24,2.8382538412346965e-09,0.079002496433916,"24x30x18 voxels, axes LPS tilted 0.35 rad"
+import_equivalence,dicom_import_vs_definition,oblique-lps,24,2.188348916932711e-15,0.079002496433916,"24x30x18 voxels, axes LPS tilted 0.35 rad"
+import_equivalence,nifti_import_vs_dicom_import,oblique-lps,24,2.3092252564805875e-09,0.07900249643391566,"24x30x18 voxels, axes LPS tilted 0.35 rad"
+import_fixture,dicom_files_read_by_simpleitk,oblique-lps,24,2.3384694027236555e-15,0.079002496433916,"24x30x18 voxels, axes LPS tilted 0.35 rad"
+import_equivalence,nifti_import_vs_definition,oblique-pir,24,4.522901955328788e-09,0.06763055494530221,"20x16x26 voxels, axes PIR tilted 0.22 rad"
+import_fixture,nifti_file_read_by_simpleitk,oblique-pir,24,5.5214442101485495e-09,0.06763055494530221,"20x16x26 voxels, axes PIR tilted 0.22 rad"
+import_equivalence,dicom_import_vs_definition,oblique-pir,24,8.033327136227073e-16,0.06763055494530221,"20x16x26 voxels, axes PIR tilted 0.22 rad"
+import_equivalence,nifti_import_vs_dicom_import,oblique-pir,24,4.522901770912754e-09,0.0676305549453024,"20x16x26 voxels, axes PIR tilted 0.22 rad"
+import_fixture,dicom_files_read_by_simpleitk,oblique-pir,24,5.219484470602159e-16,0.06763055494530221,"20x16x26 voxels, axes PIR tilted 0.22 rad"
+import_equivalence,nifti_import_vs_definition,oblique-ras-far,24,1.4404824643615564e-08,0.47361258875514645,"16x22x20 voxels, axes RAS tilted 0.5 rad"
+import_fixture,nifti_file_read_by_simpleitk,oblique-ras-far,24,1.3320114070394545e-08,0.47361258875514645,"16x22x20 voxels, axes RAS tilted 0.5 rad"
+import_equivalence,dicom_import_vs_definition,oblique-ras-far,24,6.517628397866738e-15,0.47361258875514645,"16x22x20 voxels, axes RAS tilted 0.5 rad"
+import_equivalence,nifti_import_vs_dicom_import,oblique-ras-far,24,1.440481855123585e-08,0.47361258875514733,"16x22x20 voxels, axes RAS tilted 0.5 rad"
+import_fixture,dicom_files_read_by_simpleitk,oblique-ras-far,24,6.052091794464593e-15,0.47361258875514645,"16x22x20 voxels, axes RAS tilted 0.5 rad"
+import_equivalence,nifti_import_vs_definition,left-handed-las,24,1.6728828804850808e-09,0.06503220284821488,"18x20x14 voxels, axes LAS tilted 0.3 rad"
+import_fixture,nifti_file_read_by_simpleitk,left-handed-las,24,1.818726984023644e-09,0.06503220284821488,"18x20x14 voxels, axes LAS tilted 0.3 rad"
+import_equivalence,phantom_nifti_vs_dicom_import,phantom_t1,36,9.083824948373646e-09,0.09722783094420706,36 true fiducial and target positions; voxel arrays equal
+import_equivalence,phantom_nifti_vs_dicom_import,phantom_t2,36,5.46614357085102e-09,0.10250464343039711,36 true fiducial and target positions; voxel arrays equal

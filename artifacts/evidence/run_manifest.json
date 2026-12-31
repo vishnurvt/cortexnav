@@ -1,0 +1,1261 @@
+{
+  "format": "cortexnav.benchmark_run",
+  "schema_version": 1,
+  "fixture_manifest_id": "benchmark-default",
+  "fixture_manifest_sha256": "eb36eac8e563c35533485f9a29cbd8357df6f7a1c7d5241d51491e24500ece77",
+  "fixture_manifest": {
+    "schema": "cortexnav.benchmark_manifest",
+    "schema_version": 1,
+    "id": "benchmark-default",
+    "description": "Every fixture, seed and case of the benchmark suites. Lengths are metres and angles radians. The transforms in this file are ground truth: only the benchmarks and the tests read it, never the installed packages. Changing a value here changes what is measured, so a change belongs in a commit of its own with the reason.",
+    "coordinate_algebra": {
+      "seed": 4101,
+      "transform_count": 200,
+      "quick_transform_count": 40,
+      "chain_count": 50,
+      "quick_chain_count": 10,
+      "points_per_transform": 32,
+      "max_translation_m": 2.0,
+      "max_point_m": 1.0,
+      "scale": "Rotations of any angle about random axes, translations up to 2 m and point coordinates up to 1 m per axis: the size of the workcell. In double precision one unit in the last place of a 2 m coordinate is about 4e-16 m, so a limit of 1e-9 m leaves six decimal digits for accumulated rounding and none for a wrong formula."
+    },
+    "image_import": {
+      "seed": 4201,
+      "landmark_count": 24,
+      "grids": [
+        {
+          "id": "oblique-lps",
+          "shape_ijk": [
+            24,
+            30,
+            18
+          ],
+          "spacing_m": [
+            0.0011,
+            0.0013,
+            0.0029
+          ],
+          "axis_codes": "LPS",
+          "tilt_axis": [
+            0.3,
+            -0.5,
+            0.8
+          ],
+          "tilt_angle_rad": 0.35,
+          "centre_m": [
+            0.012,
+            -0.034,
+            0.051
+          ],
+          "dicom": true,
+          "quick": true
+        },
+        {
+          "id": "oblique-pir",
+          "shape_ijk": [
+            20,
+            16,
+            26
+          ],
+          "spacing_m": [
+            0.0021,
+            0.0009,
+            0.0017
+          ],
+          "axis_codes": "PIR",
+          "tilt_axis": [
+            1.0,
+            0.4,
+            -0.2
+          ],
+          "tilt_angle_rad": 0.22,
+          "centre_m": [
+            -0.045,
+            0.02,
+            -0.015
+          ],
+          "dicom": true,
+          "quick": true
+        },
+        {
+          "id": "oblique-ras-far",
+          "shape_ijk": [
+            16,
+            22,
+            20
+          ],
+          "spacing_m": [
+            0.0031,
+            0.0027,
+            0.0045
+          ],
+          "axis_codes": "RAS",
+          "tilt_axis": [
+            -0.6,
+            0.2,
+            0.4
+          ],
+          "tilt_angle_rad": 0.5,
+          "centre_m": [
+            0.31,
+            -0.27,
+            0.42
+          ],
+          "dicom": true,
+          "quick": false
+        },
+        {
+          "id": "left-handed-las",
+          "shape_ijk": [
+            18,
+            20,
+            14
+          ],
+          "spacing_m": [
+            0.0015,
+            0.002,
+            0.0033
+          ],
+          "axis_codes": "LAS",
+          "tilt_axis": [
+            0.2,
+            0.9,
+            -0.3
+          ],
+          "tilt_angle_rad": 0.3,
+          "centre_m": [
+            0.02,
+            0.03,
+            -0.04
+          ],
+          "dicom": false,
+          "quick": true
+        }
+      ],
+      "scale": "Anisotropic voxels of 0.9 to 4.5 mm on oblique grids, with landmarks up to 0.6 m from the scanner origin. NIfTI stores its affine in single precision, about seven significant digits, which at these distances is some 1e-8 m; a limit of 1e-6 m is far below any voxel and far above that rounding, so only a wrong axis, sign, unit or slice order can exceed it."
+    },
+    "point_registration": {
+      "T_phantom_from_image": {
+        "axis": [
+          0.31,
+          -0.52,
+          0.8
+        ],
+        "angle_rad": 0.6108652382,
+        "translation_m": [
+          0.0412,
+          -0.0275,
+          0.0633
+        ]
+      },
+      "noise_sigma_m": 0.00025,
+      "seeds": [
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "quick_seeds": [
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "outliers": {
+        "fiducial_ids": [
+          "F01",
+          "F02",
+          "F03",
+          "F04",
+          "F05",
+          "F06",
+          "F07",
+          "F08",
+          "F09",
+          "F10"
+        ],
+        "outlier_count": 2,
+        "min_offset_m": 0.015,
+        "max_offset_m": 0.03
+      },
+      "degenerate": [
+        {
+          "id": "collinear-exact",
+          "shape": "line",
+          "method": "weighted_least_squares",
+          "point_count": 6,
+          "noise_sigma_m": 0.0,
+          "seed": 201,
+          "description": "Six points 30 mm apart on one oblique line"
+        },
+        {
+          "id": "collinear-noisy",
+          "shape": "line",
+          "method": "weighted_least_squares",
+          "point_count": 6,
+          "noise_sigma_m": 0.00025,
+          "seed": 202,
+          "description": "Six points on one oblique line, measured with 0.25 mm noise"
+        },
+        {
+          "id": "collinear-robust",
+          "shape": "line",
+          "method": "ransac_weighted_refinement",
+          "point_count": 6,
+          "noise_sigma_m": 0.00025,
+          "seed": 203,
+          "description": "Six noisy points on one line, given to the robust fit"
+        },
+        {
+          "id": "coplanar-exact",
+          "shape": "plane",
+          "method": "weighted_least_squares",
+          "point_count": 8,
+          "noise_sigma_m": 0.0,
+          "seed": 204,
+          "description": "Eight points spread in one oblique plane"
+        },
+        {
+          "id": "coplanar-noisy",
+          "shape": "plane",
+          "method": "weighted_least_squares",
+          "point_count": 8,
+          "noise_sigma_m": 0.00025,
+          "seed": 205,
+          "description": "Eight points in one oblique plane, measured with 0.25 mm noise"
+        },
+        {
+          "id": "coplanar-robust",
+          "shape": "plane",
+          "method": "ransac_weighted_refinement",
+          "point_count": 8,
+          "noise_sigma_m": 0.00025,
+          "seed": 206,
+          "description": "Eight noisy points in one plane, given to the robust fit"
+        },
+        {
+          "id": "three-points",
+          "shape": "three_points",
+          "method": "weighted_least_squares",
+          "point_count": 3,
+          "noise_sigma_m": 0.0,
+          "seed": 207,
+          "description": "Three well separated points, one fewer than the minimum"
+        },
+        {
+          "id": "coincident",
+          "shape": "one_point",
+          "method": "weighted_least_squares",
+          "point_count": 5,
+          "noise_sigma_m": 0.0,
+          "seed": 208,
+          "description": "Five pairs that all name the same point"
+        },
+        {
+          "id": "collinear-consensus",
+          "shape": "line_with_outliers",
+          "method": "ransac_weighted_refinement",
+          "point_count": 8,
+          "noise_sigma_m": 0.00025,
+          "seed": 209,
+          "description": "Six noisy points on one line and two gross outliers, given to the robust fit: the only consensus is a line"
+        }
+      ],
+      "scale": "The twelve designed fiducials of the phantom, up to 165 mm apart, register it; the twenty-four designed targets inside it, none of which takes part in a fit, measure the error. Noise is Gaussian with 0.25 mm standard deviation per axis on the image side, which is 0.43 mm in space. Gross outliers are displaced by 15 to 30 mm. The limits of 1e-6 m without noise and 1.5 mm with noise are to be read against those sizes."
+    },
+    "image_registration": {
+      "T_image_reference_from_phantom": {
+        "axis": [
+          0.45,
+          -0.35,
+          0.82
+        ],
+        "angle_rad": 0.3,
+        "translation_m": [
+          0.0123,
+          -0.0187,
+          0.0231
+        ]
+      },
+      "grids": {
+        "full": {
+          "fixed": {
+            "shape_ijk": [
+              108,
+              116,
+              88
+            ],
+            "spacing_m": [
+              0.0016,
+              0.0018,
+              0.0022
+            ],
+            "axis_codes": "LPS",
+            "tilt_euler_xyz_rad": [
+              0.0872664626,
+              -0.06981317008,
+              0.12217304764
+            ],
+            "fov_centre_m": [
+              0.012,
+              -0.019,
+              0.023
+            ]
+          },
+          "moving": {
+            "shape_ijk": [
+              132,
+              140,
+              96
+            ],
+            "spacing_m": [
+              0.0019,
+              0.0017,
+              0.0025
+            ],
+            "axis_codes": "PIR",
+            "tilt_euler_xyz_rad": [
+              -0.10471975512,
+              0.157079632679,
+              0.06981317008
+            ],
+            "fov_centre_m": [
+              0.019,
+              -0.024,
+              0.026
+            ]
+          }
+        },
+        "quick": {
+          "fixed": {
+            "shape_ijk": [
+              72,
+              78,
+              60
+            ],
+            "spacing_m": [
+              0.0024,
+              0.0027,
+              0.0032
+            ],
+            "axis_codes": "LPS",
+            "tilt_euler_xyz_rad": [
+              0.0872664626,
+              -0.06981317008,
+              0.12217304764
+            ],
+            "fov_centre_m": [
+              0.012,
+              -0.019,
+              0.023
+            ]
+          },
+          "moving": {
+            "shape_ijk": [
+              90,
+              96,
+              68
+            ],
+            "spacing_m": [
+              0.0028,
+              0.0025,
+              0.0036
+            ],
+            "axis_codes": "PIR",
+            "tilt_euler_xyz_rad": [
+              -0.10471975512,
+              0.157079632679,
+              0.06981317008
+            ],
+            "fov_centre_m": [
+              0.019,
+              -0.024,
+              0.026
+            ]
+          }
+        }
+      },
+      "capture_range": {
+        "same_contrast_max_rotation_rad": 0.5235987756,
+        "same_contrast_max_translation_m": 0.06,
+        "other_contrast_max_rotation_rad": 0.3490658504,
+        "other_contrast_max_translation_m": 0.03,
+        "source": "docs/registration.md, section 'Measured capture range'"
+      },
+      "cases": [
+        {
+          "id": "same-rot05",
+          "group": "capture_range",
+          "moving_modality": "t1",
+          "axis": [
+            1.0,
+            0.2,
+            -0.1
+          ],
+          "angle_rad": 0.0872664626,
+          "translation_m": [
+            0.004,
+            -0.003,
+            0.002
+          ],
+          "fixed_noise_sigma": 0.02,
+          "moving_noise_sigma": 0.02,
+          "fixed_bias_amplitude": 0.12,
+          "moving_bias_amplitude": 0.12,
+          "seed": 301,
+          "quick": true
+        },
+        {
+          "id": "same-rot12",
+          "group": "capture_range",
+          "moving_modality": "t1",
+          "axis": [
+            0.3,
+            1.0,
+            0.2
+          ],
+          "angle_rad": 0.2094395102,
+          "translation_m": [
+            -0.006,
+            0.008,
+            0.004
+          ],
+          "fixed_noise_sigma": 0.02,
+          "moving_noise_sigma": 0.02,
+          "fixed_bias_amplitude": 0.12,
+          "moving_bias_amplitude": 0.12,
+          "seed": 302,
+          "quick": false
+        },
+        {
+          "id": "same-rot20",
+          "group": "capture_range",
+          "moving_modality": "t1",
+          "axis": [
+            -0.2,
+            0.3,
+            1.0
+          ],
+          "angle_rad": 0.3490658504,
+          "translation_m": [
+            0.01,
+            0.006,
+            -0.008
+          ],
+          "fixed_noise_sigma": 0.02,
+          "moving_noise_sigma": 0.02,
+          "fixed_bias_amplitude": 0.12,
+          "moving_bias_amplitude": 0.12,
+          "seed": 303,
+          "quick": false
+        },
+        {
+          "id": "same-rot28",
+          "group": "capture_range",
+          "moving_modality": "t1",
+          "axis": [
+            1.0,
+            -1.0,
+            0.5
+          ],
+          "angle_rad": 0.4886921906,
+          "translation_m": [
+            -0.004,
+            -0.005,
+            0.006
+          ],
+          "fixed_noise_sigma": 0.02,
+          "moving_noise_sigma": 0.02,
+          "fixed_bias_amplitude": 0.12,
+          "moving_bias_amplitude": 0.12,
+          "seed": 304,
+          "quick": false
+        },
+        {
+          "id": "same-shift24-noisy",
+          "group": "capture_range",
+          "moving_modality": "t1",
+          "axis": [
+            0.5,
+            0.4,
+            -1.0
+          ],
+          "angle_rad": 0.1396263402,
+          "translation_m": [
+            0.016,
+            -0.014,
+            0.012
+          ],
+          "fixed_noise_sigma": 0.04,
+          "moving_noise_sigma": 0.04,
+          "fixed_bias_amplitude": 0.12,
+          "moving_bias_amplitude": 0.12,
+          "seed": 305,
+          "quick": false
+        },
+        {
+          "id": "same-rot15-clean",
+          "group": "capture_range",
+          "moving_modality": "t1",
+          "axis": [
+            0.0,
+            1.0,
+            1.0
+          ],
+          "angle_rad": 0.2617993878,
+          "translation_m": [
+            0.008,
+            0.004,
+            0.006
+          ],
+          "fixed_noise_sigma": 0.0,
+          "moving_noise_sigma": 0.0,
+          "fixed_bias_amplitude": 0.0,
+          "moving_bias_amplitude": 0.0,
+          "seed": 306,
+          "quick": false
+        },
+        {
+          "id": "cross-rot04",
+          "group": "capture_range",
+          "moving_modality": "t2",
+          "axis": [
+            0.55,
+            -0.41,
+            0.82
+          ],
+          "angle_rad": 0.0698131701,
+          "translation_m": [
+            0.0062,
+            -0.0048,
+            0.0037
+          ],
+          "fixed_noise_sigma": 0.02,
+          "moving_noise_sigma": 0.025,
+          "fixed_bias_amplitude": 0.12,
+          "moving_bias_amplitude": 0.15,
+          "seed": 307,
+          "quick": true
+        },
+        {
+          "id": "cross-rot10",
+          "group": "capture_range",
+          "moving_modality": "t2",
+          "axis": [
+            1.0,
+            0.5,
+            0.3
+          ],
+          "angle_rad": 0.1745329252,
+          "translation_m": [
+            -0.008,
+            0.007,
+            -0.005
+          ],
+          "fixed_noise_sigma": 0.02,
+          "moving_noise_sigma": 0.025,
+          "fixed_bias_amplitude": 0.12,
+          "moving_bias_amplitude": 0.15,
+          "seed": 308,
+          "quick": false
+        },
+        {
+          "id": "cross-rot15-shift20",
+          "group": "capture_range",
+          "moving_modality": "t2",
+          "axis": [
+            -0.3,
+            1.0,
+            -0.6
+          ],
+          "angle_rad": 0.2617993878,
+          "translation_m": [
+            0.012,
+            0.012,
+            -0.01
+          ],
+          "fixed_noise_sigma": 0.02,
+          "moving_noise_sigma": 0.025,
+          "fixed_bias_amplitude": 0.12,
+          "moving_bias_amplitude": 0.15,
+          "seed": 309,
+          "quick": false
+        },
+        {
+          "id": "cross-rot18-noisy",
+          "group": "capture_range",
+          "moving_modality": "t2",
+          "axis": [
+            0.2,
+            -0.4,
+            1.0
+          ],
+          "angle_rad": 0.3141592654,
+          "translation_m": [
+            0.005,
+            -0.006,
+            0.004
+          ],
+          "fixed_noise_sigma": 0.03,
+          "moving_noise_sigma": 0.03,
+          "fixed_bias_amplitude": 0.12,
+          "moving_bias_amplitude": 0.15,
+          "seed": 310,
+          "quick": false
+        },
+        {
+          "id": "outside-rot90",
+          "group": "outside_capture_range",
+          "moving_modality": "t1",
+          "axis": [
+            0.4,
+            0.5,
+            1.0
+          ],
+          "angle_rad": 1.5707963268,
+          "translation_m": [
+            0.006,
+            0.004,
+            -0.005
+          ],
+          "fixed_noise_sigma": 0.02,
+          "moving_noise_sigma": 0.02,
+          "fixed_bias_amplitude": 0.12,
+          "moving_bias_amplitude": 0.12,
+          "seed": 311,
+          "quick": true
+        }
+      ],
+      "scale": "The phantom body measures 150 x 190 x 170 mm. Full mode renders it on voxels of 1.6 to 2.5 mm, quick mode on voxels of 2.4 to 3.6 mm. The moving image differs from the fixed one by a rotation of 4 to 28 degrees and a shift of 5 to 24 mm inside the documented capture range, with noise from none to 4 % of full signal and a smooth bias field, in the same contrast (T1-like to T1-like) and across contrasts (T1-like to T2-like). The error is taken at the 36 designed fiducial and target positions, which the registration never sees as points. A limit of 2 mm on the median is about one voxel."
+    },
+    "tracking": {
+      "sequences": [
+        "clean-static",
+        "clean-drift",
+        "clean-turned",
+        "clean-traverse",
+        "step-move",
+        "sweep-out-of-view",
+        "occlusion",
+        "dropped-frames",
+        "defocus-noise",
+        "motion-blur",
+        "combined-stress",
+        "hidden-throughout"
+      ],
+      "quick_sequences": [
+        "clean-static",
+        "clean-turned",
+        "occlusion",
+        "dropped-frames",
+        "hidden-throughout"
+      ],
+      "realtime_sequences": [
+        "occlusion",
+        "dropped-frames",
+        "sweep-out-of-view",
+        "combined-stress"
+      ],
+      "quick_realtime_sequences": [
+        "occlusion"
+      ],
+      "poll_interval_s": 0.001,
+      "scale": "Sequences are declared in fixtures/manifests/tracking_sequences.json and rendered with the camera and board of fixtures/manifests/tracking_default.json at 20 frames per second. The limits of 2 mm and 1 degree apply to the clean sequences, frame by frame, on poses the manifest declares visible. Tracking may stay usable for at most 0.25 s after the newest accepted frame, which is five frame periods."
+    },
+    "performance": {
+      "image_import": {
+        "repetitions": 20,
+        "quick_repetitions": 5,
+        "warmup": 2
+      },
+      "import_peak_memory": {
+        "repetitions": 3,
+        "quick_repetitions": 1,
+        "warmup": 0
+      },
+      "point_registration": {
+        "repetitions": 30,
+        "quick_repetitions": 20,
+        "warmup": 3
+      },
+      "image_registration": {
+        "repetitions": 3,
+        "quick_repetitions": 2,
+        "warmup": 1
+      },
+      "image_registration_case": "same-rot05",
+      "tracking_realtime": {
+        "repetitions": 3,
+        "quick_repetitions": 1,
+        "warmup": 0
+      },
+      "tracking_realtime_sequence": "clean-traverse",
+      "project_save_reload": {
+        "repetitions": 20,
+        "quick_repetitions": 5,
+        "warmup": 1
+      },
+      "warmup_policy": "Each timed operation first runs the stated number of warm-up repetitions, which load code and fill caches. They are written to the table marked as warm-up and are left out of every statistic. Peak memory is read from a fresh process for each repetition, so it needs no warm-up. Real-time tracking runs have none either: the first frames of a run are part of what an operator would see."
+    },
+    "live_stack": {
+      "service_port": 8795,
+      "bridge_port": 8796,
+      "ros_domain": 81,
+      "robot_start_timeout_s": 180,
+      "tracking_seed": 5201,
+      "attempts": 3,
+      "policy": "The suites that need real processes start the service and the robot stack themselves, on these ports and this ROS domain, with a state directory of their own that is removed afterwards. The project uses the default workcell with its default validity policy: tracking may be at most 0.25 s old. A plan or a motion that is refused or stopped for old tracking data may be tried again up to the stated number of attempts; the row says how many it took and why each earlier one ended."
+    },
+    "robot": {
+      "repetitions": 3,
+      "normal": {
+        "velocity_scaling": 0.2,
+        "acceleration_scaling": 0.2
+      },
+      "slow": {
+        "velocity_scaling": 0.05,
+        "acceleration_scaling": 0.1
+      },
+      "age_poll_interval_s": 0.02,
+      "rest_observation_s": 0.35,
+      "reachable": [
+        {
+          "id": "reach-default-t01",
+          "description": "Target T01 with the default approach, the phantom at its nominal place.",
+          "target_id": "T01"
+        },
+        {
+          "id": "reach-default-t12",
+          "description": "Target T12, close to the back of the phantom, with the default approach.",
+          "target_id": "T12"
+        },
+        {
+          "id": "reach-oblique-x-t06",
+          "description": "Target T06 approached 25 degrees from vertical towards +x, 70 mm from the surface.",
+          "target_id": "T06",
+          "approach_direction": [
+            0.42261826174069944,
+            0.0,
+            0.9063077870366499
+          ],
+          "standoff_m": 0.07
+        },
+        {
+          "id": "reach-oblique-y-t14",
+          "description": "Target T14 approached 30 degrees from vertical towards -y, the phantom shifted by 25 mm and turned by -0.2 rad.",
+          "target_id": "T14",
+          "phantom": {
+            "translation_m": [
+              -0.02,
+              0.015,
+              0.0
+            ],
+            "yaw_rad": -0.2
+          },
+          "approach_direction": [
+            0.0,
+            -0.5,
+            0.8660254037844387
+          ]
+        },
+        {
+          "id": "reach-moved-t07",
+          "description": "Target T07 with the default approach, the phantom shifted by 32 mm and turned by 0.31 rad.",
+          "target_id": "T07",
+          "phantom": {
+            "translation_m": [
+              0.018,
+              -0.027,
+              0.0
+            ],
+            "yaw_rad": 0.31
+          }
+        }
+      ],
+      "refused": [
+        {
+          "id": "beyond-reach",
+          "description": "The pointer is asked to stand 0.5 m from the phantom on the side that faces away from the robot, which puts the wrist beyond the arm's reach.",
+          "category": "unreachable",
+          "expected_code": "TARGET_UNREACHABLE",
+          "target_id": "T03",
+          "approach_direction": [
+            0.8,
+            0.0,
+            0.6
+          ],
+          "standoff_m": 0.5
+        },
+        {
+          "id": "approach-blocked",
+          "description": "A slab hangs above the phantom and contains the standoff position, so the pointer would be in collision at the goal.",
+          "category": "unreachable",
+          "expected_code": "TARGET_UNREACHABLE",
+          "target_position_phantom_m": [
+            0.0,
+            0.0,
+            0.03
+          ],
+          "approach_direction": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "obstacle": {
+            "id": "blocking_slab",
+            "size_m": [
+              0.3,
+              0.3,
+              0.08
+            ],
+            "center_m": [
+              0.45,
+              0.0,
+              0.27
+            ]
+          }
+        },
+        {
+          "id": "target-outside-image",
+          "description": "The target lies 15 mm outside the phantom body along +x, which is also outside the scanned image. The image is checked first.",
+          "category": "invalid",
+          "expected_code": "INVALID_INPUT",
+          "target_position_phantom_m": [
+            0.09,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "target-outside-phantom",
+          "description": "The target lies outside the phantom body but inside the scanned image.",
+          "category": "invalid",
+          "expected_code": "TARGET_OUTSIDE_PHANTOM",
+          "target_position_phantom_m": [
+            0.05,
+            0.065,
+            0.055
+          ]
+        },
+        {
+          "id": "direction-through-plate",
+          "description": "The requested approach direction points down through the base plate.",
+          "category": "invalid",
+          "expected_code": "INVALID_INPUT",
+          "target_position_phantom_m": [
+            0.01,
+            0.02,
+            -0.03
+          ],
+          "approach_direction": [
+            0.0,
+            0.6,
+            -0.8
+          ]
+        },
+        {
+          "id": "phantom-out-of-view",
+          "description": "The phantom stands at the far end of the table, where the camera sees none of its markers, since tracking was started.",
+          "category": "invalid",
+          "expected_code": "TRACKING_UNAVAILABLE",
+          "target_id": "T03",
+          "phantom": {
+            "translation_m": [
+              0.5,
+              0.1,
+              0.0
+            ],
+            "yaw_rad": 0.0
+          }
+        }
+      ],
+      "stop": {
+        "start": "reach-default-t12",
+        "towards": "reach-moved-t07",
+        "repetitions": 20,
+        "after_joint_travel_rad": 0.05
+      },
+      "invalidation": [
+        {
+          "change": "target",
+          "description": "The target is moved by 1 mm in the image after planning.",
+          "expected_code": "PLAN_INVALIDATED"
+        },
+        {
+          "change": "registration",
+          "description": "One annotated fiducial is corrected by 0.5 mm after planning, so the registration is out of date.",
+          "expected_code": "PLAN_INVALIDATED"
+        },
+        {
+          "change": "calibration",
+          "description": "Another valid camera calibration, 4 mm away, is installed after planning.",
+          "expected_code": "PLAN_INVALIDATED"
+        },
+        {
+          "change": "scene",
+          "description": "An obstacle is added to the workcell, away from the path, after planning.",
+          "expected_code": "PLAN_INVALIDATED"
+        },
+        {
+          "change": "phantom_pose",
+          "description": "The phantom is moved by 6 mm after planning, three times the limit of the policy.",
+          "expected_code": "PLAN_INVALIDATED"
+        },
+        {
+          "change": "tracking_timeout",
+          "description": "Tracking stops after planning and its last pose grows older than 0.25 s.",
+          "expected_code": "TRACKING_STALE"
+        }
+      ],
+      "invalidation_target": "reach-default-t01",
+      "scale": "A simulated UR5e with a 120 mm pointer above a phantom 0.45 m from its base. Endpoint limits of 1 mm and 1 degree compare forward kinematics of the reported joints, computed by the benchmarks from the robot description, with the standoff pose the service planned to. Each reachable target is visited in turn and the round is repeated, so the runs of a target start from the same place. A stop is requested once a joint has turned by 0.05 rad."
+    },
+    "full_stack": {
+      "motion_target": "reach-moved-t07",
+      "no_resume_observation_s": 2.0,
+      "project_save": {
+        "repetitions": 20,
+        "quick_repetitions": 5,
+        "warmup": 1
+      },
+      "project_reopen": {
+        "repetitions": 5,
+        "quick_repetitions": 2,
+        "warmup": 0
+      },
+      "requests_idle": {
+        "repetitions": 50,
+        "quick_repetitions": 10,
+        "warmup": 2
+      },
+      "requests_during_job": {
+        "repetitions": 50,
+        "quick_repetitions": 10,
+        "warmup": 0
+      },
+      "request_interval_s": 0.05,
+      "description": "The normal run takes the steps of the demonstration in fixtures/manifests/demo_default.json without a pause. The interrupted run takes the same steps up to the registered images and then ends the service process twice with SIGKILL, once while an image registration computes and once while the robot moves, cancels a registration and stops a motion. Save, reopen, response times and event latency are measured over HTTP on the project of that run."
+    },
+    "failure_scenarios": {
+      "swapped_fiducials": [
+        "F02",
+        "F08"
+      ],
+      "displaced_fiducial": "F04",
+      "displacement_m": [
+        0.011,
+        -0.009,
+        0.013
+      ],
+      "collinear_spacing_m": 0.012,
+      "nearly_collinear_offset_m": 0.0002,
+      "qform_shift_m": [
+        0.003,
+        -0.002,
+        0.0015
+      ],
+      "slice_shift_m": 0.0007,
+      "image_case": "outside-rot90",
+      "delivery_delay_s": 0.4,
+      "marker_length_change_m": 0.003,
+      "camera_shift_m": 0.004,
+      "target_shift_m": [
+        0.0,
+        0.001,
+        0.0
+      ],
+      "phantom_push_m": [
+        0.0,
+        0.006,
+        0.0
+      ],
+      "motion_target": "reach-moved-t07",
+      "description": "Sizes of the errors that the fifteen failure scenarios inject into the running system. What each scenario must lead to is stated in benchmarks/failures, before the injection."
+    }
+  },
+  "fixture_summary": {
+    "Coordinate algebra fixtures": "200 random transforms and 50 frame chains, 32 points each, seed 4101; quick mode takes the first 40 and 10. Rotations of any angle about random axes, translations up to 2 m and point coordinates up to 1 m per axis: the size of the workcell. In double precision one unit in the last place of a 2 m coordinate is about 4e-16 m, so a limit of 1e-9 m leaves six decimal digits for accumulated rounding and none for a wrong formula.",
+    "Import fixtures": "4 analytic grids with 24 landmarks each, seed 4201, and the default phantom data set. Anisotropic voxels of 0.9 to 4.5 mm on oblique grids, with landmarks up to 0.6 m from the scanner origin. NIfTI stores its affine in single precision, about seven significant digits, which at these distances is some 1e-8 m; a limit of 1e-6 m is far below any voxel and far above that rounding, so only a wrong axis, sign, unit or slice order can exceed it.",
+    "Point registration fixtures": "Seeds 101 to 120 (20 seeds) for the noisy and the outlier cases, 9 degenerate fixtures. The twelve designed fiducials of the phantom, up to 165 mm apart, register it; the twenty-four designed targets inside it, none of which takes part in a fit, measure the error. Noise is Gaussian with 0.25 mm standard deviation per axis on the image side, which is 0.43 mm in space. Gross outliers are displaced by 15 to 30 mm. The limits of 1e-6 m without noise and 1.5 mm with noise are to be read against those sizes.",
+    "Image registration fixtures": "10 pairs inside the capture range (6 in the same contrast, 4 across contrasts) and 1 outside it; the range is taken from docs/registration.md, section 'Measured capture range'. The phantom body measures 150 x 190 x 170 mm. Full mode renders it on voxels of 1.6 to 2.5 mm, quick mode on voxels of 2.4 to 3.6 mm. The moving image differs from the fixed one by a rotation of 4 to 28 degrees and a shift of 5 to 24 mm inside the documented capture range, with noise from none to 4 % of full signal and a smooth bias field, in the same contrast (T1-like to T1-like) and across contrasts (T1-like to T2-like). The error is taken at the 36 designed fiducial and target positions, which the registration never sees as points. A limit of 2 mm on the median is about one voxel.",
+    "Tracking fixtures": "12 declared sequences, 4 of them also replayed in real time. Sequences are declared in fixtures/manifests/tracking_sequences.json and rendered with the camera and board of fixtures/manifests/tracking_default.json at 20 frames per second. The limits of 2 mm and 1 degree apply to the clean sequences, frame by frame, on poses the manifest declares visible. Tracking may stay usable for at most 0.25 s after the newest accepted frame, which is five frame periods.",
+    "Robot scenarios": "5 reachable targets, 3 runs of each; 6 unreachable or invalid requests; 20 stops during motion; 6 changes between planning and execution. A simulated UR5e with a 120 mm pointer above a phantom 0.45 m from its base. Endpoint limits of 1 mm and 1 degree compare forward kinematics of the reported joints, computed by the benchmarks from the robot description, with the standoff pose the service planned to. Each reachable target is visited in turn and the round is repeated, so the runs of a target start from the same place. A stop is requested once a joint has turned by 0.05 rad.",
+    "Service and robot processes": "The suites that need real processes start the service and the robot stack themselves, on these ports and this ROS domain, with a state directory of their own that is removed afterwards. The project uses the default workcell with its default validity policy: tracking may be at most 0.25 s old. A plan or a motion that is refused or stopped for old tracking data may be tried again up to the stated number of attempts; the row says how many it took and why each earlier one ended.",
+    "Full-stack runs": "The normal run takes the steps of the demonstration in fixtures/manifests/demo_default.json without a pause. The interrupted run takes the same steps up to the registered images and then ends the service process twice with SIGKILL, once while an image registration computes and once while the robot moves, cancels a registration and stops a motion. Save, reopen, response times and event latency are measured over HTTP on the project of that run.",
+    "Failure scenarios": "Sizes of the errors that the fifteen failure scenarios inject into the running system. What each scenario must lead to is stated in benchmarks/failures, before the injection.",
+    "Timing policy": "Each timed operation first runs the stated number of warm-up repetitions, which load code and fill caches. They are written to the table marked as warm-up and are left out of every statistic. Peak memory is read from a fresh process for each repetition, so it needs no warm-up. Real-time tracking runs have none either: the first frames of a run are part of what an operator would see."
+  },
+  "suites": {
+    "coordinates": {
+      "suite": "coordinates",
+      "mode": "full",
+      "command": "python -m benchmarks --full --out artifacts/evidence",
+      "started_utc": "2026-12-31T01:15:27.999Z",
+      "finished_utc": "2026-12-31T01:15:28.371Z",
+      "duration_s": 0.372502808,
+      "commit": "6446f79e758aa9e3219f6ae3ef5a1eb06f06faf5",
+      "dirty": true,
+      "cases": {
+        "transforms": 200,
+        "chains": 50
+      },
+      "files": [
+        "numerical_results.csv"
+      ],
+      "notes": [
+        "Coordinate algebra: reference in 64-bit significand arithmetic."
+      ],
+      "blocked": ""
+    },
+    "import": {
+      "suite": "import",
+      "mode": "full",
+      "command": "python -m benchmarks --full --out artifacts/evidence",
+      "started_utc": "2026-12-31T01:15:28.371Z",
+      "finished_utc": "2026-12-31T01:15:30.195Z",
+      "duration_s": 1.828681738,
+      "commit": "6446f79e758aa9e3219f6ae3ef5a1eb06f06faf5",
+      "dirty": true,
+      "cases": {
+        "analytic grids": 4,
+        "phantom volumes": 2
+      },
+      "files": [
+        "numerical_results.csv"
+      ],
+      "notes": [],
+      "blocked": ""
+    },
+    "guards": {
+      "suite": "guards",
+      "mode": "full",
+      "command": "python -m benchmarks --full --out artifacts/evidence",
+      "started_utc": "2026-12-31T01:15:30.195Z",
+      "finished_utc": "2026-12-31T01:15:32.955Z",
+      "duration_s": 2.804599013,
+      "commit": "6446f79e758aa9e3219f6ae3ef5a1eb06f06faf5",
+      "dirty": true,
+      "cases": {
+        "injected errors": 14,
+        "controls": 5
+      },
+      "files": [
+        "guard_results.csv"
+      ],
+      "notes": [],
+      "blocked": ""
+    },
+    "point_registration": {
+      "suite": "point_registration",
+      "mode": "full",
+      "command": "python -m benchmarks --full --out artifacts/evidence",
+      "started_utc": "2026-12-31T01:15:32.955Z",
+      "finished_utc": "2026-12-31T01:15:34.865Z",
+      "duration_s": 1.946012946,
+      "commit": "6446f79e758aa9e3219f6ae3ef5a1eb06f06faf5",
+      "dirty": true,
+      "cases": {
+        "noiseless": 2,
+        "noisy seeds": 20,
+        "outlier seeds": 20,
+        "degenerate": 9
+      },
+      "files": [
+        "registration_results.csv"
+      ],
+      "notes": [
+        "Point registration outliers: 2 of 10 fiducials (20 %) displaced by 15 to 30 mm."
+      ],
+      "blocked": ""
+    },
+    "image_registration": {
+      "suite": "image_registration",
+      "mode": "full",
+      "command": "python -m benchmarks --full --out artifacts/evidence",
+      "started_utc": "2026-12-31T01:15:34.865Z",
+      "finished_utc": "2026-12-31T01:19:57.784Z",
+      "duration_s": 263.373846415,
+      "commit": "6446f79e758aa9e3219f6ae3ef5a1eb06f06faf5",
+      "dirty": true,
+      "cases": {
+        "inside capture range": 10,
+        "outside capture range": 1
+      },
+      "files": [
+        "registration_results.csv"
+      ],
+      "notes": [
+        "Image registration grids (full): fixed 108x116x88 voxels of 1.6 x 1.8 x 2.2 mm, moving 132x140x96 voxels of 1.9 x 1.7 x 2.5 mm."
+      ],
+      "blocked": ""
+    },
+    "tracking": {
+      "suite": "tracking",
+      "mode": "full",
+      "command": "python -m benchmarks --full --out artifacts/evidence",
+      "started_utc": "2026-12-31T01:19:57.784Z",
+      "finished_utc": "2026-12-31T01:21:17.597Z",
+      "duration_s": 79.412411202,
+      "commit": "6446f79e758aa9e3219f6ae3ef5a1eb06f06faf5",
+      "dirty": true,
+      "cases": {
+        "sequences": 12,
+        "frames": 780,
+        "real-time replays": 4
+      },
+      "files": [
+        "tracking_results.csv",
+        "tracking_validity_results.csv"
+      ],
+      "notes": [
+        "Tracking: 20 frames per second; tracking may stay usable for 250 ms after the newest accepted frame; the state is polled every 1 ms in real time."
+      ],
+      "blocked": ""
+    },
+    "performance": {
+      "suite": "performance",
+      "mode": "full",
+      "command": "python -m benchmarks --full --out artifacts/evidence",
+      "started_utc": "2026-12-31T01:21:17.597Z",
+      "finished_utc": "2026-12-31T01:23:07.269Z",
+      "duration_s": 109.882744551,
+      "commit": "6446f79e758aa9e3219f6ae3ef5a1eb06f06faf5",
+      "dirty": true,
+      "cases": {
+        "operations": 14,
+        "repetitions": 397,
+        "warm-up runs": 13
+      },
+      "files": [
+        "performance_results.csv"
+      ],
+      "notes": [
+        "Warm-up policy: Each timed operation first runs the stated number of warm-up repetitions, which load code and fill caches. They are written to the table marked as warm-up and are left out of every statistic. Peak memory is read from a fresh process for each repetition, so it needs no warm-up. Real-time tracking runs have none either: the first frames of a run are part of what an operator would see."
+      ],
+      "blocked": ""
+    },
+    "robot": {
+      "suite": "robot",
+      "mode": "full",
+      "command": "python -m benchmarks --full --out artifacts/evidence",
+      "started_utc": "2026-12-31T01:23:07.269Z",
+      "finished_utc": "2026-12-31T01:27:42.907Z",
+      "duration_s": 275.712314565,
+      "commit": "6446f79e758aa9e3219f6ae3ef5a1eb06f06faf5",
+      "dirty": true,
+      "cases": {
+        "reachable scenarios": 5,
+        "reachable runs": 15,
+        "unreachable or invalid requests": 6,
+        "stops": 20,
+        "changes after planning": 6
+      },
+      "files": [
+        "robot_results.csv"
+      ],
+      "notes": [
+        "The suites that need real processes start the service and the robot stack themselves, on these ports and this ROS domain, with a state directory of their own that is removed afterwards. The project uses the default workcell with its default validity policy: tracking may be at most 0.25 s old. A plan or a motion that is refused or stopped for old tracking data may be tried again up to the stated number of attempts; the row says how many it took and why each earlier one ended.",
+        "Endpoint and pointing errors come from forward kinematics of the reported joints, computed by the benchmarks from the robot description whose hash the running bridge reports.",
+        "The stored execution holds the monitor's tick gaps. It does not hold tracking ages; those were read over HTTP every 20 ms while the robot moved.",
+        "Rows that took more than one attempt: none."
+      ],
+      "blocked": ""
+    },
+    "full_stack": {
+      "suite": "full_stack",
+      "mode": "full",
+      "command": "python -m benchmarks --full --out artifacts/evidence",
+      "started_utc": "2026-12-31T01:27:42.907Z",
+      "finished_utc": "2026-12-31T01:30:53.220Z",
+      "duration_s": 190.357121469,
+      "commit": "6446f79e758aa9e3219f6ae3ef5a1eb06f06faf5",
+      "dirty": true,
+      "cases": {
+        "normal runs": 1,
+        "interrupted runs": 1,
+        "checks": 61
+      },
+      "files": [
+        "performance_results.csv",
+        "full_stack_results.csv"
+      ],
+      "notes": [
+        "The normal run takes the steps of the demonstration in fixtures/manifests/demo_default.json without a pause. The interrupted run takes the same steps up to the registered images and then ends the service process twice with SIGKILL, once while an image registration computes and once while the robot moves, cancels a registration and stops a motion. Save, reopen, response times and event latency are measured over HTTP on the project of that run.",
+        "The interrupted run ends the demonstration's steps with the first motion and goes on with its own; the stale plan, the picture and the report belong to the normal run."
+      ],
+      "blocked": ""
+    },
+    "failure_scenarios": {
+      "suite": "failure_scenarios",
+      "mode": "full",
+      "command": "python -m benchmarks --full --out artifacts/evidence",
+      "started_utc": "2026-12-31T01:30:53.220Z",
+      "finished_utc": "2026-12-31T01:34:28.876Z",
+      "duration_s": 215.423859794,
+      "commit": "6446f79e758aa9e3219f6ae3ef5a1eb06f06faf5",
+      "dirty": true,
+      "cases": {
+        "scenarios": 15,
+        "variants": 30
+      },
+      "files": [],
+      "notes": [
+        "Sizes of the errors that the fifteen failure scenarios inject into the running system. What each scenario must lead to is stated in benchmarks/failures, before the injection."
+      ],
+      "blocked": ""
+    },
+    "slicer_window": {
+      "suite": "slicer_window",
+      "mode": "full",
+      "command": "python -m benchmarks --full --only slicer_window --out artifacts/evidence",
+      "started_utc": "2026-12-31T01:47:11.153Z",
+      "finished_utc": "2026-12-31T01:47:11.158Z",
+      "duration_s": 0.005022411,
+      "commit": "9c968722799445e37a567cba5cd9be80aa65dedb",
+      "dirty": true,
+      "cases": {
+        "recorded runs": 1,
+        "steps": 21
+      },
+      "files": [
+        "full_stack_results.csv"
+      ],
+      "notes": [
+        "Recorded by that run at 2026-12-31T01:44:13.792Z and not repeated here: succeeded. 21 of 21 steps succeeded."
+      ],
+      "blocked": ""
+    }
+  }
+}

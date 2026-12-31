@@ -1,0 +1,58 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.12, pytest-9.2.0, pluggy-1.7.0
+rootdir: <repository>
+configfile: pyproject.toml
+plugins: anyio-4.16.0, timeout-2.4.0, hypothesis-6.168.5, cov-7.1.0
+timeout: 300.0s
+timeout method: signal
+timeout func_only: False
+collected 422 items
+
+tests/integration/test_bridge_client.py ................................ [  7%]
+........................................................................ [ 24%]
+.                                                                        [ 24%]
+tests/integration/test_live_navigation.py ................               [ 28%]
+tests/integration/test_live_robot.py ...........                         [ 31%]
+tests/integration/test_live_tracking.py .......................          [ 36%]
+tests/integration/test_service_basics.py ............................... [ 44%]
+                                                                         [ 44%]
+tests/integration/test_service_cancellation.py ......                    [ 45%]
+tests/integration/test_service_events.py ..............                  [ 48%]
+tests/integration/test_service_image_registration.py ..........          [ 51%]
+tests/integration/test_service_interface.py ........                     [ 53%]
+tests/integration/test_service_jobs.py ................                  [ 56%]
+tests/integration/test_service_point_registration.py .................   [ 60%]
+tests/integration/test_service_projects.py ............................. [ 67%]
+.........                                                                [ 69%]
+tests/integration/test_service_reports.py ......                         [ 71%]
+tests/integration/test_service_restart.py ....                           [ 72%]
+tests/integration/test_service_state.py ................................ [ 79%]
+....................................................................     [ 95%]
+tests/integration/test_service_volumes.py .................              [100%]
+
+=============================== warnings summary ===============================
+tests/integration/test_live_robot.py::test_the_declared_stop_limit_is_the_one_the_service_uses
+  ~/.venvs/cortexnav/lib/python3.10/site-packages/fastapi/telemetry/_api.py:10: DeprecationWarning: The opentelemetry._logs module is deprecated since version 1.46.0 and will be removed in a future release. Use opentelemetry.logs instead.
+    from opentelemetry._logs import Logger, LoggerProvider, SeverityNumber
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= service measurements =============================
+cancel_cooperative_s: 0.065
+cancel_killed_s: 2.036
+cancel_terminated_s: 1.028
+event_delivery_latency_s: {"max": 0.00524, "median": 0.00368, "p95": 0.00435, "samples": 100, "what": "commit in the service to receipt by an SSE client on loopback, raw clock"}
+event_history_replay: {"events": 4508, "megabytes": 9.9, "seconds": 0.18, "what": "full replay to a second client while a first client was not reading"}
+fiducial refinement, request to response, worst of 3 (s): 0.0112
+image registration, cancel request to CANCELLED (s): 0.48
+image registration, default settings, request to SUCCEEDED (s): 17.27
+image registration, optimiser and checks alone (s): 16.12
+job_progress_events_for_5_steps: 6
+job_start_latency_s: {"max": 0.3794, "median": 0.3706, "min": 0.3645, "samples": 12, "what": "idle engine; submit accepted to handler entered, raw monotonic clock"}
+live shutdown with tracking and an execution active: {"live_stop_limit_s": 10.0, "live_stop_s": 0.229823476, "service_stop_s": 0.5648894109981484}
+point registration, 9 pairs + 300 bootstrap, request to SUCCEEDED (s): 0.647
+project report, 3 registrations, request to SUCCEEDED (s): 1.51
+project_save_and_reopen_s: {"artifact_megabytes": 13.1, "checkpoint_save_median": 0.0103, "edit_save_median": 0.0114, "first_open_with_hash_check": 0.0341, "project": "2 volumes, 5 fiducial pairs, 12 targets", "read_when_already_open": 0.0024, "reopen_with_hash_check": 0.0309, "what": "HTTP round trips on loopback, raw monotonic clock"}
+volume import, DICOM 72 slices, request to SUCCEEDED (s): 0.873
+volume import, NIfTI 108x116x88, request to SUCCEEDED (s): 0.828
+worker_spawn_s: {"max": 0.3743, "median": 0.3659, "samples": 12}
+================== 422 passed, 1 warning in 388.07s (0:06:28) ==================

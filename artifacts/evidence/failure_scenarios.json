@@ -1,0 +1,924 @@
+{
+  "schema": "cortexnav.failure_scenarios",
+  "schema_version": 1,
+  "scenarios": [
+    {
+      "id": "left_right_orientation",
+      "title": "Left/right orientation error",
+      "expected": "excessive_residual, not usable, REGISTRATION_QUALITY_FAILED, reflection suspected; corrected: valid, usable",
+      "observed": "excessive_residual, not usable, REGISTRATION_QUALITY_FAILED, reflection suspected; corrected: valid, usable",
+      "passed": true,
+      "detail": "",
+      "injected": "The x coordinate of every clicked fiducial has the wrong sign, as after reading an image with left and right exchanged.",
+      "recoverable_preserved": true,
+      "completed_without_acknowledgement": false,
+      "variants": [
+        {
+          "id": "mirrored-clicks",
+          "injected": "The x coordinate of every clicked fiducial has the wrong sign, as after reading an image with left and right exchanged.",
+          "expected": "excessive_residual, not usable, REGISTRATION_QUALITY_FAILED, reflection suspected; corrected: valid, usable",
+          "observed": "excessive_residual, not usable, REGISTRATION_QUALITY_FAILED, reflection suspected; corrected: valid, usable",
+          "preserved": true,
+          "preserved_check": "6 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed. Changed on purpose: fiducials/.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 3.065121843,
+          "evidence": {
+            "registration": "altered",
+            "code": "REGISTRATION_QUALITY_FAILED",
+            "message": "The fiducial registration error is 52.9 mm; the limit is 2 mm. A mirror image of the image fiducials would fit with an error of 0.398 mm: check for a left/right or LPS/RAS mistake. A reflection is never returned.",
+            "fre_rms_m": 0.052867687442056666,
+            "outlier_ids": [],
+            "project": "prj_4f97f9e4a1aa"
+          }
+        }
+      ]
+    },
+    {
+      "id": "unit_calibration",
+      "title": "Incorrect mm/m calibration",
+      "expected": "clicks-in-millimetres: excessive_residual, not usable, UNIT_MISMATCH; corrected: valid, usable; camera-pose-in-millimetres: setup refused, CALIBRATION_INVALID, nothing stored; default setup usable; marker-size-in-millimetres: setup refused, CALIBRATION_INVALID, nothing stored; default setup usable",
+      "observed": "clicks-in-millimetres: excessive_residual, not usable, UNIT_MISMATCH; corrected: valid, usable; camera-pose-in-millimetres: setup refused, CALIBRATION_INVALID, nothing stored; default setup usable; marker-size-in-millimetres: setup refused, CALIBRATION_INVALID, nothing stored; default setup usable",
+      "passed": true,
+      "detail": "",
+      "injected": "The clicked fiducials are sent in millimetres where metres are expected. The camera position in the calibration file is in millimetres. The marker length and separation in the calibration file are in millimetres.",
+      "recoverable_preserved": true,
+      "completed_without_acknowledgement": false,
+      "variants": [
+        {
+          "id": "clicks-in-millimetres",
+          "injected": "The clicked fiducials are sent in millimetres where metres are expected.",
+          "expected": "excessive_residual, not usable, UNIT_MISMATCH; corrected: valid, usable",
+          "observed": "excessive_residual, not usable, UNIT_MISMATCH; corrected: valid, usable",
+          "preserved": true,
+          "preserved_check": "6 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed. Changed on purpose: fiducials/.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 2.842896524,
+          "evidence": {
+            "registration": "altered",
+            "code": "UNIT_MISMATCH",
+            "message": "The fiducial registration error is 64.9 m and the residual pattern looks like a unit error. The phantom fiducials span 0.0009996 times the image fiducials (RMS spread 0.0649639 m against 64.9874 m). A factor near 1000 is the pattern of a millimetre/metre unit error. Scale is never estimated: convert both point sets to metres and register again.",
+            "fre_rms_m": 64.92241644165826,
+            "outlier_ids": [],
+            "project": "prj_ccde913261be"
+          }
+        },
+        {
+          "id": "camera-pose-in-millimetres",
+          "injected": "The camera position in the calibration file is in millimetres.",
+          "expected": "setup refused, CALIBRATION_INVALID, nothing stored; default setup usable",
+          "observed": "setup refused, CALIBRATION_INVALID, nothing stored; default setup usable",
+          "preserved": true,
+          "preserved_check": "18 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 1.588048699,
+          "evidence": {
+            "code": "CALIBRATION_INVALID",
+            "message": "The tracking calibration failed validation at calibration: Value error, T_base_link_from_camera has a translation of 1074.33 m, more than the 5 m a bench setup allows; check that it is in metres.",
+            "affected": "calibration:calibration",
+            "recoverable": true,
+            "action": "Repeat or reload the calibration; the stored one failed validation.",
+            "project": "prj_db9e914f334d"
+          }
+        },
+        {
+          "id": "marker-size-in-millimetres",
+          "injected": "The marker length and separation in the calibration file are in millimetres.",
+          "expected": "setup refused, CALIBRATION_INVALID, nothing stored; default setup usable",
+          "observed": "setup refused, CALIBRATION_INVALID, nothing stored; default setup usable",
+          "preserved": true,
+          "preserved_check": "18 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 1.577008648,
+          "evidence": {
+            "code": "CALIBRATION_INVALID",
+            "message": "The tracking calibration failed validation at calibration: Value error, marker_length_m is 30 m, outside 0.005 to 0.5 m; check that it is in metres.",
+            "affected": "calibration:calibration",
+            "recoverable": true,
+            "action": "Repeat or reload the calibration; the stored one failed validation.",
+            "project": "prj_aa4e321abc33"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ambiguous_nifti",
+      "title": "Ambiguous NIfTI qform/sform",
+      "expected": "import FAILED, AMBIGUOUS_AFFINE, no volume stored; with the sform chosen: SUCCEEDED",
+      "observed": "import FAILED, AMBIGUOUS_AFFINE, no volume stored; with the sform chosen: SUCCEEDED",
+      "passed": true,
+      "detail": "",
+      "injected": "The qform of a NIfTI file is shifted against its sform by 3.9 mm; both are marked as scanner coordinates.",
+      "recoverable_preserved": true,
+      "completed_without_acknowledgement": false,
+      "variants": [
+        {
+          "id": "two-affines",
+          "injected": "The qform of a NIfTI file is shifted against its sform by 3.9 mm; both are marked as scanner coordinates.",
+          "expected": "import FAILED, AMBIGUOUS_AFFINE, no volume stored; with the sform chosen: SUCCEEDED",
+          "observed": "import FAILED, AMBIGUOUS_AFFINE, no volume stored; with the sform chosen: SUCCEEDED",
+          "preserved": true,
+          "preserved_check": "18 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 3.046204876,
+          "evidence": {
+            "job": "job_4abaa7d6e91e",
+            "code": "AMBIGUOUS_AFFINE",
+            "message": "The qform and the sform are both valid but describe different geometry: they place a corner voxel up to 3.905 mm apart (tolerance 0.01 mm). An unattended import cannot tell which one is right.",
+            "affected": "nifti_file",
+            "recoverable": true,
+            "action": "Choose the qform or the sform explicitly and import the volume again.",
+            "project": "prj_264f6970b577"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mixed_dicom",
+      "title": "Mixed DICOM series and duplicate slice positions",
+      "expected": "mixed-series: import FAILED, AMBIGUOUS_SERIES, no volume stored; with one series named: SUCCEEDED; duplicate-position: import FAILED, UNSUPPORTED_DICOM, no volume stored; the unaltered series: SUCCEEDED",
+      "observed": "mixed-series: import FAILED, AMBIGUOUS_SERIES, no volume stored; with one series named: SUCCEEDED; duplicate-position: import FAILED, UNSUPPORTED_DICOM, no volume stored; the unaltered series: SUCCEEDED",
+      "passed": true,
+      "detail": "",
+      "injected": "A folder that holds two DICOM series is imported without naming one. Two slices of a series carry the same ImagePositionPatient.",
+      "recoverable_preserved": true,
+      "completed_without_acknowledgement": false,
+      "variants": [
+        {
+          "id": "mixed-series",
+          "injected": "A folder that holds two DICOM series is imported without naming one.",
+          "expected": "import FAILED, AMBIGUOUS_SERIES, no volume stored; with one series named: SUCCEEDED",
+          "observed": "import FAILED, AMBIGUOUS_SERIES, no volume stored; with one series named: SUCCEEDED",
+          "preserved": true,
+          "preserved_check": "18 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 3.366725674,
+          "evidence": {
+            "job": "job_52264cf629cb",
+            "code": "AMBIGUOUS_SERIES",
+            "message": "The folder holds 2 different series. Series are never merged, and an unattended import cannot tell which one is wanted.",
+            "affected": "dicom_directory",
+            "recoverable": true,
+            "action": "Choose one of the listed series and import it again.",
+            "project": "prj_358c4ccaa698"
+          }
+        },
+        {
+          "id": "duplicate-position",
+          "injected": "Two slices of a series carry the same ImagePositionPatient.",
+          "expected": "import FAILED, UNSUPPORTED_DICOM, no volume stored; the unaltered series: SUCCEEDED",
+          "observed": "import FAILED, UNSUPPORTED_DICOM, no volume stored; the unaltered series: SUCCEEDED",
+          "preserved": true,
+          "preserved_check": "18 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 3.25378381,
+          "evidence": {
+            "job": "job_db734588aec3",
+            "code": "UNSUPPORTED_DICOM",
+            "message": "Two slices of the series are at the same position along the slice normal (the file with InstanceNumber 45 and the file with InstanceNumber 46, 0 mm apart). The series may hold several echoes, time points or repeated acquisitions, which cannot form one volume.",
+            "affected": "dicom_series:8c574f6c89cf2640",
+            "recoverable": false,
+            "action": "Use a classic single-frame MR series with constant orientation and regular spacing.",
+            "project": "prj_781fcbb36f60"
+          }
+        }
+      ]
+    },
+    {
+      "id": "irregular_dicom",
+      "title": "Missing/irregular DICOM slice geometry",
+      "expected": "missing-slice: import FAILED, UNSUPPORTED_DICOM, no volume stored; the unaltered series: SUCCEEDED; missing-position: import FAILED, UNSUPPORTED_DICOM, no volume stored; the unaltered series: SUCCEEDED; irregular-spacing: import FAILED, UNSUPPORTED_DICOM, no volume stored; the unaltered series: SUCCEEDED",
+      "observed": "missing-slice: import FAILED, UNSUPPORTED_DICOM, no volume stored; the unaltered series: SUCCEEDED; missing-position: import FAILED, UNSUPPORTED_DICOM, no volume stored; the unaltered series: SUCCEEDED; irregular-spacing: import FAILED, UNSUPPORTED_DICOM, no volume stored; the unaltered series: SUCCEEDED",
+      "passed": true,
+      "detail": "",
+      "injected": "The middle slice of a series is deleted. ImagePositionPatient is removed from the middle slice. The middle slice is shifted by 0.7 mm along the slice normal.",
+      "recoverable_preserved": true,
+      "completed_without_acknowledgement": false,
+      "variants": [
+        {
+          "id": "missing-slice",
+          "injected": "The middle slice of a series is deleted.",
+          "expected": "import FAILED, UNSUPPORTED_DICOM, no volume stored; the unaltered series: SUCCEEDED",
+          "observed": "import FAILED, UNSUPPORTED_DICOM, no volume stored; the unaltered series: SUCCEEDED",
+          "preserved": true,
+          "preserved_check": "18 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 3.208093938,
+          "evidence": {
+            "job": "job_1af9c9aaa600",
+            "code": "UNSUPPORTED_DICOM",
+            "message": "The series has a gap: 1 slice(s) are missing between the file with InstanceNumber 44 and the file with InstanceNumber 46 (the gap is 4.4 mm where the slice spacing is 2.2 mm).",
+            "affected": "dicom_series:8c574f6c89cf2640",
+            "recoverable": false,
+            "action": "Use a classic single-frame MR series with constant orientation and regular spacing.",
+            "project": "prj_6f2c6f7fda55"
+          }
+        },
+        {
+          "id": "missing-position",
+          "injected": "ImagePositionPatient is removed from the middle slice.",
+          "expected": "import FAILED, UNSUPPORTED_DICOM, no volume stored; the unaltered series: SUCCEEDED",
+          "observed": "import FAILED, UNSUPPORTED_DICOM, no volume stored; the unaltered series: SUCCEEDED",
+          "preserved": true,
+          "preserved_check": "18 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 3.229029949,
+          "evidence": {
+            "job": "job_c1953bbef229",
+            "code": "UNSUPPORTED_DICOM",
+            "message": "In the file with InstanceNumber 45, the required attribute(s) ImagePositionPatient are missing.",
+            "affected": "dicom_series:8c574f6c89cf2640",
+            "recoverable": false,
+            "action": "Use a classic single-frame MR series with constant orientation and regular spacing.",
+            "project": "prj_f9fecb37f0bf"
+          }
+        },
+        {
+          "id": "irregular-spacing",
+          "injected": "The middle slice is shifted by 0.7 mm along the slice normal.",
+          "expected": "import FAILED, UNSUPPORTED_DICOM, no volume stored; the unaltered series: SUCCEEDED",
+          "observed": "import FAILED, UNSUPPORTED_DICOM, no volume stored; the unaltered series: SUCCEEDED",
+          "preserved": true,
+          "preserved_check": "18 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 3.168777971,
+          "evidence": {
+            "job": "job_90aa65baaaf3",
+            "code": "UNSUPPORTED_DICOM",
+            "message": "The slice spacing is irregular: 2.9 mm between the file with InstanceNumber 44 and the file with InstanceNumber 45, where the usual spacing is 2.2 mm (tolerance 0.05 mm).",
+            "affected": "dicom_series:8c574f6c89cf2640",
+            "recoverable": false,
+            "action": "Use a classic single-frame MR series with constant orientation and regular spacing.",
+            "project": "prj_006c60c1e4b4"
+          }
+        }
+      ]
+    },
+    {
+      "id": "degenerate_fiducials",
+      "title": "Collinear or nearly degenerate fiducials",
+      "expected": "collinear: degenerate_geometry, not usable, DEGENERATE_FIDUCIALS, no transform; corrected: valid, usable; nearly-collinear: degenerate_geometry, not usable, DEGENERATE_FIDUCIALS, no transform; corrected: valid, usable",
+      "observed": "collinear: degenerate_geometry, not usable, DEGENERATE_FIDUCIALS, no transform; corrected: valid, usable; nearly-collinear: degenerate_geometry, not usable, DEGENERATE_FIDUCIALS, no transform; corrected: valid, usable",
+      "passed": true,
+      "detail": "",
+      "injected": "All fiducials lie on one line. Every second fiducial lies 0.2 mm beside the line.",
+      "recoverable_preserved": true,
+      "completed_without_acknowledgement": false,
+      "variants": [
+        {
+          "id": "collinear",
+          "injected": "All fiducials lie on one line.",
+          "expected": "degenerate_geometry, not usable, DEGENERATE_FIDUCIALS, no transform; corrected: valid, usable",
+          "observed": "degenerate_geometry, not usable, DEGENERATE_FIDUCIALS, no transform; corrected: valid, usable",
+          "preserved": true,
+          "preserved_check": "6 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed. Changed on purpose: fiducials/.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 2.843212785,
+          "evidence": {
+            "registration": "altered",
+            "code": "DEGENERATE_FIDUCIALS",
+            "message": "The image fiducials are collinear or nearly so: principal RMS extents 41.4 mm, 4.17e-07 mm, 2.08e-07 mm; the second-to-first ratio is 1.01e-08 and must be at least 0.1.",
+            "fre_rms_m": null,
+            "outlier_ids": [],
+            "project": "prj_7e2990d20a78"
+          }
+        },
+        {
+          "id": "nearly-collinear",
+          "injected": "Every second fiducial lies 0.2 mm beside the line.",
+          "expected": "degenerate_geometry, not usable, DEGENERATE_FIDUCIALS, no transform; corrected: valid, usable",
+          "observed": "degenerate_geometry, not usable, DEGENERATE_FIDUCIALS, no transform; corrected: valid, usable",
+          "preserved": true,
+          "preserved_check": "6 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed. Changed on purpose: fiducials/.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 2.905455078,
+          "evidence": {
+            "registration": "altered",
+            "code": "DEGENERATE_FIDUCIALS",
+            "message": "The image fiducials are collinear or nearly so: principal RMS extents 41.4 mm, 0.0989 mm, 0 mm; the second-to-first ratio is 0.00239 and must be at least 0.1.",
+            "fre_rms_m": null,
+            "outlier_ids": [],
+            "project": "prj_53c9243286f0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "swapped_fiducials",
+      "title": "Swapped fiducial identities and outliers",
+      "expected": "swapped-identities: ordinary fit: excessive_residual, not usable, REGISTRATION_QUALITY_FAILED; robust fit: valid, usable, set aside F02 and F08; outlier: ordinary fit: excessive_residual, not usable, REGISTRATION_QUALITY_FAILED; robust fit: valid, usable, set aside F04",
+      "observed": "swapped-identities: ordinary fit: excessive_residual, not usable, REGISTRATION_QUALITY_FAILED; robust fit: valid, usable, set aside F02 and F08; outlier: ordinary fit: excessive_residual, not usable, REGISTRATION_QUALITY_FAILED; robust fit: valid, usable, set aside F04",
+      "passed": true,
+      "detail": "",
+      "injected": "The clicks of F02 and F08 are exchanged. The click of F04 is displaced by 19.3 mm.",
+      "recoverable_preserved": true,
+      "completed_without_acknowledgement": false,
+      "variants": [
+        {
+          "id": "swapped-identities",
+          "injected": "The clicks of F02 and F08 are exchanged.",
+          "expected": "ordinary fit: excessive_residual, not usable, REGISTRATION_QUALITY_FAILED; robust fit: valid, usable, set aside F02 and F08",
+          "observed": "ordinary fit: excessive_residual, not usable, REGISTRATION_QUALITY_FAILED; robust fit: valid, usable, set aside F02 and F08",
+          "preserved": true,
+          "preserved_check": "6 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed. Changed on purpose: fiducials/.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 2.944922804,
+          "evidence": {
+            "ordinary": {
+              "registration": "ordinary",
+              "code": "REGISTRATION_QUALITY_FAILED",
+              "message": "The fiducial registration error is 53.5 mm; the limit is 2 mm. Pairs 'F02' and 'F08' look swapped: exchanging their phantom points would lower the error from 53.5 mm to 0.398 mm. Nothing was changed.",
+              "fre_rms_m": 0.053527930661976704,
+              "outlier_ids": []
+            },
+            "robust": {
+              "registration": "robust",
+              "code": null,
+              "message": "Pairs 'F02' and 'F08' look swapped: exchanging their phantom points would lower the error from 53.5 mm to 0.398 mm. Nothing was changed.",
+              "fre_rms_m": 0.00040270315953011657,
+              "outlier_ids": [
+                "F02",
+                "F08"
+              ]
+            },
+            "project": "prj_3299b20d41f1"
+          }
+        },
+        {
+          "id": "outlier",
+          "injected": "The click of F04 is displaced by 19.3 mm.",
+          "expected": "ordinary fit: excessive_residual, not usable, REGISTRATION_QUALITY_FAILED; robust fit: valid, usable, set aside F04",
+          "observed": "ordinary fit: excessive_residual, not usable, REGISTRATION_QUALITY_FAILED; robust fit: valid, usable, set aside F04",
+          "preserved": true,
+          "preserved_check": "6 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed. Changed on purpose: fiducials/.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 2.955340966,
+          "evidence": {
+            "ordinary": {
+              "registration": "ordinary",
+              "code": "REGISTRATION_QUALITY_FAILED",
+              "message": "The fiducial registration error is 4.56 mm; the limit is 2 mm.",
+              "fre_rms_m": 0.004558987060170501,
+              "outlier_ids": []
+            },
+            "robust": {
+              "registration": "robust",
+              "code": null,
+              "message": "",
+              "fre_rms_m": 0.00038824137651213245,
+              "outlier_ids": [
+                "F04"
+              ]
+            },
+            "project": "prj_cefbcef2c9a3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "outside_capture_range",
+      "title": "Image registration outside its capture range",
+      "expected": "excessive_residual, not usable, REGISTRATION_QUALITY_FAILED, no valid transform; both images kept",
+      "observed": "excessive_residual, not usable, REGISTRATION_QUALITY_FAILED, no valid transform; both images kept",
+      "passed": true,
+      "detail": "",
+      "injected": "The moving image is turned by 90 degrees against the fixed one, far outside the documented capture range.",
+      "recoverable_preserved": true,
+      "completed_without_acknowledgement": false,
+      "variants": [
+        {
+          "id": "turned-by-90-degrees",
+          "injected": "The moving image is turned by 90 degrees against the fixed one, far outside the documented capture range.",
+          "expected": "excessive_residual, not usable, REGISTRATION_QUALITY_FAILED, no valid transform; both images kept",
+          "observed": "excessive_residual, not usable, REGISTRATION_QUALITY_FAILED, no valid transform; both images kept",
+          "preserved": true,
+          "preserved_check": "18 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 16.803893939,
+          "evidence": {
+            "job": "job_afa3d95eef44",
+            "registration_project": "prj_768630cf5d56",
+            "code": "REGISTRATION_QUALITY_FAILED",
+            "quality_flags": [
+              "not_converged",
+              "outside_plausible_range",
+              "better_alignment_from_another_start"
+            ],
+            "project": "prj_f824cd323223"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tracking_loss",
+      "title": "Camera occlusion, delayed frames and corrupted calibration",
+      "expected": "occlusion-before-motion: plan refused, TRACKING_STALE; motion refused, TRACKING_STALE; robot did not move; tracking restored: plan READY; occlusion-during-motion: motion STOPPED, confirmed, tracking_lost, TRACKING_STALE; robot at rest; delayed-frames: plan refused, TRACKING_STALE; motion refused, TRACKING_STALE; robot did not move; tracking restored: plan READY; corrupted-calibration-file: setup refused, CALIBRATION_INVALID; earlier setup kept; tracking usable; corrupted-stored-calibration: tracking start refused, CALIBRATION_INVALID; plan refused, CALIBRATION_INVALID; file restored: tracking usable",
+      "observed": "occlusion-before-motion: plan refused, TRACKING_STALE; motion refused, TRACKING_STALE; robot did not move; tracking restored: plan READY; occlusion-during-motion: motion STOPPED, confirmed, tracking_lost, TRACKING_STALE; robot at rest; delayed-frames: plan refused, TRACKING_STALE; motion refused, TRACKING_STALE; robot did not move; tracking restored: plan READY; corrupted-calibration-file: setup refused, CALIBRATION_INVALID; earlier setup kept; tracking usable; corrupted-stored-calibration: tracking start refused, CALIBRATION_INVALID; plan refused, CALIBRATION_INVALID; file restored: tracking usable",
+      "passed": true,
+      "detail": "",
+      "injected": "A sheet covers the whole marker plate after planning. A sheet covers the whole marker plate while the robot moves. Every camera frame arrives 0.4 s after it was taken; the limit is 0.25 s. The marker length in a calibration file is changed by 3 mm without a new checksum. The marker length is changed by 3 mm in the project's own stored calibration.",
+      "recoverable_preserved": true,
+      "completed_without_acknowledgement": false,
+      "variants": [
+        {
+          "id": "occlusion-before-motion",
+          "injected": "A sheet covers the whole marker plate after planning.",
+          "expected": "plan refused, TRACKING_STALE; motion refused, TRACKING_STALE; robot did not move; tracking restored: plan READY",
+          "observed": "plan refused, TRACKING_STALE; motion refused, TRACKING_STALE; robot did not move; tracking restored: plan READY",
+          "preserved": true,
+          "preserved_check": "24 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 7.754408347,
+          "evidence": {
+            "tracking_age_s": 0.253539042,
+            "tracking_age_limit_s": 0.25,
+            "planning": {
+              "code": "TRACKING_STALE",
+              "message": "The newest accepted camera frame is 260 ms old; the limit is 250 ms.",
+              "affected": "transform:T_camera_from_marker_board",
+              "recoverable": true,
+              "action": "Make sure the marker board is visible and wait for a fresh tracking sample."
+            },
+            "motion": {
+              "code": "TRACKING_STALE",
+              "message": "The newest accepted camera frame is 325 ms old; the limit is 250 ms.",
+              "affected": "transform:T_camera_from_marker_board",
+              "recoverable": true,
+              "action": "Make sure the marker board is visible and wait for a fresh tracking sample."
+            },
+            "plan": "plan_d35ebec0e76e",
+            "project": "prj_508babf9dbc7"
+          }
+        },
+        {
+          "id": "occlusion-during-motion",
+          "injected": "A sheet covers the whole marker plate while the robot moves.",
+          "expected": "motion STOPPED, confirmed, tracking_lost, TRACKING_STALE; robot at rest",
+          "observed": "motion STOPPED, confirmed, tracking_lost, TRACKING_STALE; robot at rest",
+          "preserved": true,
+          "preserved_check": "24 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 13.58544137,
+          "evidence": {
+            "plan": "plan_d7431f7c2fb4",
+            "reason": {
+              "code": "TRACKING_STALE",
+              "message": "The newest accepted camera frame is 297 ms old; the limit is 250 ms.",
+              "affected": "transform:T_camera_from_marker_board",
+              "recoverable": true,
+              "action": "Make sure the marker board is visible and wait for a fresh tracking sample.",
+              "details": {
+                "age_s": 0.297192181,
+                "max_age_s": 0.25,
+                "sequence": 179
+              },
+              "trace_id": null
+            },
+            "reaction_s": 0.047566504,
+            "request_to_acknowledge_s": 0.018431202,
+            "request_to_rest_s": 0.023752133,
+            "project": "prj_e07bb4d659fc"
+          }
+        },
+        {
+          "id": "delayed-frames",
+          "injected": "Every camera frame arrives 0.4 s after it was taken; the limit is 0.25 s.",
+          "expected": "plan refused, TRACKING_STALE; motion refused, TRACKING_STALE; robot did not move; tracking restored: plan READY",
+          "observed": "plan refused, TRACKING_STALE; motion refused, TRACKING_STALE; robot did not move; tracking restored: plan READY",
+          "preserved": true,
+          "preserved_check": "24 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 7.768776381,
+          "evidence": {
+            "tracking_age_s": 0.280006473,
+            "tracking_age_limit_s": 0.25,
+            "planning": {
+              "code": "TRACKING_STALE",
+              "message": "The newest accepted camera frame is 284 ms old; the limit is 250 ms.",
+              "affected": "transform:T_camera_from_marker_board",
+              "recoverable": true,
+              "action": "Make sure the marker board is visible and wait for a fresh tracking sample."
+            },
+            "motion": {
+              "code": "TRACKING_STALE",
+              "message": "The newest accepted camera frame is 348 ms old; the limit is 250 ms.",
+              "affected": "transform:T_camera_from_marker_board",
+              "recoverable": true,
+              "action": "Make sure the marker board is visible and wait for a fresh tracking sample."
+            },
+            "plan": "plan_f62dbb447996",
+            "project": "prj_1fcf8cf1b6a5"
+          }
+        },
+        {
+          "id": "corrupted-calibration-file",
+          "injected": "The marker length in a calibration file is changed by 3 mm without a new checksum.",
+          "expected": "setup refused, CALIBRATION_INVALID; earlier setup kept; tracking usable",
+          "observed": "setup refused, CALIBRATION_INVALID; earlier setup kept; tracking usable",
+          "preserved": true,
+          "preserved_check": "24 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 3.782779123,
+          "evidence": {
+            "code": "CALIBRATION_INVALID",
+            "message": "The tracking calibration does not match its recorded checksum, so it was changed or damaged after it was made.",
+            "affected": "calibration:camera-synthetic-1",
+            "recoverable": true,
+            "action": "Repeat or reload the calibration; the stored one failed validation.",
+            "project": "prj_57579740ff3e"
+          }
+        },
+        {
+          "id": "corrupted-stored-calibration",
+          "injected": "The marker length is changed by 3 mm in the project's own stored calibration.",
+          "expected": "tracking start refused, CALIBRATION_INVALID; plan refused, CALIBRATION_INVALID; file restored: tracking usable",
+          "observed": "tracking start refused, CALIBRATION_INVALID; plan refused, CALIBRATION_INVALID; file restored: tracking usable",
+          "preserved": true,
+          "preserved_check": "24 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 6.164998098,
+          "evidence": {
+            "tracking": {
+              "code": "CALIBRATION_INVALID",
+              "message": "The stored tracking manifest of the navigation setup does not match its recorded hash; the file was changed after it was stored.",
+              "affected": "navigation_setup.tracking_manifest",
+              "recoverable": true,
+              "action": "Install the navigation setup with PUT /projects/{project_id}/navigation/setup."
+            },
+            "planning": {
+              "code": "CALIBRATION_INVALID",
+              "message": "The stored tracking manifest of the navigation setup does not match its recorded hash; the file was changed after it was stored.",
+              "affected": "navigation_setup.tracking_manifest",
+              "recoverable": true,
+              "action": "Install the navigation setup with PUT /projects/{project_id}/navigation/setup."
+            },
+            "project": "prj_92c1ea90ccb9"
+          }
+        }
+      ]
+    },
+    {
+      "id": "edited_after_planning",
+      "title": "Target or calibration edited after a plan is created",
+      "expected": "target-edited: motion refused, PLAN_INVALIDATED; robot did not move; plan marked invalid, not executed; new plan READY; calibration-replaced: motion refused, PLAN_INVALIDATED; robot did not move; plan marked invalid, not executed; new plan READY",
+      "observed": "target-edited: motion refused, PLAN_INVALIDATED; robot did not move; plan marked invalid, not executed; new plan READY; calibration-replaced: motion refused, PLAN_INVALIDATED; robot did not move; plan marked invalid, not executed; new plan READY",
+      "passed": true,
+      "detail": "",
+      "injected": "The target is moved by 1 mm after planning. A camera calibration that differs by 4 mm is installed after planning.",
+      "recoverable_preserved": true,
+      "completed_without_acknowledgement": false,
+      "variants": [
+        {
+          "id": "target-edited",
+          "injected": "The target is moved by 1 mm after planning.",
+          "expected": "motion refused, PLAN_INVALIDATED; robot did not move; plan marked invalid, not executed; new plan READY",
+          "observed": "motion refused, PLAN_INVALIDATED; robot did not move; plan marked invalid, not executed; new plan READY",
+          "preserved": true,
+          "preserved_check": "23 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed. Changed on purpose: targets/T07.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 7.501579982,
+          "evidence": {
+            "plan": "plan_c038e1ea0e6e",
+            "invalidated_reason": "robot_plan:plan_c038e1ea0e6e is out of date because target:T07 changed.",
+            "code": "PLAN_INVALIDATED",
+            "message": "Plan plan_c038e1ea0e6e can no longer be executed: The target changed after planning: from T07 revision 1 to T07 revision 2. (1 more reason(s) are listed in the details.)",
+            "affected": "robot_plan:plan_c038e1ea0e6e",
+            "recoverable": true,
+            "action": "Request a new plan.",
+            "project": "prj_758a47472e1a"
+          }
+        },
+        {
+          "id": "calibration-replaced",
+          "injected": "A camera calibration that differs by 4 mm is installed after planning.",
+          "expected": "motion refused, PLAN_INVALIDATED; robot did not move; plan marked invalid, not executed; new plan READY",
+          "observed": "motion refused, PLAN_INVALIDATED; robot did not move; plan marked invalid, not executed; new plan READY",
+          "preserved": true,
+          "preserved_check": "21 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed. Changed on purpose: transforms/, navigation/.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 9.653616418,
+          "evidence": {
+            "plan": "plan_ce398bd50bfc",
+            "invalidated_reason": "robot_plan:plan_ce398bd50bfc is out of date because camera_calibration:camera-synthetic-1 changed.",
+            "code": "PLAN_INVALIDATED",
+            "message": "Plan plan_ce398bd50bfc can no longer be executed: The camera calibration changed after planning: from camera-synthetic-1 version 1 to camera-synthetic-1 version 2. (2 more reason(s) are listed in the details.)",
+            "affected": "robot_plan:plan_ce398bd50bfc",
+            "recoverable": true,
+            "action": "Request a new plan.",
+            "project": "prj_8c70db2b53d0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "phantom_moved",
+      "title": "Phantom movement during mock execution",
+      "expected": "motion STOPPED, confirmed, phantom_moved, PLAN_INVALIDATED; robot at rest",
+      "observed": "motion STOPPED, confirmed, phantom_moved, PLAN_INVALIDATED; robot at rest",
+      "passed": true,
+      "detail": "",
+      "injected": "The phantom is moved by 6 mm at once while the robot moves.",
+      "recoverable_preserved": true,
+      "completed_without_acknowledgement": false,
+      "variants": [
+        {
+          "id": "pushed-during-motion",
+          "injected": "The phantom is moved by 6 mm at once while the robot moves.",
+          "expected": "motion STOPPED, confirmed, phantom_moved, PLAN_INVALIDATED; robot at rest",
+          "observed": "motion STOPPED, confirmed, phantom_moved, PLAN_INVALIDATED; robot at rest",
+          "preserved": true,
+          "preserved_check": "24 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 9.381283444,
+          "evidence": {
+            "plan": "plan_630b8da4771e",
+            "reason": {
+              "code": "PLAN_INVALIDATED",
+              "message": "The phantom moved 6.00 mm and 0.00 degrees from its planned pose during execution.",
+              "affected": "transform:T_base_link_from_phantom",
+              "recoverable": true,
+              "action": "Request a new plan; the inputs changed after this plan was made.",
+              "details": {
+                "translation_m": 0.006002495574388031,
+                "rotation_rad": 7.591123375720725e-05,
+                "sequence": 97
+              },
+              "trace_id": null
+            },
+            "reaction_s": 0.032179829,
+            "request_to_acknowledge_s": 0.00663926,
+            "request_to_rest_s": 0.012028064,
+            "project": "prj_107b75128fb3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "no_path",
+      "title": "Unreachable pose and collision-blocked plan",
+      "expected": "beyond-reach: planning job FAILED, TARGET_UNREACHABLE; robot did not move; reachable request: plan READY; blocked-by-obstacle: planning job FAILED, TARGET_UNREACHABLE; robot did not move; reachable request: plan READY",
+      "observed": "beyond-reach: planning job FAILED, TARGET_UNREACHABLE; robot did not move; reachable request: plan READY; blocked-by-obstacle: planning job FAILED, TARGET_UNREACHABLE; robot did not move; reachable request: plan READY",
+      "passed": true,
+      "detail": "",
+      "injected": "A standoff pose beyond the arm's reach is requested. A slab above the phantom contains the standoff position.",
+      "recoverable_preserved": true,
+      "completed_without_acknowledgement": false,
+      "variants": [
+        {
+          "id": "beyond-reach",
+          "injected": "A standoff pose beyond the arm's reach is requested.",
+          "expected": "planning job FAILED, TARGET_UNREACHABLE; robot did not move; reachable request: plan READY",
+          "observed": "planning job FAILED, TARGET_UNREACHABLE; robot did not move; reachable request: plan READY",
+          "preserved": true,
+          "preserved_check": "24 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 12.80377102,
+          "evidence": {
+            "code": "TARGET_UNREACHABLE",
+            "message": "No joint configuration places pointer_tip at the requested pose: it is outside the arm's reachable workspace or beyond its joint limits (the pose is 1.016 m from the base_link origin).",
+            "affected": "target",
+            "recoverable": true,
+            "action": "Choose a pose inside the workspace and clear of the workcell, or change the scene.",
+            "project": "prj_79b37653b3c6"
+          }
+        },
+        {
+          "id": "blocked-by-obstacle",
+          "injected": "A slab above the phantom contains the standoff position.",
+          "expected": "planning job FAILED, TARGET_UNREACHABLE; robot did not move; reachable request: plan READY",
+          "observed": "planning job FAILED, TARGET_UNREACHABLE; robot did not move; reachable request: plan READY",
+          "preserved": true,
+          "preserved_check": "24 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 18.252003597,
+          "evidence": {
+            "code": "TARGET_UNREACHABLE",
+            "message": "The pose can be reached kinematically, but the robot would be in collision there (contact between pointer_tool and blocking_slab), and no collision-free configuration for the pose was found.",
+            "affected": "target",
+            "recoverable": true,
+            "action": "Choose a pose inside the workspace and clear of the workcell, or change the scene.",
+            "project": "prj_b6aa81886dab"
+          }
+        }
+      ]
+    },
+    {
+      "id": "backend_restart",
+      "title": "Backend restart during scientific processing",
+      "expected": "job INTERRUPTED, no result stored, worker ended; rerun: SUCCEEDED",
+      "observed": "job INTERRUPTED, no result stored, worker ended; rerun: SUCCEEDED",
+      "passed": true,
+      "detail": "",
+      "injected": "The service process is ended with SIGKILL while an image registration optimises, and started again.",
+      "recoverable_preserved": true,
+      "completed_without_acknowledgement": false,
+      "variants": [
+        {
+          "id": "killed-while-registering",
+          "injected": "The service process is ended with SIGKILL while an image registration optimises, and started again.",
+          "expected": "job INTERRUPTED, no result stored, worker ended; rerun: SUCCEEDED",
+          "observed": "job INTERRUPTED, no result stored, worker ended; rerun: SUCCEEDED",
+          "preserved": true,
+          "preserved_check": "18 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 22.918575842,
+          "evidence": {
+            "job": "job_dedba69c9f8c",
+            "transitions": [
+              "QUEUED",
+              "RUNNING",
+              "INTERRUPTED"
+            ],
+            "rerun_job": "job_4bd43b31650d",
+            "service_pid": 671736,
+            "worker_pid": 674721,
+            "project": "prj_600f7c84c0f2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bridge_loss",
+      "title": "Bridge unavailable before planning or disconnected during an action",
+      "expected": "absent-before-planning: robot not available, BRIDGE_UNAVAILABLE; plan refused, ROBOT_NOT_READY; service ok; stack back: plan READY; lost-during-motion: motion UNKNOWN, not confirmed; plan refused, ROBOT_NOT_READY; stop refused, BRIDGE_UNAVAILABLE; stack back: motion ABORTED, not resumed",
+      "observed": "absent-before-planning: robot not available, BRIDGE_UNAVAILABLE; plan refused, ROBOT_NOT_READY; service ok; stack back: plan READY; lost-during-motion: motion UNKNOWN, not confirmed; plan refused, ROBOT_NOT_READY; stop refused, BRIDGE_UNAVAILABLE; stack back: motion ABORTED, not resumed",
+      "passed": true,
+      "detail": "",
+      "injected": "The robot stack is stopped before a plan is requested. Every process of the robot stack is ended with SIGKILL while the robot moves.",
+      "recoverable_preserved": true,
+      "completed_without_acknowledgement": false,
+      "variants": [
+        {
+          "id": "absent-before-planning",
+          "injected": "The robot stack is stopped before a plan is requested.",
+          "expected": "robot not available, BRIDGE_UNAVAILABLE; plan refused, ROBOT_NOT_READY; service ok; stack back: plan READY",
+          "observed": "robot not available, BRIDGE_UNAVAILABLE; plan refused, ROBOT_NOT_READY; service ok; stack back: plan READY",
+          "preserved": true,
+          "preserved_check": "24 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 9.486391664,
+          "evidence": {
+            "code": "ROBOT_NOT_READY",
+            "message": "The robot cannot plan now: the robot bridge does not answer. The robot bridge at http://127.0.0.1:8796 does not accept connections.",
+            "affected": "robot",
+            "recoverable": true,
+            "action": "Start the robot stack, wait until it reports ready, then plan again.",
+            "project": "prj_fef6b17388b3"
+          }
+        },
+        {
+          "id": "lost-during-motion",
+          "injected": "Every process of the robot stack is ended with SIGKILL while the robot moves.",
+          "expected": "motion UNKNOWN, not confirmed; plan refused, ROBOT_NOT_READY; stop refused, BRIDGE_UNAVAILABLE; stack back: motion ABORTED, not resumed",
+          "observed": "motion UNKNOWN, not confirmed; plan refused, ROBOT_NOT_READY; stop refused, BRIDGE_UNAVAILABLE; stack back: motion ABORTED, not resumed",
+          "preserved": true,
+          "preserved_check": "24 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 16.137018639,
+          "evidence": {
+            "plan": "plan_d86510721449",
+            "process_group": 675054,
+            "planning": {
+              "code": "ROBOT_NOT_READY",
+              "message": "The robot is executing plan plan_d86510721449; planning has to wait.",
+              "affected": "robot",
+              "recoverable": true,
+              "action": "Wait for the motion to end, or stop it, then try again."
+            },
+            "stop": {
+              "code": "BRIDGE_UNAVAILABLE",
+              "message": "The robot bridge at http://127.0.0.1:8796 does not accept connections. The stop request is repeated until the bridge answers.",
+              "affected": "robot_bridge",
+              "recoverable": true,
+              "action": "Start the robot bridge, then try again."
+            },
+            "explanation": "The robot bridge reported the end of the motion.",
+            "project": "prj_5bd6b2bfd94b"
+          }
+        }
+      ]
+    },
+    {
+      "id": "damaged_artifact",
+      "title": "Missing/corrupted saved artifact on project reopen",
+      "expected": "missing: project opened, 1 problem listed, ARTIFACT_MISSING, volume unavailable; content refused, ARTIFACT_MISSING; other edits accepted; file restored: no problem; corrupted: project opened, 1 problem listed, ARTIFACT_CORRUPTED, volume unavailable; content refused, ARTIFACT_CORRUPTED; other edits accepted; file restored: no problem",
+      "observed": "missing: project opened, 1 problem listed, ARTIFACT_MISSING, volume unavailable; content refused, ARTIFACT_MISSING; other edits accepted; file restored: no problem; corrupted: project opened, 1 problem listed, ARTIFACT_CORRUPTED, volume unavailable; content refused, ARTIFACT_CORRUPTED; other edits accepted; file restored: no problem",
+      "passed": true,
+      "detail": "",
+      "injected": "The stored file of a volume is deleted while the service is down. The last byte of a volume's stored file is changed while the service is down.",
+      "recoverable_preserved": true,
+      "completed_without_acknowledgement": false,
+      "variants": [
+        {
+          "id": "missing",
+          "injected": "The stored file of a volume is deleted while the service is down.",
+          "expected": "project opened, 1 problem listed, ARTIFACT_MISSING, volume unavailable; content refused, ARTIFACT_MISSING; other edits accepted; file restored: no problem",
+          "observed": "project opened, 1 problem listed, ARTIFACT_MISSING, volume unavailable; content refused, ARTIFACT_MISSING; other edits accepted; file restored: no problem",
+          "preserved": true,
+          "preserved_check": "18 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 3.691371188,
+          "evidence": {
+            "artifact": "art_991c49a6e518dc81",
+            "message": "The file artifacts/99/991c49a6e518dc81ba8c1ff71c8e26100c6412979bc98e28149f2a860b583c8a.npy of artifact art_991c49a6e518dc81 is missing.",
+            "unavailable_objects": [
+              "volume:phantom_t1"
+            ],
+            "content": {
+              "code": "ARTIFACT_MISSING",
+              "message": "The file artifacts/99/991c49a6e518dc81ba8c1ff71c8e26100c6412979bc98e28149f2a860b583c8a.npy of artifact art_991c49a6e518dc81 is missing.",
+              "affected": "artifact:art_991c49a6e518dc81",
+              "recoverable": true,
+              "action": "Restore the missing file, or rerun the job that produced it."
+            },
+            "project": "prj_31f0bc64b409"
+          }
+        },
+        {
+          "id": "corrupted",
+          "injected": "The last byte of a volume's stored file is changed while the service is down.",
+          "expected": "project opened, 1 problem listed, ARTIFACT_CORRUPTED, volume unavailable; content refused, ARTIFACT_CORRUPTED; other edits accepted; file restored: no problem",
+          "observed": "project opened, 1 problem listed, ARTIFACT_CORRUPTED, volume unavailable; content refused, ARTIFACT_CORRUPTED; other edits accepted; file restored: no problem",
+          "preserved": true,
+          "preserved_check": "18 objects stored before the injection were read again through the service and compared, apart from marks that a result is out of date; the SHA-256 of every stored file was recomputed.",
+          "completed_without_acknowledgement": false,
+          "passed": true,
+          "attempts": 1,
+          "duration_s": 3.794367846,
+          "evidence": {
+            "artifact": "art_991c49a6e518dc81",
+            "message": "The file artifacts/99/991c49a6e518dc81ba8c1ff71c8e26100c6412979bc98e28149f2a860b583c8a.npy of artifact art_991c49a6e518dc81 no longer matches its recorded SHA-256 (found d2ddd4652dd7..., recorded 991c49a6e518...).",
+            "unavailable_objects": [
+              "volume:phantom_t1"
+            ],
+            "content": {
+              "code": "ARTIFACT_CORRUPTED",
+              "message": "The file artifacts/99/991c49a6e518dc81ba8c1ff71c8e26100c6412979bc98e28149f2a860b583c8a.npy of artifact art_991c49a6e518dc81 no longer matches its recorded SHA-256.",
+              "affected": "artifact:art_991c49a6e518dc81",
+              "recoverable": true,
+              "action": "Rerun the job that produced the file; the stored copy no longer matches its hash."
+            },
+            "project": "prj_850c027a1a8f"
+          }
+        }
+      ]
+    }
+  ]
+}

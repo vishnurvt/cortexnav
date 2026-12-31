@@ -1,0 +1,32 @@
+{
+  "schema": "cortexnav.interface_timing",
+  "schema_version": 1,
+  "clock": "CLOCK_MONOTONIC_RAW",
+  "private_screen": true,
+  "measurements": {
+    "event_to_panel": {
+      "count": 377,
+      "median_s": 0.09657606,
+      "p95_s": 0.243696243,
+      "max_s": 0.434219937
+    },
+    "other_event_to_panel": {
+      "count": 193,
+      "median_s": 0.083528092,
+      "p95_s": 0.266917083,
+      "max_s": 0.863922784
+    },
+    "blocked_image_registration": {
+      "count": 2392,
+      "median_s": 0.000155946,
+      "p95_s": 0.013196324,
+      "max_s": 0.065627479
+    },
+    "blocked_tracking_live": {
+      "count": 3214,
+      "median_s": 0.000438621,
+      "p95_s": 0.037070388,
+      "max_s": 0.754076359
+    }
+  }
+}

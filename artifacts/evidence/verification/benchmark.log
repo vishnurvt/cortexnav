@@ -1,0 +1,51 @@
+--- Coordinate algebra (quick)
+coordinates: 34 checks, largest error 3.333e-15 m
+--- Image import (quick)
+import: 14 checks, largest importer error 9.084e-09 m
+--- Reflection and unit guards (quick)
+guards: 19 of 19 cases as expected
+--- Point registration (quick)
+point registration: 71 cases
+--- Image registration (quick)
+image registration: same-rot05 valid, median landmark error 0.207 mm, 7.1 s
+image registration: cross-rot04 valid, median landmark error 0.283 mm, 6.6 s
+image registration: outside-rot90 excessive_residual, median landmark error 44.302 mm, 11.2 s
+--- Tracking (quick)
+tracking: clean-static 30 of 30 frames accepted
+tracking: clean-turned 60 of 60 frames accepted
+tracking: occlusion 64 of 80 frames accepted
+tracking: dropped-frames 60 of 80 frames accepted
+tracking: hidden-throughout 0 of 20 frames accepted
+tracking: occlusion in real time, 2 losses of validity over 4410 polls
+--- Performance (quick)
+performance: image import, 14 rows
+performance: peak memory, 3 rows
+performance: point registration, 46 rows
+performance: image registration, 3 rows
+performance: tracking in real time, 81 rows
+performance: project save and reopen, 14 rows
+--- Run through the application's window (quick)
+slicer_window: not run: no run made through the application's window is recorded: slicer_window_run.json is not in the evidence directory.
+--- Gates
+PASSED       Coordinate algebra: 3.33e-15 m (limit < 1.00e-09 m, n = 34). 34 checks over 10880 points; largest in chains-1-10 (chain_voxel_from_base).
+PASSED       Import equivalence: 9.08e-09 m (limit < 1.00e-06 m, n = 9). 9 checks over 240 points; largest in phantom_t1 (phantom_nifti_vs_dicom_import).
+PASSED       Reflection and unit guard: 100 % (limit >= 100 %, n = 19). 19 of 19 cases handled as expected, controls included.
+PASSED       Noiseless point registration: 2.42e-17 m (limit < 1.00e-06 m, n = 2). 2 case(s), 24 independent targets each.
+PASSED       Noisy point registration: 0.149 mm (limit < 1.500 mm, n = 20). 20 cases, p95 0.231 mm, max 0.250 mm (noisy-116).
+PASSED       Outlier handling, robust fit: 100 % (limit >= 100 %, n = 20). 20 of 20 seeds improved. Median independent RMS error: robust 0.201 mm, ordinary 4.370 mm.
+PASSED       Outlier handling, degenerate fits: 100 % (limit >= 100 %, n = 9). 9 of 9 degenerate fixtures rejected.
+PASSED       Image registration: 0.245 mm (limit < 2.000 mm, n = 2). 2 cases, max 0.283 mm (cross-rot04).
+PASSED       Synthetic tracking, clean: translation: 0.031 mm (limit < 2.000 mm, n = 90). 90 declared-visible frames of 2 clean sequences, p95 0.068 mm, max 0.080 mm (clean-turned#34). Detection failures: 0.
+PASSED       Synthetic tracking, clean: orientation: 0.003 deg (limit < 1.000 deg, n = 90). 90 declared-visible frames of 2 clean sequences, p95 0.007 deg, max 0.010 deg (clean-static#20). Detection failures: 0.
+PASSED       Synthetic tracking, stressed: 250.0 ms (limit <= 250.0 ms, n = 68). 68 frames that were not declared visible (hidden, partly covered, out of view or dropped); tracking was not usable after 38 of them.
+PASSED       Tracking timeout: 249.8 ms (limit <= 250.0 ms, n = 2). 2 losses of validity through age; earliest observed at 250.8 ms. Asking for the pose raised TRACKING_STALE in 2 of 2.
+NOT_MEASURED Robot mock endpoint: position: no value (limit < 1.000 mm, n = 0). No reachable robot scenario is in the table. The robot suite did not run: quick mode starts no processes. This suite starts the service and the robot stack; run it with --full.
+NOT_MEASURED Robot mock endpoint: orientation: no value (limit < 1.000 deg, n = 0). No reachable robot scenario is in the table. The robot suite did not run: quick mode starts no processes. This suite starts the service and the robot stack; run it with --full.
+NOT_MEASURED Pointing geometry: no value (limit < 1.000 mm, n = 0). No pointing error is in the table. The robot suite did not run: quick mode starts no processes. This suite starts the service and the robot stack; run it with --full.
+NOT_MEASURED Invalidation: no value (limit >= 100 %, n = 0). No invalidation scenario is in the table. The robot suite did not run: quick mode starts no processes. This suite starts the service and the robot stack; run it with --full.
+NOT_MEASURED Persistence: no value (limit >= 100 %, n = 0). No persistence check from a full-stack run is in the table. The full_stack suite did not run: quick mode starts no processes. This suite starts the service and the robot stack; run it with --full.
+NOT_MEASURED Cancellation: no value (limit >= 100 %, n = 0). No cancellation check from a full-stack run is in the table. The full_stack suite did not run: quick mode starts no processes. This suite starts the service and the robot stack; run it with --full.
+Not run: slicer_window. no run made through the application's window is recorded: slicer_window_run.json is not in the evidence directory.
+Report: <repository>/artifacts/evidence/benchmark_report.html
+evidence: <repository>/artifacts/evidence
+exit code: 0

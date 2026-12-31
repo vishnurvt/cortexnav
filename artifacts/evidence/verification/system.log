@@ -1,0 +1,23 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.12, pytest-9.2.0, pluggy-1.7.0
+rootdir: <repository>
+configfile: pyproject.toml
+plugins: anyio-4.16.0, timeout-2.4.0, hypothesis-6.168.5, cov-7.1.0
+timeout: 300.0s
+timeout method: signal
+timeout func_only: False
+collected 34 items
+
+tests/system/test_demo_headless.py .....                                 [ 14%]
+tests/system/test_demo_interactive.py ..                                 [ 20%]
+tests/system/test_failure_scenarios.py ...............                   [ 64%]
+tests/system/test_system_execution.py .....                              [ 79%]
+tests/system/test_system_invalidation.py ....                            [ 91%]
+tests/system/test_system_outage.py ...                                   [100%]
+============================= system measurements ==============================
+
+system phantom moved: {"max_tick_gap_s": 0.112264714, "monitoring_interval_s": 0.05, "stop_reaction_s": 0.015864856, "stop_request_to_acknowledge_s": 0.01462607, "stop_request_to_rest_s": 0.021300203, "within_monitoring_interval": true}
+system reachable target: {"execution_duration_s": 6.303518129, "max_tick_gap_s": 0.101773365, "observed_duration_s": 6.353858723, "planning_time_s": 0.031584445, "pointing_error_m": 9.760754601212842e-05, "standoff_m": 0.050012777593999455, "tcp_rotation_error_rad": 1.1736185117664824e-06, "tcp_translation_error_m": 5.063466516642609e-07}
+system service restart: {"bridge_stop_latency_s": 0.0014944880000000002, "bridge_stop_to_rest_s": 0.012380486000000001}
+system user stop: {"bridge_stop_latency_s": 0.014982502000000002, "bridge_stop_to_rest_s": 0.023358752, "execution_duration_s": 0.36338047900000003, "planning_time_s": 0.042318893, "stop_request_to_acknowledge_s": 0.015897993, "stop_request_to_rest_s": 0.024274243}
+======================== 34 passed in 901.64s (0:15:01) ========================

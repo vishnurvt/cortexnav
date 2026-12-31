@@ -1,0 +1,614 @@
+metric,case_id,repetition,warmup,duration_s,size_bytes,rate_hz,detail
+image import,phantom_t1 NIfTI,0,true,0.013418287,,,"108x116x88 voxels, 1185693 bytes on disk"
+image import,phantom_t1 NIfTI,1,true,0.013622463,,,"108x116x88 voxels, 1185693 bytes on disk"
+image import,phantom_t1 NIfTI,0,false,0.012894438,,,"108x116x88 voxels, 1185693 bytes on disk"
+image import,phantom_t1 NIfTI,1,false,0.012900779,,,"108x116x88 voxels, 1185693 bytes on disk"
+image import,phantom_t1 NIfTI,2,false,0.012886181,,,"108x116x88 voxels, 1185693 bytes on disk"
+image import,phantom_t1 NIfTI,3,false,0.013562898,,,"108x116x88 voxels, 1185693 bytes on disk"
+image import,phantom_t1 NIfTI,4,false,0.013303927,,,"108x116x88 voxels, 1185693 bytes on disk"
+image import,phantom_t1 NIfTI,5,false,0.013253926,,,"108x116x88 voxels, 1185693 bytes on disk"
+image import,phantom_t1 NIfTI,6,false,0.013073507,,,"108x116x88 voxels, 1185693 bytes on disk"
+image import,phantom_t1 NIfTI,7,false,0.013279428,,,"108x116x88 voxels, 1185693 bytes on disk"
+image import,phantom_t1 NIfTI,8,false,0.01310253,,,"108x116x88 voxels, 1185693 bytes on disk"
+image import,phantom_t1 NIfTI,9,false,0.013201587,,,"108x116x88 voxels, 1185693 bytes on disk"
+image import,phantom_t1 NIfTI,10,false,0.013238258,,,"108x116x88 voxels, 1185693 bytes on disk"
+image import,phantom_t1 NIfTI,11,false,0.013174765,,,"108x116x88 voxels, 1185693 bytes on disk"
+image import,phantom_t1 NIfTI,12,false,0.013107359,,,"108x116x88 voxels, 1185693 bytes on disk"
+image import,phantom_t1 NIfTI,13,false,0.013325837,,,"108x116x88 voxels, 1185693 bytes on disk"
+image import,phantom_t1 NIfTI,14,false,0.013334978,,,"108x116x88 voxels, 1185693 bytes on disk"
+image import,phantom_t1 NIfTI,15,false,0.013260339,,,"108x116x88 voxels, 1185693 bytes on disk"
+image import,phantom_t1 NIfTI,16,false,0.013176744,,,"108x116x88 voxels, 1185693 bytes on disk"
+image import,phantom_t1 NIfTI,17,false,0.013316572,,,"108x116x88 voxels, 1185693 bytes on disk"
+image import,phantom_t1 NIfTI,18,false,0.013181946,,,"108x116x88 voxels, 1185693 bytes on disk"
+image import,phantom_t1 NIfTI,19,false,0.013244951,,,"108x116x88 voxels, 1185693 bytes on disk"
+image import,phantom_t1 DICOM,0,true,0.099816677,,,"108x116x88 voxels, 2325120 bytes on disk"
+image import,phantom_t1 DICOM,1,true,0.098736778,,,"108x116x88 voxels, 2325120 bytes on disk"
+image import,phantom_t1 DICOM,0,false,0.097705961,,,"108x116x88 voxels, 2325120 bytes on disk"
+image import,phantom_t1 DICOM,1,false,0.098580218,,,"108x116x88 voxels, 2325120 bytes on disk"
+image import,phantom_t1 DICOM,2,false,0.097987947,,,"108x116x88 voxels, 2325120 bytes on disk"
+image import,phantom_t1 DICOM,3,false,0.098504678,,,"108x116x88 voxels, 2325120 bytes on disk"
+image import,phantom_t1 DICOM,4,false,0.097065158,,,"108x116x88 voxels, 2325120 bytes on disk"
+image import,phantom_t1 DICOM,5,false,0.099903334,,,"108x116x88 voxels, 2325120 bytes on disk"
+image import,phantom_t1 DICOM,6,false,0.097937283,,,"108x116x88 voxels, 2325120 bytes on disk"
+image import,phantom_t1 DICOM,7,false,0.097392505,,,"108x116x88 voxels, 2325120 bytes on disk"
+image import,phantom_t1 DICOM,8,false,0.097653011,,,"108x116x88 voxels, 2325120 bytes on disk"
+image import,phantom_t1 DICOM,9,false,0.100154246,,,"108x116x88 voxels, 2325120 bytes on disk"
+image import,phantom_t1 DICOM,10,false,0.101220937,,,"108x116x88 voxels, 2325120 bytes on disk"
+image import,phantom_t1 DICOM,11,false,0.106929818,,,"108x116x88 voxels, 2325120 bytes on disk"
+image import,phantom_t1 DICOM,12,false,0.103076138,,,"108x116x88 voxels, 2325120 bytes on disk"
+image import,phantom_t1 DICOM,13,false,0.10043867,,,"108x116x88 voxels, 2325120 bytes on disk"
+image import,phantom_t1 DICOM,14,false,0.097222277,,,"108x116x88 voxels, 2325120 bytes on disk"
+image import,phantom_t1 DICOM,15,false,0.098632025,,,"108x116x88 voxels, 2325120 bytes on disk"
+image import,phantom_t1 DICOM,16,false,0.098661145,,,"108x116x88 voxels, 2325120 bytes on disk"
+image import,phantom_t1 DICOM,17,false,0.097971246,,,"108x116x88 voxels, 2325120 bytes on disk"
+image import,phantom_t1 DICOM,18,false,0.097851837,,,"108x116x88 voxels, 2325120 bytes on disk"
+image import,phantom_t1 DICOM,19,false,0.098030719,,,"108x116x88 voxels, 2325120 bytes on disk"
+peak process memory,no volume,0,false,,160587776,,"fresh process, package imported, nothing read"
+peak process memory,no volume,1,false,,159735808,,"fresh process, package imported, nothing read"
+peak process memory,no volume,2,false,,160997376,,"fresh process, package imported, nothing read"
+peak process memory,phantom_t1 NIfTI,0,false,,170291200,,"fresh process, one volume imported"
+peak process memory,phantom_t1 NIfTI,1,false,,170696704,,"fresh process, one volume imported"
+peak process memory,phantom_t1 NIfTI,2,false,,170721280,,"fresh process, one volume imported"
+peak process memory,phantom_t1 DICOM,0,false,,171601920,,"fresh process, one volume imported"
+peak process memory,phantom_t1 DICOM,1,false,,172367872,,"fresh process, one volume imported"
+peak process memory,phantom_t1 DICOM,2,false,,173719552,,"fresh process, one volume imported"
+point registration,ordinary fit,0,true,0.005960545,,,12 fiducial pairs
+point registration,ordinary fit,1,true,0.005472988,,,12 fiducial pairs
+point registration,ordinary fit,2,true,0.00521583,,,12 fiducial pairs
+point registration,ordinary fit,0,false,0.005147307,,,12 fiducial pairs
+point registration,ordinary fit,1,false,0.005170531,,,12 fiducial pairs
+point registration,ordinary fit,2,false,0.005810781,,,12 fiducial pairs
+point registration,ordinary fit,3,false,0.00641215,,,12 fiducial pairs
+point registration,ordinary fit,4,false,0.006174072,,,12 fiducial pairs
+point registration,ordinary fit,5,false,0.0058188,,,12 fiducial pairs
+point registration,ordinary fit,6,false,0.005564761,,,12 fiducial pairs
+point registration,ordinary fit,7,false,0.007250213,,,12 fiducial pairs
+point registration,ordinary fit,8,false,0.005407893,,,12 fiducial pairs
+point registration,ordinary fit,9,false,0.005568839,,,12 fiducial pairs
+point registration,ordinary fit,10,false,0.00577547,,,12 fiducial pairs
+point registration,ordinary fit,11,false,0.005850382,,,12 fiducial pairs
+point registration,ordinary fit,12,false,0.006759142,,,12 fiducial pairs
+point registration,ordinary fit,13,false,0.009444369,,,12 fiducial pairs
+point registration,ordinary fit,14,false,0.009212744,,,12 fiducial pairs
+point registration,ordinary fit,15,false,0.009328253,,,12 fiducial pairs
+point registration,ordinary fit,16,false,0.007998456,,,12 fiducial pairs
+point registration,ordinary fit,17,false,0.0069289,,,12 fiducial pairs
+point registration,ordinary fit,18,false,0.006679206,,,12 fiducial pairs
+point registration,ordinary fit,19,false,0.005672096,,,12 fiducial pairs
+point registration,ordinary fit,20,false,0.00564554,,,12 fiducial pairs
+point registration,ordinary fit,21,false,0.005759895,,,12 fiducial pairs
+point registration,ordinary fit,22,false,0.006430229,,,12 fiducial pairs
+point registration,ordinary fit,23,false,0.0061157,,,12 fiducial pairs
+point registration,ordinary fit,24,false,0.005937083,,,12 fiducial pairs
+point registration,ordinary fit,25,false,0.006064737,,,12 fiducial pairs
+point registration,ordinary fit,26,false,0.006030086,,,12 fiducial pairs
+point registration,ordinary fit,27,false,0.006062708,,,12 fiducial pairs
+point registration,ordinary fit,28,false,0.005912697,,,12 fiducial pairs
+point registration,ordinary fit,29,false,0.006734932,,,12 fiducial pairs
+point registration,robust fit,0,true,0.076759483,,,12 fiducial pairs
+point registration,robust fit,1,true,0.075176677,,,12 fiducial pairs
+point registration,robust fit,2,true,0.074261543,,,12 fiducial pairs
+point registration,robust fit,0,false,0.128530795,,,12 fiducial pairs
+point registration,robust fit,1,false,0.071807647,,,12 fiducial pairs
+point registration,robust fit,2,false,0.072347934,,,12 fiducial pairs
+point registration,robust fit,3,false,0.071474618,,,12 fiducial pairs
+point registration,robust fit,4,false,0.086233066,,,12 fiducial pairs
+point registration,robust fit,5,false,0.071776379,,,12 fiducial pairs
+point registration,robust fit,6,false,0.072645096,,,12 fiducial pairs
+point registration,robust fit,7,false,0.098249316,,,12 fiducial pairs
+point registration,robust fit,8,false,0.095680485,,,12 fiducial pairs
+point registration,robust fit,9,false,0.082603042,,,12 fiducial pairs
+point registration,robust fit,10,false,0.083031777,,,12 fiducial pairs
+point registration,robust fit,11,false,0.083153384,,,12 fiducial pairs
+point registration,robust fit,12,false,0.076558433,,,12 fiducial pairs
+point registration,robust fit,13,false,0.079207216,,,12 fiducial pairs
+point registration,robust fit,14,false,0.076977781,,,12 fiducial pairs
+point registration,robust fit,15,false,0.070889753,,,12 fiducial pairs
+point registration,robust fit,16,false,0.072975827,,,12 fiducial pairs
+point registration,robust fit,17,false,0.0751761,,,12 fiducial pairs
+point registration,robust fit,18,false,0.082510551,,,12 fiducial pairs
+point registration,robust fit,19,false,0.07405886,,,12 fiducial pairs
+point registration,robust fit,20,false,0.074327164,,,12 fiducial pairs
+point registration,robust fit,21,false,0.073663085,,,12 fiducial pairs
+point registration,robust fit,22,false,0.075713994,,,12 fiducial pairs
+point registration,robust fit,23,false,0.072379507,,,12 fiducial pairs
+point registration,robust fit,24,false,0.070233063,,,12 fiducial pairs
+point registration,robust fit,25,false,0.070566519,,,12 fiducial pairs
+point registration,robust fit,26,false,0.07257591,,,12 fiducial pairs
+point registration,robust fit,27,false,0.085814751,,,12 fiducial pairs
+point registration,robust fit,28,false,0.0771226,,,12 fiducial pairs
+point registration,robust fit,29,false,0.076396438,,,12 fiducial pairs
+image registration,same-rot05,0,true,21.57114629,,,108x116x88 and 132x140x96 voxels
+image registration,same-rot05,0,false,21.592975366,,,108x116x88 and 132x140x96 voxels
+image registration,same-rot05,1,false,21.440999019,,,108x116x88 and 132x140x96 voxels
+image registration,same-rot05,2,false,21.540294192,,,108x116x88 and 132x140x96 voxels
+tracking acquisition to pose,clean-traverse,0,false,0.009145586,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,1,false,0.009327289,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,2,false,0.009255639,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,3,false,0.008588331,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,4,false,0.009988796,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,5,false,0.008896724,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,6,false,0.009632602,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,7,false,0.008547953,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,8,false,0.009826997,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,9,false,0.008911333,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,10,false,0.009262954,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,11,false,0.00885771,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,12,false,0.010440249,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,13,false,0.00878631,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,14,false,0.008796023,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,15,false,0.0087809,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,16,false,0.011377155,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,17,false,0.010962181,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,18,false,0.010768497,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,19,false,0.01059729,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,20,false,0.011564179,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,21,false,0.010467157,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,22,false,0.011408601,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,23,false,0.009656174,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,24,false,0.010408762,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,25,false,0.009311088,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,26,false,0.009665988,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,27,false,0.009428784,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,28,false,0.008830775,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,29,false,0.009265187,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,30,false,0.009127621,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,31,false,0.008925045,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,32,false,0.008899455,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,33,false,0.008882022,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,34,false,0.008818461,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,35,false,0.009007907,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,36,false,0.00961913,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,37,false,0.009332131,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,38,false,0.008400093,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,39,false,0.009253769,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,40,false,0.009396342,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,41,false,0.00902378,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,42,false,0.009510103,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,43,false,0.009287899,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,44,false,0.008970852,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,45,false,0.009367568,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,46,false,0.009433142,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,47,false,0.009198941,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,48,false,0.009235255,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,49,false,0.009255696,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,50,false,0.008783888,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,51,false,0.00891175,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,52,false,0.009298317,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,53,false,0.008405779,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,54,false,0.008767245,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,55,false,0.008793533,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,56,false,0.009611088,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,57,false,0.009389738,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,58,false,0.008330853,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,59,false,0.008978488,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,60,false,0.008202831,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,61,false,0.008587594,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,62,false,0.009117687,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,63,false,0.010590307,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,64,false,0.008892367,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,65,false,0.009224386,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,66,false,0.009914718,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,67,false,0.009897686,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,68,false,0.009085677,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,69,false,0.009663551,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,70,false,0.008924381,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,71,false,0.009267352,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,72,false,0.008918017,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,73,false,0.008842101,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,74,false,0.008879966,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,75,false,0.008999754,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,76,false,0.009438821,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,77,false,0.009623255,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,78,false,0.010301661,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,79,false,0.008993418,,,real time at 20 frames per second
+tracking update rate,clean-traverse,0,false,,,20.00077050056849,"declared cadence 20 Hz; 80 frames received, 80 processed, 0 superseded before processing, 0 skipped by the source"
+tracking acquisition to pose,clean-traverse,80,false,0.008982687,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,81,false,0.009130549,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,82,false,0.008899978,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,83,false,0.009242245,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,84,false,0.009064252,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,85,false,0.009283993,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,86,false,0.009121338,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,87,false,0.009457873,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,88,false,0.009036719,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,89,false,0.009316836,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,90,false,0.009854577,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,91,false,0.009310658,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,92,false,0.009953656,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,93,false,0.00896092,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,94,false,0.00889348,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,95,false,0.009406085,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,96,false,0.009860878,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,97,false,0.00959306,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,98,false,0.009863917,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,99,false,0.008829576,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,100,false,0.009442195,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,101,false,0.008989293,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,102,false,0.008844504,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,103,false,0.009276308,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,104,false,0.00905599,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,105,false,0.008830337,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,106,false,0.008861974,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,107,false,0.009180251,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,108,false,0.008408884,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,109,false,0.009198511,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,110,false,0.009433405,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,111,false,0.009993462,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,112,false,0.009535589,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,113,false,0.009361037,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,114,false,0.008792898,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,115,false,0.009406128,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,116,false,0.009171122,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,117,false,0.010156202,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,118,false,0.009555842,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,119,false,0.008947504,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,120,false,0.010398327,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,121,false,0.009196817,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,122,false,0.009479563,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,123,false,0.009353214,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,124,false,0.009278128,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,125,false,0.008980302,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,126,false,0.008854887,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,127,false,0.009314372,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,128,false,0.008997789,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,129,false,0.009169415,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,130,false,0.010348813,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,131,false,0.009165366,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,132,false,0.009373909,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,133,false,0.009028923,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,134,false,0.009508711,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,135,false,0.008903696,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,136,false,0.010201597,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,137,false,0.010265045,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,138,false,0.011810163,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,139,false,0.009011014,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,140,false,0.009292437,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,141,false,0.008811453,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,142,false,0.008898655,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,143,false,0.009335301,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,144,false,0.00939637,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,145,false,0.009496417,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,146,false,0.009185946,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,147,false,0.008867382,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,148,false,0.009096252,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,149,false,0.009187088,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,150,false,0.009364543,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,151,false,0.009718947,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,152,false,0.009462634,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,153,false,0.009633958,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,154,false,0.008291857,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,155,false,0.009263929,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,156,false,0.009699762,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,157,false,0.011088949,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,158,false,0.009312162,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,159,false,0.008818402,,,real time at 20 frames per second
+tracking update rate,clean-traverse,1,false,,,20.000831857382707,"declared cadence 20 Hz; 80 frames received, 80 processed, 0 superseded before processing, 0 skipped by the source"
+tracking acquisition to pose,clean-traverse,160,false,0.008781558,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,161,false,0.010437984,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,162,false,0.008914636,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,163,false,0.009571348,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,164,false,0.008214631,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,165,false,0.008806972,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,166,false,0.008775855,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,167,false,0.008520354,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,168,false,0.010104373,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,169,false,0.009438676,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,170,false,0.00944684,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,171,false,0.008769813,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,172,false,0.0091874,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,173,false,0.009351928,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,174,false,0.009231825,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,175,false,0.008652141,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,176,false,0.008491822,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,177,false,0.008794984,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,178,false,0.009255349,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,179,false,0.009054146,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,180,false,0.009519919,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,181,false,0.011414761,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,182,false,0.009452394,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,183,false,0.009753968,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,184,false,0.010485205,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,185,false,0.009522319,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,186,false,0.008552207,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,187,false,0.009340786,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,188,false,0.010000481,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,189,false,0.010649401,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,190,false,0.00964356,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,191,false,0.00889666,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,192,false,0.008988518,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,193,false,0.008459915,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,194,false,0.009249568,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,195,false,0.009245857,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,196,false,0.009329835,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,197,false,0.009499065,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,198,false,0.00915292,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,199,false,0.009216908,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,200,false,0.00897859,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,201,false,0.009495065,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,202,false,0.009471828,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,203,false,0.00997959,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,204,false,0.009900511,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,205,false,0.009450384,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,206,false,0.008891484,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,207,false,0.009258916,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,208,false,0.009541818,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,209,false,0.010378193,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,210,false,0.009506363,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,211,false,0.008882595,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,212,false,0.009288504,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,213,false,0.008894448,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,214,false,0.009993053,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,215,false,0.008832771,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,216,false,0.009270964,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,217,false,0.009169592,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,218,false,0.00927107,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,219,false,0.008891183,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,220,false,0.008806921,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,221,false,0.008912749,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,222,false,0.008828277,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,223,false,0.008887985,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,224,false,0.009627643,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,225,false,0.009347583,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,226,false,0.009335694,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,227,false,0.009335977,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,228,false,0.009861081,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,229,false,0.010497976,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,230,false,0.008301095,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,231,false,0.009260345,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,232,false,0.009027439,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,233,false,0.009338179,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,234,false,0.009606323,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,235,false,0.009227804,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,236,false,0.008413275,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,237,false,0.009324614,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,238,false,0.009045418,,,real time at 20 frames per second
+tracking acquisition to pose,clean-traverse,239,false,0.009371346,,,real time at 20 frames per second
+tracking update rate,clean-traverse,2,false,,,19.997014177468937,"declared cadence 20 Hz; 80 frames received, 80 processed, 0 superseded before processing, 0 skipped by the source"
+project save,checkpoint,0,true,0.00817288,,,project with both phantom volumes as artifacts
+project save,checkpoint,0,false,0.00827882,,,project with both phantom volumes as artifacts
+project save,checkpoint,1,false,0.008384781,,,project with both phantom volumes as artifacts
+project save,checkpoint,2,false,0.008438965,,,project with both phantom volumes as artifacts
+project save,checkpoint,3,false,0.009276356,,,project with both phantom volumes as artifacts
+project save,checkpoint,4,false,0.008731783,,,project with both phantom volumes as artifacts
+project save,checkpoint,5,false,0.008351391,,,project with both phantom volumes as artifacts
+project save,checkpoint,6,false,0.008050955,,,project with both phantom volumes as artifacts
+project save,checkpoint,7,false,0.008291861,,,project with both phantom volumes as artifacts
+project save,checkpoint,8,false,0.00820487,,,project with both phantom volumes as artifacts
+project save,checkpoint,9,false,0.008158971,,,project with both phantom volumes as artifacts
+project save,checkpoint,10,false,0.008243546,,,project with both phantom volumes as artifacts
+project save,checkpoint,11,false,0.007996865,,,project with both phantom volumes as artifacts
+project save,checkpoint,12,false,0.008174697,,,project with both phantom volumes as artifacts
+project save,checkpoint,13,false,0.008338625,,,project with both phantom volumes as artifacts
+project save,checkpoint,14,false,0.008086357,,,project with both phantom volumes as artifacts
+project save,checkpoint,15,false,0.008136692,,,project with both phantom volumes as artifacts
+project save,checkpoint,16,false,0.008387325,,,project with both phantom volumes as artifacts
+project save,checkpoint,17,false,0.008038106,,,project with both phantom volumes as artifacts
+project save,checkpoint,18,false,0.008238251,,,project with both phantom volumes as artifacts
+project save,checkpoint,19,false,0.008103284,,,project with both phantom volumes as artifacts
+project reopen,open and verify hashes,0,true,0.002262854,,,project with both phantom volumes as artifacts
+project reopen,open and verify hashes,0,false,0.001852665,,,project with both phantom volumes as artifacts
+project reopen,open and verify hashes,1,false,0.001655053,,,project with both phantom volumes as artifacts
+project reopen,open and verify hashes,2,false,0.001614375,,,project with both phantom volumes as artifacts
+project reopen,open and verify hashes,3,false,0.001650186,,,project with both phantom volumes as artifacts
+project reopen,open and verify hashes,4,false,0.001629981,,,project with both phantom volumes as artifacts
+project reopen,open and verify hashes,5,false,0.001620364,,,project with both phantom volumes as artifacts
+project reopen,open and verify hashes,6,false,0.001613841,,,project with both phantom volumes as artifacts
+project reopen,open and verify hashes,7,false,0.001692169,,,project with both phantom volumes as artifacts
+project reopen,open and verify hashes,8,false,0.001587154,,,project with both phantom volumes as artifacts
+project reopen,open and verify hashes,9,false,0.001603652,,,project with both phantom volumes as artifacts
+project reopen,open and verify hashes,10,false,0.001624384,,,project with both phantom volumes as artifacts
+project reopen,open and verify hashes,11,false,0.001610302,,,project with both phantom volumes as artifacts
+project reopen,open and verify hashes,12,false,0.001624336,,,project with both phantom volumes as artifacts
+project reopen,open and verify hashes,13,false,0.001645054,,,project with both phantom volumes as artifacts
+project reopen,open and verify hashes,14,false,0.00164626,,,project with both phantom volumes as artifacts
+project reopen,open and verify hashes,15,false,0.001642449,,,project with both phantom volumes as artifacts
+project reopen,open and verify hashes,16,false,0.001662743,,,project with both phantom volumes as artifacts
+project reopen,open and verify hashes,17,false,0.001689019,,,project with both phantom volumes as artifacts
+project reopen,open and verify hashes,18,false,0.001658176,,,project with both phantom volumes as artifacts
+project reopen,open and verify hashes,19,false,0.001685565,,,project with both phantom volumes as artifacts
+project size on disk,manifest,0,false,,1671,,project with both phantom volumes as artifacts
+project size on disk,project directory,0,false,,2163550,,project with both phantom volumes as artifacts
+project save over HTTP,project of the interrupted run,0,true,0.017819918,,,63 stored objects
+project save over HTTP,project of the interrupted run,0,false,0.011818123,,,63 stored objects
+project save over HTTP,project of the interrupted run,1,false,0.011704695,,,63 stored objects
+project save over HTTP,project of the interrupted run,2,false,0.011643448,,,63 stored objects
+project save over HTTP,project of the interrupted run,3,false,0.011611729,,,63 stored objects
+project save over HTTP,project of the interrupted run,4,false,0.011418155,,,63 stored objects
+project save over HTTP,project of the interrupted run,5,false,0.011880049,,,63 stored objects
+project save over HTTP,project of the interrupted run,6,false,0.011357321,,,63 stored objects
+project save over HTTP,project of the interrupted run,7,false,0.011242196,,,63 stored objects
+project save over HTTP,project of the interrupted run,8,false,0.012224579,,,63 stored objects
+project save over HTTP,project of the interrupted run,9,false,0.011979308,,,63 stored objects
+project save over HTTP,project of the interrupted run,10,false,0.012381491,,,63 stored objects
+project save over HTTP,project of the interrupted run,11,false,0.01174381,,,63 stored objects
+project save over HTTP,project of the interrupted run,12,false,0.011679993,,,63 stored objects
+project save over HTTP,project of the interrupted run,13,false,0.011296945,,,63 stored objects
+project save over HTTP,project of the interrupted run,14,false,0.011192456,,,63 stored objects
+project save over HTTP,project of the interrupted run,15,false,0.01149069,,,63 stored objects
+project save over HTTP,project of the interrupted run,16,false,0.011573144,,,63 stored objects
+project save over HTTP,project of the interrupted run,17,false,0.012386576,,,63 stored objects
+project save over HTTP,project of the interrupted run,18,false,0.011605768,,,63 stored objects
+project save over HTTP,project of the interrupted run,19,false,0.011399398,,,63 stored objects
+service start,service process,0,false,1.545773973,,,from the start of the process
+project reopen over HTTP,project of the interrupted run,0,false,0.067337576,,,63 stored objects
+service start,service process,1,false,1.546711179,,,from the start of the process
+project reopen over HTTP,project of the interrupted run,1,false,0.06753085,,,63 stored objects
+service start,service process,2,false,1.547096991,,,from the start of the process
+project reopen over HTTP,project of the interrupted run,2,false,0.066348174,,,63 stored objects
+service start,service process,3,false,1.545951382,,,from the start of the process
+project reopen over HTTP,project of the interrupted run,3,false,0.06772141,,,63 stored objects
+service start,service process,4,false,1.582796924,,,from the start of the process
+project reopen over HTTP,project of the interrupted run,4,false,0.064614561,,,63 stored objects
+service response time,"project document, service idle",0,true,0.008349487,,,GET of the project with its manifest
+service response time,"project document, service idle",1,true,0.003843243,,,GET of the project with its manifest
+service response time,"project document, service idle",0,false,0.005658581,,,GET of the project with its manifest
+service response time,"project document, service idle",1,false,0.004431396,,,GET of the project with its manifest
+service response time,"project document, service idle",2,false,0.004278498,,,GET of the project with its manifest
+service response time,"project document, service idle",3,false,0.004128034,,,GET of the project with its manifest
+service response time,"project document, service idle",4,false,0.004663884,,,GET of the project with its manifest
+service response time,"project document, service idle",5,false,0.00433622,,,GET of the project with its manifest
+service response time,"project document, service idle",6,false,0.003882172,,,GET of the project with its manifest
+service response time,"project document, service idle",7,false,0.00370518,,,GET of the project with its manifest
+service response time,"project document, service idle",8,false,0.003732208,,,GET of the project with its manifest
+service response time,"project document, service idle",9,false,0.004003593,,,GET of the project with its manifest
+service response time,"project document, service idle",10,false,0.006263543,,,GET of the project with its manifest
+service response time,"project document, service idle",11,false,0.004066691,,,GET of the project with its manifest
+service response time,"project document, service idle",12,false,0.004115379,,,GET of the project with its manifest
+service response time,"project document, service idle",13,false,0.004726443,,,GET of the project with its manifest
+service response time,"project document, service idle",14,false,0.004060858,,,GET of the project with its manifest
+service response time,"project document, service idle",15,false,0.003764892,,,GET of the project with its manifest
+service response time,"project document, service idle",16,false,0.003839865,,,GET of the project with its manifest
+service response time,"project document, service idle",17,false,0.005187646,,,GET of the project with its manifest
+service response time,"project document, service idle",18,false,0.005332407,,,GET of the project with its manifest
+service response time,"project document, service idle",19,false,0.005732181,,,GET of the project with its manifest
+service response time,"project document, service idle",20,false,0.005197742,,,GET of the project with its manifest
+service response time,"project document, service idle",21,false,0.005308261,,,GET of the project with its manifest
+service response time,"project document, service idle",22,false,0.005223868,,,GET of the project with its manifest
+service response time,"project document, service idle",23,false,0.006304844,,,GET of the project with its manifest
+service response time,"project document, service idle",24,false,0.005148679,,,GET of the project with its manifest
+service response time,"project document, service idle",25,false,0.004205927,,,GET of the project with its manifest
+service response time,"project document, service idle",26,false,0.00444075,,,GET of the project with its manifest
+service response time,"project document, service idle",27,false,0.004461069,,,GET of the project with its manifest
+service response time,"project document, service idle",28,false,0.004323756,,,GET of the project with its manifest
+service response time,"project document, service idle",29,false,0.004756773,,,GET of the project with its manifest
+service response time,"project document, service idle",30,false,0.004460322,,,GET of the project with its manifest
+service response time,"project document, service idle",31,false,0.003747525,,,GET of the project with its manifest
+service response time,"project document, service idle",32,false,0.004736441,,,GET of the project with its manifest
+service response time,"project document, service idle",33,false,0.004080052,,,GET of the project with its manifest
+service response time,"project document, service idle",34,false,0.003779733,,,GET of the project with its manifest
+service response time,"project document, service idle",35,false,0.00515271,,,GET of the project with its manifest
+service response time,"project document, service idle",36,false,0.004412608,,,GET of the project with its manifest
+service response time,"project document, service idle",37,false,0.004186368,,,GET of the project with its manifest
+service response time,"project document, service idle",38,false,0.003775717,,,GET of the project with its manifest
+service response time,"project document, service idle",39,false,0.004017872,,,GET of the project with its manifest
+service response time,"project document, service idle",40,false,0.004110662,,,GET of the project with its manifest
+service response time,"project document, service idle",41,false,0.004462478,,,GET of the project with its manifest
+service response time,"project document, service idle",42,false,0.003979189,,,GET of the project with its manifest
+service response time,"project document, service idle",43,false,0.003911858,,,GET of the project with its manifest
+service response time,"project document, service idle",44,false,0.003923158,,,GET of the project with its manifest
+service response time,"project document, service idle",45,false,0.004551075,,,GET of the project with its manifest
+service response time,"project document, service idle",46,false,0.004460859,,,GET of the project with its manifest
+service response time,"project document, service idle",47,false,0.004772072,,,GET of the project with its manifest
+service response time,"project document, service idle",48,false,0.004064459,,,GET of the project with its manifest
+service response time,"project document, service idle",49,false,0.003945992,,,GET of the project with its manifest
+service response time,"project document, during an image registration",0,false,0.005214524,,,GET of the project with its manifest
+service response time,"project document, during an image registration",1,false,0.005316917,,,GET of the project with its manifest
+service response time,"project document, during an image registration",2,false,0.005637827,,,GET of the project with its manifest
+service response time,"project document, during an image registration",3,false,0.005660867,,,GET of the project with its manifest
+service response time,"project document, during an image registration",4,false,0.005764126,,,GET of the project with its manifest
+service response time,"project document, during an image registration",5,false,0.007538287,,,GET of the project with its manifest
+service response time,"project document, during an image registration",6,false,0.005860463,,,GET of the project with its manifest
+service response time,"project document, during an image registration",7,false,0.005785938,,,GET of the project with its manifest
+service response time,"project document, during an image registration",8,false,0.005375533,,,GET of the project with its manifest
+service response time,"project document, during an image registration",9,false,0.005493728,,,GET of the project with its manifest
+service response time,"project document, during an image registration",10,false,0.005555365,,,GET of the project with its manifest
+service response time,"project document, during an image registration",11,false,0.005470493,,,GET of the project with its manifest
+service response time,"project document, during an image registration",12,false,0.005331203,,,GET of the project with its manifest
+service response time,"project document, during an image registration",13,false,0.005590581,,,GET of the project with its manifest
+service response time,"project document, during an image registration",14,false,0.006727193,,,GET of the project with its manifest
+service response time,"project document, during an image registration",15,false,0.005298729,,,GET of the project with its manifest
+service response time,"project document, during an image registration",16,false,0.004813159,,,GET of the project with its manifest
+service response time,"project document, during an image registration",17,false,0.005167818,,,GET of the project with its manifest
+service response time,"project document, during an image registration",18,false,0.004723476,,,GET of the project with its manifest
+service response time,"project document, during an image registration",19,false,0.00564006,,,GET of the project with its manifest
+service response time,"project document, during an image registration",20,false,0.004726197,,,GET of the project with its manifest
+service response time,"project document, during an image registration",21,false,0.004820983,,,GET of the project with its manifest
+service response time,"project document, during an image registration",22,false,0.00459918,,,GET of the project with its manifest
+service response time,"project document, during an image registration",23,false,0.005489956,,,GET of the project with its manifest
+service response time,"project document, during an image registration",24,false,0.005637066,,,GET of the project with its manifest
+service response time,"project document, during an image registration",25,false,0.005494778,,,GET of the project with its manifest
+service response time,"project document, during an image registration",26,false,0.005353316,,,GET of the project with its manifest
+service response time,"project document, during an image registration",27,false,0.005242102,,,GET of the project with its manifest
+service response time,"project document, during an image registration",28,false,0.005148823,,,GET of the project with its manifest
+service response time,"project document, during an image registration",29,false,0.004828534,,,GET of the project with its manifest
+service response time,"project document, during an image registration",30,false,0.005415989,,,GET of the project with its manifest
+service response time,"project document, during an image registration",31,false,0.005381867,,,GET of the project with its manifest
+service response time,"project document, during an image registration",32,false,0.005953273,,,GET of the project with its manifest
+service response time,"project document, during an image registration",33,false,0.005495551,,,GET of the project with its manifest
+service response time,"project document, during an image registration",34,false,0.005376439,,,GET of the project with its manifest
+service response time,"project document, during an image registration",35,false,0.005299838,,,GET of the project with its manifest
+service response time,"project document, during an image registration",36,false,0.005457041,,,GET of the project with its manifest
+service response time,"project document, during an image registration",37,false,0.00537361,,,GET of the project with its manifest
+service response time,"project document, during an image registration",38,false,0.005665393,,,GET of the project with its manifest
+service response time,"project document, during an image registration",39,false,0.00542667,,,GET of the project with its manifest
+service response time,"project document, during an image registration",40,false,0.005083132,,,GET of the project with its manifest
+service response time,"project document, during an image registration",41,false,0.005232711,,,GET of the project with its manifest
+service response time,"project document, during an image registration",42,false,0.00662995,,,GET of the project with its manifest
+service response time,"project document, during an image registration",43,false,0.005372763,,,GET of the project with its manifest
+service response time,"project document, during an image registration",44,false,0.004929085,,,GET of the project with its manifest
+service response time,"project document, during an image registration",45,false,0.005136171,,,GET of the project with its manifest
+service response time,"project document, during an image registration",46,false,0.005685347,,,GET of the project with its manifest
+service response time,"project document, during an image registration",47,false,0.00535644,,,GET of the project with its manifest
+service response time,"project document, during an image registration",48,false,0.004899224,,,GET of the project with its manifest
+service response time,"project document, during an image registration",49,false,0.005082484,,,GET of the project with its manifest
+event delivery latency,events of an image registration,0,false,0.005171611,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,1,false,0.003956241,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,2,false,0.002473325,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,3,false,0.001354989,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,4,false,0.001373651,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,5,false,0.000902447,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,6,false,0.000725617,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,7,false,0.001552571,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,8,false,0.002105549,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,9,false,0.000897458,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,10,false,0.000875145,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,11,false,0.000753524,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,12,false,0.000853908,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,13,false,0.00089921,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,14,false,0.000744791,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,15,false,0.000689428,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,16,false,0.00086083,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,17,false,0.000939482,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,18,false,0.001704081,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,19,false,0.000730595,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,20,false,0.000926308,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,21,false,0.000851368,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,22,false,0.001033211,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,23,false,0.000879954,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,24,false,0.001078078,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,25,false,0.000900491,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,26,false,0.000843601,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,27,false,0.002421019,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,28,false,0.000846996,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,29,false,0.000876104,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,30,false,0.000580809,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,31,false,0.000584208,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,32,false,0.000633865,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,33,false,0.000866384,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,34,false,0.00098901,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,35,false,0.001462822,,,from the commit of the event in the service to its receipt by a client
+event delivery latency,events of an image registration,36,false,0.001095104,,,from the commit of the event in the service to its receipt by a client
+stored artifact size,volume: application/x-npy,0,false,,2205056,,artifact art_991c49a6e518dc81
+stored artifact size,volume: application/x-nifti,0,false,,1185693,,artifact art_3224a49c0638020e
+stored artifact size,volume: application/x-npy,1,false,,1741952,,artifact art_987b7e621c644336
+stored artifact size,volume: application/x-nifti,1,false,,974514,,artifact art_e6b4cd3448141c0a
+stored artifact size,point_registration: application/json,0,false,,1801,,artifact art_90ca5ef481805b85
+stored artifact size,image_registration: application/x-nifti,0,false,,3259956,,artifact art_7d4b5b8f625d408a
+stored artifact size,image_registration: text/plain,0,false,,234,,artifact art_16b8e1278fa58d5c
+stored artifact size,image_registration: application/x-nifti,1,false,,776656,,artifact art_5aab721b07531aef
+stored artifact size,image_registration: application/x-nifti,2,false,,770995,,artifact art_b59b2d1d9e79c3cc
+stored artifact size,image_registration: application/x-nifti,3,false,,804472,,artifact art_049d6085738a266d
+stored artifact size,image_registration: application/x-nifti,4,false,,747853,,artifact art_d916d5a0d4f16918
+stored artifact size,image_registration: image/png,0,false,,51650,,artifact art_a74f1dc9c721ae8e
+stored artifact size,image_registration: application/json,0,false,,3154,,artifact art_6ef000e93965c14d
+stored artifact size,image_registration: application/x-nifti,5,false,,3261811,,artifact art_e021c911e42773b6
+stored artifact size,image_registration: text/plain,1,false,,234,,artifact art_d2cde3daa5f913a6
+stored artifact size,image_registration: application/x-nifti,6,false,,771408,,artifact art_bbcb6cefa927697c
+stored artifact size,image_registration: application/x-nifti,7,false,,747752,,artifact art_1883cccc8febeb9f
+stored artifact size,image_registration: image/png,1,false,,51667,,artifact art_ee5dcf34516d9b40
+stored artifact size,image_registration: application/json,1,false,,3141,,artifact art_43f774083cdb1d99
+stored artifact size,tracking: application/json,0,false,,5494,,artifact art_c2b2225ebfe4e0c6
+stored artifact size,tracking: application/json,1,false,,6543,,artifact art_c10946b824eb0368
+stored artifact size,tracking: application/json,2,false,,3914,,artifact art_7c8672c3e90a3c5f
+stored artifact size,robot_plan: application/json,0,false,,34537,,artifact art_fbbb29f18320bfa5
+stored artifact size,robot_plan: application/json,1,false,,1954,,artifact art_28d1201f144eb98b
+stored artifact size,robot_plan: application/json,2,false,,25835,,artifact art_ca94f038bc76e4b8
+stored artifact size,robot_plan: application/json,3,false,,1965,,artifact art_0899d72ff8b192c1
+stored artifact size,robot_plan: application/json,4,false,,76020,,artifact art_844684065de06403
+stored artifact size,robot_plan: application/json,5,false,,1606,,artifact art_006f26570d8455a1
+stored artifact size,robot_plan: application/json,6,false,,12067,,artifact art_af67f238f2f7ba70
+stored artifact size,robot_plan: application/json,7,false,,1963,,artifact art_a939ccb127a31316
+stored artifact size,robot_plan: application/json,8,false,,75894,,artifact art_19dc33a856b3f306
+stored artifact size,robot_plan: application/json,9,false,,2832,,artifact art_04aaffe0da53e495
+stored artifact size,image_registration: application/json,2,false,,3141,,artifact art_0c6c0256344a92cb

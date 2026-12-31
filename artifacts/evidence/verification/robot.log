@@ -1,0 +1,51 @@
+[==========] Running 8 tests from 2 test suites.
+[----------] Global test environment set-up.
+[----------] 7 tests from BackendIdentity
+[ RUN      ] BackendIdentity.ParsesMockPlugin
+[       OK ] BackendIdentity.ParsesMockPlugin (0 ms)
+[ RUN      ] BackendIdentity.RejectsMalformedXml
+[       OK ] BackendIdentity.RejectsMalformedXml (0 ms)
+[ RUN      ] BackendIdentity.VerifiesOnlyWhenBothSourcesAreMock
+[       OK ] BackendIdentity.VerifiesOnlyWhenBothSourcesAreMock (0 ms)
+[ RUN      ] BackendIdentity.FlagsRealDriverInDescription
+[       OK ] BackendIdentity.FlagsRealDriverInDescription (0 ms)
+[ RUN      ] BackendIdentity.FlagsRealDriverInLoadedComponents
+[       OK ] BackendIdentity.FlagsRealDriverInLoadedComponents (0 ms)
+[ RUN      ] BackendIdentity.TwoPluginsInOneBlockAreRejected
+[       OK ] BackendIdentity.TwoPluginsInOneBlockAreRejected (0 ms)
+[ RUN      ] BackendIdentity.EmptySourcesAreNotVerified
+[       OK ] BackendIdentity.EmptySourcesAreNotVerified (0 ms)
+[----------] 7 tests from BackendIdentity (0 ms total)
+
+[----------] 1 test from JsonWriter
+[ RUN      ] JsonWriter.EscapesAndFormats
+[       OK ] JsonWriter.EscapesAndFormats (0 ms)
+[----------] 1 test from JsonWriter (0 ms total)
+
+[----------] Global test environment tear-down
+[==========] 8 tests from 2 test suites ran. (0 ms total)
+[  PASSED  ] 8 tests.
+============================= test session starts ==============================
+platform linux -- Python 3.10.12, pytest-9.2.0, pluggy-1.7.0
+rootdir: <repository>
+configfile: pyproject.toml
+plugins: anyio-4.16.0, timeout-2.4.0, hypothesis-6.168.5, cov-7.1.0
+timeout: 300.0s
+timeout method: signal
+timeout func_only: False
+collected 96 items
+
+tests/robot/test_backend_identity.py ..                                  [  2%]
+tests/robot/test_core_approaches.py .........                            [ 11%]
+tests/robot/test_core_scene.py ....                                      [ 15%]
+tests/robot/test_execution_control.py .....                              [ 20%]
+tests/robot/test_health_and_model.py ....                                [ 25%]
+tests/robot/test_http_contract.py ...................                    [ 44%]
+tests/robot/test_openapi_contract.py ......                              [ 51%]
+tests/robot/test_planner_scenarios.py .....                              [ 56%]
+tests/robot/test_reachable_poses.py .......                              [ 63%]
+tests/robot/test_refused_goals.py ..........                             [ 73%]
+tests/robot/test_robot_measurement.py ..............                     [ 88%]
+tests/robot/test_scene.py ...........                                    [100%]
+
+======================== 96 passed in 116.32s (0:01:56) ========================
