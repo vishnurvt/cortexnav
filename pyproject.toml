@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,13 +8,13 @@ version = "0.1.0"
 description = "CortexNav: an MRI-to-robot navigation research workbench. Image-to-phantom registration, camera tracking and simulated robot positioning at an external standoff."
 readme = "README.md"
 requires-python = ">=3.10,<3.13"
-license = { text = "Apache-2.0" }
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 authors = [{ name = "CortexNav contributors" }]
 keywords = ["medical imaging", "registration", "navigation", "robotics", "3D Slicer", "ROS 2", "MoveIt"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Science/Research",
-  "License :: OSI Approved :: Apache Software License",
   "Operating System :: POSIX :: Linux",
   "Programming Language :: Python :: 3.10",
   "Topic :: Scientific/Engineering :: Medical Science Apps.",
