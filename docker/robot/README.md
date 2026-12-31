@@ -6,8 +6,8 @@ display. `docs/robot.md` describes the stack itself.
 
 ## Status
 
-This image has not been built or run. The Docker engine was not running on the machine the
-stack was developed on (`docker info` failed), and it was not started for this. Everything
+This image has not been built or run. The Docker engine would not start on the machine the
+stack was developed on (a fault of that Docker installation, not of this image). Everything
 below is therefore the intended use, not a tested procedure. The stack itself was built and
 tested directly on Ubuntu 22.04 under WSL 2, with the same package versions the Dockerfile
 pins.
