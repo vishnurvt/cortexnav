@@ -2,7 +2,7 @@
 
 # CortexNav
 
-**Pick a point in an MR image. Watch a robot arm plan its way there, point at it, and refuse to move when something it relies on has changed.**
+**Pick a point in an MRI scan. Watch a robot arm plan its way there, point at it, and refuse to move when something it relies on has changed.**
 
 [![CI](https://github.com/vishnurvt/cortexnav/actions/workflows/ci.yml/badge.svg)](https://github.com/vishnurvt/cortexnav/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/vishnurvt/cortexnav?color=0e7c91)](https://github.com/vishnurvt/cortexnav/releases)
@@ -19,7 +19,7 @@
 
 <p align="center"><sub>One unattended run of the demonstration, sped up. The <a href="artifacts/evidence/demo_recording.mp4">original recording</a> is in real time.</sub></p>
 
-CortexNav is an image-guided robotics workbench that runs the whole chain on one computer. It reads an MR volume, registers it to a phantom, tracks that phantom with a camera, carries a chosen target into the robot's frame, and plans and executes a UR5e approach that stops 50 mm from the surface and points at the target. You work in 3D Slicer; MoveIt 2 and ROS 2 move the arm.
+CortexNav is an image-guided robotics workbench that runs the whole chain on one computer. It reads an MRI scan, registers it to a phantom, tracks that phantom with a camera, carries a chosen target into the robot's frame, and plans and executes a UR5e approach that stops 50 mm from the surface and points at the target. You work in 3D Slicer; MoveIt 2 and ROS 2 move the arm.
 
 | **18 of 18** | **0.149 mm** | **15 of 15** | **11 ms** | **3,205** |
 |:---:|:---:|:---:|:---:|:---:|
@@ -62,8 +62,8 @@ flowchart LR
 
 | Step | What happens |
 |---|---|
-| **Import** | NIfTI files and classic MR DICOM series are read with their full geometry, checked with a second library and hashed. Units, reflections and shears that do not add up are refused, never guessed. |
-| **Register** | Fiducials are refined to the marker centre and fitted to the phantom by weighted least squares, or RANSAC with refinement. A second MR contrast is aligned by mutual information. |
+| **Import** | NIfTI files and classic MRI DICOM series are read with their full geometry, checked with a second library and hashed. Units, reflections and shears that do not add up are refused, never guessed. |
+| **Register** | Fiducials are refined to the marker centre and fitted to the phantom by weighted least squares, or RANSAC with refinement. A second MRI contrast is aligned by mutual information. |
 | **Track** | A camera sees an ArUco board on the phantom. Each pose carries its reprojection error, uncertainty and age. Implausible poses and poses older than 250 ms are not used. |
 | **Plan** | The target is carried through the chain into the robot's base frame, and MoveIt 2 plans a collision-checked approach. |
 | **Execute** | The arm moves while its inputs are watched. A stop counts as done only when the robot confirms that it is at rest. |

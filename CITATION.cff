@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use CortexNav in your work, please cite it as below."
 title: "CortexNav: an MRI-to-robot navigation workbench"
-abstract: "A research workbench that carries a target chosen in an MR image through registration, camera tracking and motion planning to a simulated UR5e approach, with explicit transforms, measured error and enforced validity."
+abstract: "A research workbench that carries a target chosen in an MRI scan through registration, camera tracking and motion planning to a simulated UR5e approach, with explicit transforms, measured error and enforced validity."
 type: software
 authors:
   - family-names: Thampuran

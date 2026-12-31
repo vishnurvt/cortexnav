@@ -144,7 +144,7 @@ These nominal numbers are shared by the fixture generator, the tracking renderer
 |---|---|
 | Body | Solid ellipsoid, semi-axes 0.075 m (x), 0.095 m (y), 0.085 m (z) |
 | Base plate | Box 0.24 x 0.30 x 0.02 m, its top face 0.085 m below the origin |
-| Registration fiducials | At least eight MR-visible markers on or just under the surface, well spread and non-coplanar, left/right distinct |
+| Registration fiducials | At least eight MRI-visible markers on or just under the surface, well spread and non-coplanar, left/right distinct |
 | Evaluation targets | At least twenty points inside the body, never used for fitting |
 | Internal structures | Asymmetric: different shapes, sizes and intensities on the left and the right |
 | Marker board | ArUco grid board on a rigid plate fixed to the base plate, beside the body; `T_marker_board_from_phantom` is a versioned calibration |

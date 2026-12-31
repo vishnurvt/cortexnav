@@ -504,7 +504,7 @@ These figures describe the synthetic fixtures. They are not a claim about any re
 
 ## Limits
 
-- **Rigid only.** Neither registration models scale, shear or deformation. Geometric distortion of an MR image, tissue shift and a phantom that differs from its model all end up as residual or as unseen bias.
+- **Rigid only.** Neither registration models scale, shear or deformation. Geometric distortion of an MRI scan, tissue shift and a phantom that differs from its model all end up as residual or as unseen bias.
 - **Isotropic weighting.** Anisotropic fiducial localisation error is reduced to one variance per pair.
 - **FRE is not accuracy.** A `valid` point registration has passed gross-error checks. Its accuracy at a target is known only where independent check points were measured.
 - **The bootstrap is a dispersion.** Its measured coverage is below nominal and it cannot see shared bias.

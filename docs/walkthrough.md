@@ -1,6 +1,6 @@
 # Walkthrough
 
-From an MR image to a finished motion of the simulated robot and a saved report, in 3D Slicer. `make demo` performs the same steps by itself.
+From an MRI scan to a finished motion of the simulated robot and a saved report, in 3D Slicer. `make demo` performs the same steps by itself.
 
 CortexNav is research software, not a medical device. The camera and the robot are simulated.
 
@@ -28,7 +28,7 @@ The module opens with four states at the top that stay in view: **Registration**
 ## 1. Project and import
 
 1. In **Project**, enter a name and create the project.
-2. In **Import**, choose `fixtures/generated/phantom_default/observation/images/phantom_t1.nii.gz`, or a folder with one classic MR DICOM series. The path must lie in a folder the service may read.
+2. In **Import**, choose `fixtures/generated/phantom_default/observation/images/phantom_t1.nii.gz`, or a folder with one classic MRI DICOM series. The path must lie in a folder the service may read.
 
 The slices show the image in its own geometry. If an import is refused, the message names what is wrong with the file, for example a missing slice or a header without a unit. Nothing is guessed.
 

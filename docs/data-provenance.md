@@ -22,8 +22,8 @@ All images used by the tests and the benchmarks are generated from these two fil
 | Part | Values |
 |---|---|
 | Body | Solid ellipsoid, semi-axes 0.075, 0.095 and 0.085 m |
-| Base plate | Box 0.24 x 0.30 x 0.02 m, top face 0.085 m below the origin; gives no MR signal |
-| Registration fiducials | 12 spherical MR-visible markers, radius 4 mm, centres 8 mm below the surface, six on each side |
+| Base plate | Box 0.24 x 0.30 x 0.02 m, top face 0.085 m below the origin; gives no MRI signal |
+| Registration fiducials | 12 spherical MRI-visible markers, radius 4 mm, centres 8 mm below the surface, six on each side |
 | Evaluation targets | 24 spherical beads, radius 2.5 mm, at least 16 mm inside the body and at least 22 mm apart, twelve on each side |
 | Internal structures | Five: a tilted ellipsoid and a small sphere on the left, a tilted rod and a tilted block on the right, a flattened ellipsoid near the top |
 
@@ -147,7 +147,7 @@ Refused:
 | Situation | Error |
 |---|---|
 | JPEG, JPEG-LS, JPEG 2000 and every other transfer syntax | `UNSUPPORTED_TRANSFER_SYNTAX` |
-| Enhanced multiframe MR, any multiframe object, non-MR objects | `UNSUPPORTED_DICOM` |
+| Enhanced multiframe MRI, any multiframe object, non-MRI objects | `UNSUPPORTED_DICOM` |
 | Duplicate slice positions, a missing slice, irregular spacing | `UNSUPPORTED_DICOM` |
 | A gantry-tilted or sheared stack, inconsistent orientation, spacing or matrix size | `UNSUPPORTED_DICOM` |
 | Missing or unreadable required attributes, colour pixels | `UNSUPPORTED_DICOM` |
