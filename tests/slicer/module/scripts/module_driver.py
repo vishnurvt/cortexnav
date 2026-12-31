@@ -12,6 +12,7 @@ from typing import Any
 import qt
 import slicer_harness as harness
 import vtk
+from MRIRobotWorkbenchLib.widgets import wrapped_height
 
 import slicer
 
@@ -301,10 +302,14 @@ def layout_problems(widget: Any) -> list[str]:
                 if needed > child.width + 1:
                     problems.append(f"{name} is cut off: needs {needed} px, has {child.width} px")
             elif child.inherits("QLabel") and child.wordWrap:
-                needed = child.heightForWidth(child.width)
+                needed = wrapped_height(child)
                 if needed > child.height + 1:
                     problems.append(
                         f"{name} is cut off: needs {needed} px high, has {child.height} px"
+                    )
+                elif child.height > needed + 1:
+                    problems.append(
+                        f"{name} leaves a gap: needs {needed} px high, has {child.height} px"
                     )
                 metrics = child.fontMetrics()
                 widest = max(

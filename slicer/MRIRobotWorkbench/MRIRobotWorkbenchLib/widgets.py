@@ -144,6 +144,34 @@ def make_note(text: str = "") -> Any:
     return label
 
 
+def wrapped_height(label: Any) -> int:
+    """The height a wrapped label's text needs at the label's present width.
+
+    Qt never answers with less than the label's minimum height, so a height fixed for an
+    earlier, longer text would be reported for every later one; it is lifted to ask.
+    """
+    fixed = label.minimumHeight
+    if fixed:
+        label.setMinimumHeight(0)
+    needed = int(label.heightForWidth(label.width))
+    if fixed:
+        label.setMinimumHeight(fixed)
+    return needed
+
+
+def fit_wrapped_label(label: Any) -> None:
+    """Give a wrapped label exactly the height its text needs, taller or shorter."""
+    if label.width <= 0:
+        return
+    fitted = f"{label.width}|{label.text}"
+    if label.property("fitted") == fitted:
+        return
+    label.setProperty("fitted", fitted)
+    needed = wrapped_height(label)
+    if needed > 0 and (label.height != needed or label.minimumHeight != needed):
+        label.setFixedHeight(needed)
+
+
 def button_row(*buttons: Any) -> Any:
     """Lay buttons out in one row of equal widths."""
     row = qt.QHBoxLayout()
@@ -488,10 +516,7 @@ class StatusStrip(qt.QFrame):
             set_text(self.notice_text, text)
             self.notice.show()
         # A wrapped label guesses its height; it gets what its text needs at its width.
-        width = self.notice_text.width
-        needed = self.notice_text.heightForWidth(width) if width > 0 else 0
-        if needed > 0 and self.notice_text.height != needed:
-            self.notice_text.setFixedHeight(needed)
+        fit_wrapped_label(self.notice_text)
 
     def show_state(
         self,

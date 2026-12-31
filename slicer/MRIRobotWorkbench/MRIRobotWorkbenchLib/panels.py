@@ -29,6 +29,7 @@ from .widgets import (
     Theme,
     button_row,
     fill_table,
+    fit_wrapped_label,
     make_note,
     make_table,
     mono_font,
@@ -182,10 +183,8 @@ class Section:
         if self.button.collapsed:
             return
         for label in self._wrapped:
-            if label.isVisible() and label.width > 0:
-                needed = label.heightForWidth(label.width)
-                if needed > 0 and label.height != needed:
-                    label.setFixedHeight(needed)
+            if label.isVisible():
+                fit_wrapped_label(label)
 
     def show_note(self, text: str) -> None:
         """Show the section's explanatory sentence, or hide it when there is none."""
